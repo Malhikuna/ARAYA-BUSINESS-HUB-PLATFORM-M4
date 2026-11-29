@@ -27,15 +27,15 @@ import { PermintaanTable } from "@/components/permintaan/PermintaanTable";
 import { M5ServiceRequestSimulatorModal } from "@/components/permintaan/M5ServiceRequestSimulatorModal";
 import { matchesPermintaanQuery } from "@/lib/search-matchers";
 import { useDevRole } from "@/lib/auth/dev-role";
+import { canAccessRoute } from "@/lib/auth/navigation-access";
 
 const ITEMS_PER_PAGE = 10;
 
 export default function PermintaanPage() {
   const router = useRouter();
-  const { isDev, activeRole } = useDevRole();
+  const { isDev, activeRole, tipeUsaha } = useDevRole();
   const showSimulator = isDev || process.env.NODE_ENV !== "production";
-  const isUnauthorizedRole = activeRole !== "PARTNER_SERVICE";
-
+  const isUnauthorizedRole = !canAccessRoute(activeRole, "/permintaan", tipeUsaha).allowed;
   const [items, setItems] = useState<PermintaanItem[]>([]);
   const dbItemsRef = useRef<PermintaanItem[] | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
