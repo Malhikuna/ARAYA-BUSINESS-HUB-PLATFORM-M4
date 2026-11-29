@@ -9,7 +9,6 @@ import {
   Play,
   RefreshCw,
   Search,
-  ShieldAlert,
   X,
 } from "lucide-react";
 import { OrderFilterStatus, OrderRecord, OrderStatus } from "@/types/invoice-order";
@@ -100,16 +99,6 @@ export function PartnerOrderTable({
             <CheckCircle2 className="w-5 h-5" />
           </div>
         </div>
-      </div>
-
-      {/* Info Aturan U-01 */}
-      <div className="bg-amber-50 border border-amber-200/80 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-950">
-        <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-        <p className="leading-relaxed">
-          <strong>Aturan U-01 aktif:</strong> Order berstatus <strong>Baru</strong> hanya dapat
-          diubah menjadi <strong>Diproses</strong> apabila Invoice terkait sudah berstatus{" "}
-          <strong>Lunas</strong>. Order berstatus <strong>Selesai</strong> bersifat final (BR-09).
-        </p>
       </div>
 
       {/* Filter Bar */}
