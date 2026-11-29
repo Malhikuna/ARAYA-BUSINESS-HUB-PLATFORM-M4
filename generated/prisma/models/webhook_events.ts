@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace"
 
 /**
  * Model webhook_events
- * Log Audit & Idempotensi Notifikasi Webhook Midtrans (PRO-56 / M4-US3)
+ * Log Audit & Idempotensi Notifikasi Webhook Midtrans (PRO-56 / M4-US4)
  */
 export type webhook_eventsModel = runtime.Types.Result.DefaultSelection<Prisma.$webhook_eventsPayload>
 

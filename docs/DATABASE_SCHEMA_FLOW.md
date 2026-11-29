@@ -1,6 +1,6 @@
 # Dokumentasi & Alur Skema Database (Modul 4)
 
-Dokumen ini menjelaskan struktur, relasi antar-tabel, dan alur pergerakan data pada skema basis data PostgreSQL/Prisma ([`prisma/schema.prisma`](../prisma/schema.prisma)) yang terdiri dari **12 tabel**.
+Dokumen ini menjelaskan struktur, relasi antar-tabel, dan alur pergerakan data pada skema basis data PostgreSQL/Prisma ([`prisma/schema.prisma`](../prisma/schema.prisma)) yang terdiri dari **14 tabel**.
 
 ---
 
@@ -30,6 +30,10 @@ erDiagram
     orders ||--o| invoices : "order_id (1:1)"
 
     invoices ||--|{ invoice_items : "invoice_id"
+    invoices ||--o{ payments : "invoice_id"
+    invoices ||--o{ webhook_events : "invoice_id"
+
+    payments ||--o{ webhook_events : "payment_id"
 
     products_services ||--o{ quotation_items : "product_service_id"
     products_services ||--o{ order_items : "product_service_id"
@@ -38,7 +42,7 @@ erDiagram
 
 ---
 
-## 2. Pengelompokan 12 Tabel dalam Skema
+## 2. Pengelompokan 14 Tabel dalam Skema
 
 Seluruh tabel pada skema basis data dibagi ke dalam 4 kelompok fungsional:
 
@@ -53,15 +57,17 @@ Seluruh tabel pada skema basis data dibagi ke dalam 4 kelompok fungsional:
 | | `quotation_items` | Menyimpan rincian baris item di dalam sebuah `quotations` (`quotation_id`, `product_service_id`, `quantity`, `unit_price`, `discount_amount`, `tax_rate`, `tax_amount`, `subtotal`, `total_amount`). |
 | **3. Alur Pesanan Produk** | `orders` | Menyimpan kepala dokumen pesanan pembelian (`order_number` unik, `customer_id`, `partner_id`, `status`: `'baru'` \| `'diproses'` \| `'selesai'` \| `'dibatalkan'`, `status_updated_at`, serta rekap nilai uang). |
 | | `order_items` | Menyimpan rincian baris item di dalam sebuah `orders` (`order_id`, `product_service_id`, `quantity`, `unit_price`, `discount_amount`, `tax_rate`, `tax_amount`, `subtotal`, `total_amount`). |
-| **4. Penagihan & Penomoran** | `invoices` | Menyimpan kepala dokumen tagihan/faktur (`invoice_number` unik) yang berasal dari `quotation_id` (unik opsional) **atau** `order_id` (unik opsional), beserta status bayar (`status`: `'UNPAID'` \| `'PAID'`, `paid_at`, `payment_method`, `snap_token`). |
+| **4. Penagihan, Pembayaran, Webhook & Penomoran** | `invoices` | Menyimpan kepala dokumen tagihan/faktur (`invoice_number` unik) yang berasal dari `quotation_id` (unik opsional) **atau** `order_id` (unik opsional), beserta status bayar (`status`: `'UNPAID'` \| `'PAID'` \| `'belum_lunas'` \| `'lunas'`, `paid_at`, `payment_method`, `snap_token`). |
 | | `invoice_items` | Menyimpan rincian baris item di dalam sebuah `invoices` (`invoice_id`, `product_service_id`, `quantity`, `unit_price`, `discount_amount`, `tax_rate`, `tax_amount`, `subtotal`, `total_amount`). |
+| | `payments` | Menyimpan sesi dan riwayat transaksi pembayaran Midtrans Snap per invoice (`invoice_id`, `midtrans_order_id` unik, `transaction_id` unik opsional, `amount`, `status`: `'pending'` \| `'settlement'` \| `'capture'` \| `'deny'` \| `'cancel'` \| `'expire'` \| `'failure'`, `fraud_status`, `payment_type`, `snap_token`, `redirect_url`, `paid_at`, `expired_at`). |
+| | `webhook_events` | Menyimpan log audit dan idempotensi notifikasi webhook Midtrans (`event_key` unik, `invoice_id`, `payment_id`, `midtrans_order_id`, `transaction_id`, `transaction_status`, `fraud_status`, `status_code`, `gross_amount`, `signature_key`, `signature_valid`, `processing_status`, `raw_payload`, `error_message`, `processed_at`). |
 | | `document_sequences` | Menyimpan penghitung nomor urut dokumen bulanan (`document_type`: `'QUOTATION'` \| `'INVOICE'` \| `'ORDER'`, `period` format `YYYYMM`, dan `last_number`). |
 
 ---
 
 ## 3. Penjelasan Alur Data pada Skema Database
 
-Di dalam skema ini, seluruh transaksi bermuara ke tabel **`invoices`** dan **`invoice_items`**, namun memiliki **2 jalur masuk** yang berbeda tergantung jenis transaksinya: **Jalur A (Permintaan Jasa & Penawaran)** dan **Jalur B (Pesanan Produk Langsung)**.
+Di dalam skema ini, seluruh transaksi bermuara ke tabel **`invoices`** dan **`invoice_items`** dari **2 jalur masuk** (**Jalur A: Permintaan Jasa & Penawaran** dan **Jalur B: Pesanan Produk Langsung**), kemudian diselesaikan melalui siklus sesi pembayaran **`payments`** dan verifikasi callback **`webhook_events`**.
 
 ```mermaid
 flowchart TD
@@ -88,10 +94,15 @@ flowchart TD
         ORD --> OI
     end
 
-    subgraph TAGIHAN["3. Muara Penagihan"]
-        INV["invoices<br/>(status: UNPAID -> PAID)"]
+    subgraph TAGIHAN["3. Muara Penagihan, Pembayaran & Webhook"]
+        INV["invoices<br/>(status: UNPAID/belum_lunas -> PAID/lunas)"]
         II["invoice_items"]
+        PAY["payments<br/>(status: pending -> settlement/capture | deny/cancel/expire/failure)"]
+        WH["webhook_events<br/>(processing_status: received -> processed | ignored_duplicate | rejected_*)"]
         INV --> II
+        INV -->|"invoice_id (1:N)"| PAY
+        INV -->|"invoice_id"| WH
+        PAY -->|"payment_id"| WH
     end
 
     CU --> SR
@@ -156,7 +167,7 @@ Alur ini digunakan ketika pelanggan langsung melakukan checkout barang/produk ta
 
 ---
 
-### Tahap 3: Alur Konversi ke Tagihan & Pembayaran (`invoices` ➔ `invoice_items`)
+### Tahap 3: Alur Konversi ke Tagihan (`invoices` ➔ `invoice_items`)
 
 Tabel `invoices` adalah titik temu (muara) penagihan dari **Penawaran yang Disetujui (`quotations`)** maupun **Pesanan Checkout (`orders`)**:
 
@@ -167,9 +178,30 @@ Tabel `invoices` adalah titik temu (muara) penagihan dari **Penawaran yang Diset
 2. **Penyalinan Rincian Baris (`invoice_items`):**
    - Saat dokumen `invoices` dibuat (dengan nomor unik `invoice_number` dari `document_sequences` tipe `'INVOICE'`), rincian item dari `quotation_items` atau `order_items` disalin ke tabel `invoice_items`.
    - Penyimpanan nilai `quantity`, `unit_price`, `discount_amount`, `tax_rate`, `tax_amount`, `subtotal`, dan `total_amount` menggunakan tipe `Decimal(15,2)` pada `quotation_items`, `order_items`, dan `invoice_items` berfungsi sebagai **snapshot finansial**—sehingga jika di kemudian hari harga master di `products_services` berubah, nilai histori tagihan lama tidak ikut berubah.
-3. **Pelunasan Tagihan (`invoices`):**
-   - Tagihan baru memiliki `status = 'UNPAID'` dan menyimpan `snap_token` untuk sesi pembayaran.
-   - Ketika pembayaran berhasil diverifikasi, `status` diperbarui menjadi `'PAID'`, waktu pelunasan dicatat di `paid_at`, dan metode pembayaran dicatat di `payment_method`.
+
+---
+
+### Tahap 4: Alur Sesi Pembayaran & Notifikasi Webhook (`payments` ➔ `webhook_events` ➔ `invoices`)
+
+Setelah tagihan (`invoices`) terbit dengan status awal `'UNPAID'` / `'belum_lunas'`, proses pelunasan melalui payment gateway Midtrans Sandbox dicatat ke tabel **`payments`** dan **`webhook_events`**:
+
+1. **Inisiasi & Retry Sesi Pembayaran (`payments`):**
+   - Saat pelanggan menekan tombol bayar pada sebuah `invoices`, sistem membuat baris baru pada tabel `payments` yang berelasi `N:1` ke `invoices.id` (`fk_payments_invoice`, `ON DELETE RESTRICT`).
+   - Setiap sesi pembayaran memiliki `midtrans_order_id` yang bersifat **`UNIQUE`** (misalnya `INV-202611-0001-S1`), `amount` (`Decimal(15,2)`), `status = 'pending'`, `snap_token`, dan `redirect_url`.
+   - Relasi `1:N` dari `invoices` ke `payments` memungkinkan pelanggan melakukan **bayar ulang (*retry*)** dengan `midtrans_order_id` baru apabila sesi pembayaran sebelumnya berakhir `'expire'`, `'cancel'`, `'deny'`, atau `'failure'` tanpa ditolak oleh Midtrans (*"Order ID has already been taken"*).
+2. **Pencatatan Audit & Idempotensi Webhook (`webhook_events`):**
+   - Setiap callback HTTP yang dikirim oleh Midtrans ke endpoint webhook dicatat ke tabel `webhook_events` beserta JSON mentahnya pada kolom `raw_payload` (`Json` / `JSONB`) dan terhubung secara opsional ke `invoice_id` serta `payment_id` (`ON DELETE SET NULL`).
+   - **Aturan Penamaan `event_key` & Partial Unique Index Anti-Lockout:**
+     - **Webhook Pertama yang Sah (`signature_valid = true`, `processing_status = 'processed'`):** Menggunakan format kanonis `<transaction_id>:<transaction_status>` (misalnya `mid-tx-inv-202601-0001:settlement`).
+     - **Webhook Duplikat / Replay (`processing_status = 'ignored_duplicate'`):** Jika `event_key` kanonis sudah ada dengan `signature_valid = true` dan `processing_status = 'processed'`, jejak audit replay dicatat dengan suffix unik `dup:<transaction_id>:<transaction_status>:<timestamp_atau_uuid>` sehingga setiap percobaan replay tetap tercatat di log tanpa menabrak constraint `UNIQUE (event_key)` dan tanpa menimpa `paid_at` atau `payment_method` pertama.
+     - **Webhook Tidak Valid / Signature Palsu (`signature_valid = false`, `processing_status = 'rejected_signature' | 'rejected_amount'`):** Wajib menggunakan prefix `invalid:<midtrans_order_id>:<timestamp_atau_uuid>`. Dengan aturan ini (ditambah *partial unique index* `uq_webhook_events_valid_tx_status ON (midtrans_order_id, transaction_status) WHERE signature_valid = true AND processing_status = 'processed'`), kiriman webhook palsu dari pihak luar tidak akan pernah bisa mengunci (*lock-out*) `event_key` kanonis milik notifikasi Midtrans yang asli.
+   - Kolom `gross_amount` disimpan sebagai `String` (`VARCHAR(30)`) apa adanya untuk keperluan verifikasi kriptografi `signature_key` SHA-512 (`signature_valid = true | false`). Jika signature tidak cocok atau nominal tidak sesuai `invoices.total_amount`, event dicatat dengan `processing_status = 'rejected_signature'` atau `'rejected_amount'` beserta `error_message`.
+3. **Pelunasan Otomatis Tagihan (`payments` & `invoices`):**
+   - Apabila `signature_valid = true`, nominal cocok, dan `transaction_status` bernilai `'settlement'` (atau `'capture'` dengan `fraud_status = 'accept'`), maka:
+     - Pada `webhook_events`: `processing_status` menjadi `'processed'` dan `processed_at` diisi.
+     - Pada `payments`: `status` diperbarui menjadi `'settlement'`/`'capture'`, `transaction_id`, `payment_type`, `fraud_status`, dan `paid_at` dicatat.
+     - Pada `invoices`: `status` otomatis berubah menjadi `'PAID'` (`'lunas'`), serta `paid_at` dan `payment_method` diperbarui secara atomik.
+   - Sebaliknya, jika `transaction_status` bernilai `'pending'`, `'deny'`, `'cancel'`, `'expire'`, atau `'failure'`, status pada `payments` diperbarui sesuai status tersebut namun `invoices.status` tetap dipertahankan `'UNPAID'` (`'belum_lunas'`).
 
 ---
 
@@ -183,6 +215,8 @@ Tabel `invoices` adalah titik temu (muara) penagihan dari **Penawaran yang Diset
 | `service_requests` | `idx_service_requests_partner_id`, `idx_service_requests_customer_user_id` | Mempercepat query daftar permintaan jasa masuk di halaman Partner dan riwayat permintaan jasa di halaman Customer. |
 | `quotations` | `quotation_number` (UNIQUE), `service_request_id` (UNIQUE) | Mencegah nomor penawaran ganda dan memastikan 1 `service_requests` hanya menghasilkan maksimal 1 `quotations`. |
 | `orders` | `order_number` (UNIQUE), `idx_orders_customer`, `idx_orders_partner_id` | Mencegah nomor order ganda dan mempercepat filter pesanan per pelanggan atau per partner. |
-| `invoices` | `invoice_number` (UNIQUE), `quotation_id` (UNIQUE), `order_id` (UNIQUE) | Mencegah tagihan ganda dari satu quotation atau satu order yang sama. |
+| `invoices` | `invoice_number` (UNIQUE), `quotation_id` (UNIQUE), `order_id` (UNIQUE), `invoices_status_check` | Mencegah tagihan ganda dari satu quotation/order yang sama dan menjaga validitas status (`UNPAID`, `PAID`, `belum_lunas`, `lunas`). |
+| `payments` | `midtrans_order_id` (UNIQUE), `transaction_id` (UNIQUE), `fk_payments_invoice` (`ON DELETE RESTRICT`), `idx_payments_invoice_id`, `idx_payments_status` | Memastikan setiap sesi Snap Midtrans memiliki ID order unik, mendukung retry pembayaran per invoice, mencegah penghapusan invoice yang sudah memiliki riwayat pembayaran, dan menjaga status sesi (`pending`, `settlement`, `capture`, `deny`, `cancel`, `expire`, `failure`). |
+| `webhook_events` | `event_key` (UNIQUE), `uq_webhook_events_valid_tx_status` (Partial UNIQUE `WHERE signature_valid = true AND processing_status = 'processed'`), `fk_webhook_events_invoice` & `fk_webhook_events_payment` (`ON DELETE SET NULL`), `idx_webhook_events_invoice_id`, `idx_webhook_events_payment_id`, `idx_webhook_events_midtrans_order_id`, `idx_webhook_events_transaction_id` | Menjamin idempotensi pemrosesan webhook Midtrans yang sah tanpa membiarkan webhook palsu mengunci transaksi asli, menyimpan jejak audit `raw_payload` JSONB (termasuk event `ignored_duplicate` & `rejected_*`), dan mempercepat penelusuran histori callback. |
 | `document_sequences` | `uq_document_sequence` (`document_type`, `period`) | Memastikan hanya ada 1 baris penghitung nomor urut untuk setiap jenis dokumen pada periode bulan (`YYYYMM`) yang sama. |
 | `*_items` (`quotation_items`, `order_items`, `invoice_items`) | `onDelete: Cascade` ke tabel induk dokumen, `onDelete: NoAction/Restrict` ke `products_services` | Jika kepala dokumen dihapus maka baris item ikut terhapus, tetapi produk di `products_services` tidak boleh dihapus jika sudah pernah dipakai di baris transaksi. |

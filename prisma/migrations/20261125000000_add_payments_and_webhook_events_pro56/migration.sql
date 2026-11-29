@@ -1,8 +1,9 @@
 -- ============================================================
--- Migration PRO-56 (M4-US3):
+-- Migration PRO-56 (M4-US4):
 -- 1. Buat Tabel public.payments (Sesi & Status Pembayaran Midtrans Snap)
 -- 2. Buat Tabel public.webhook_events (Audit Log & Idempotensi Webhook)
 -- 3. Selaraskan status pembayaran pada public.invoices & public.payments
+-- 4. Aktifkan Row Level Security (RLS) pada public.payments & public.webhook_events
 -- ============================================================
 
 -- 1. Buat Tabel public.payments
@@ -40,7 +41,7 @@ CREATE TABLE IF NOT EXISTS public.payments (
   updated_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT payments_pkey PRIMARY KEY (id),
   CONSTRAINT fk_payments_invoice FOREIGN KEY (invoice_id)
-    REFERENCES public.invoices(id) ON UPDATE NO ACTION ON DELETE CASCADE
+    REFERENCES public.invoices(id) ON UPDATE NO ACTION ON DELETE RESTRICT
 );
 
 CREATE INDEX IF NOT EXISTS idx_payments_invoice_id ON public.payments (invoice_id);
@@ -90,6 +91,12 @@ CREATE INDEX IF NOT EXISTS idx_webhook_events_payment_id ON public.webhook_event
 CREATE INDEX IF NOT EXISTS idx_webhook_events_midtrans_order_id ON public.webhook_events (midtrans_order_id);
 CREATE INDEX IF NOT EXISTS idx_webhook_events_transaction_id ON public.webhook_events (transaction_id);
 
+-- Partial unique index untuk mencegah duplikasi pemrosesan hanya pada webhook dengan signature sah (signature_valid = true)
+-- sekaligus memastikan webhook palsu (signature_valid = false) tidak pernah bisa mengunci transaksi asli
+CREATE UNIQUE INDEX IF NOT EXISTS uq_webhook_events_valid_tx_status
+  ON public.webhook_events (midtrans_order_id, transaction_status)
+  WHERE signature_valid = true AND processing_status = 'processed';
+
 -- 3. Selaraskan CHECK constraint status pembayaran pada public.invoices
 ALTER TABLE public.invoices DROP CONSTRAINT IF EXISTS invoices_status_check;
 
@@ -104,3 +111,8 @@ ALTER TABLE public.invoices
       ]::text[]
     )
   );
+
+-- 4. Aktifkan Row Level Security (RLS) pada public.payments & public.webhook_events
+ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.webhook_events ENABLE ROW LEVEL SECURITY;
+

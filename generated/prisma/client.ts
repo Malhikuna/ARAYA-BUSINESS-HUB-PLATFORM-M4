@@ -76,12 +76,12 @@ export type invoice_items = Prisma.invoice_itemsModel
 export type invoices = Prisma.invoicesModel
 /**
  * Model payments
- * Sesi & Riwayat Transaksi Pembayaran Payment Gateway Midtrans Snap (PRO-56 / M4-US3)
+ * Sesi & Riwayat Transaksi Pembayaran Payment Gateway Midtrans Snap (PRO-56 / M4-US4)
  */
 export type payments = Prisma.paymentsModel
 /**
  * Model webhook_events
- * Log Audit & Idempotensi Notifikasi Webhook Midtrans (PRO-56 / M4-US3)
+ * Log Audit & Idempotensi Notifikasi Webhook Midtrans (PRO-56 / M4-US4)
  */
 export type webhook_events = Prisma.webhook_eventsModel
 /**

@@ -4,18 +4,33 @@ import type { Prisma } from '../generated/prisma/client';
 import { SEED_CUSTOMERS } from './seed-data/customers.data';
 import { SEED_PRODUCTS } from './seed-data/products.data';
 import { SEED_QUOTATION_TEMPLATES, SEED_ORDER_TEMPLATES } from './seed-data/transactions.data';
+import {
+  PARTNER_JASA_ID,
+  PARTNER_PRODUK_ID,
+  PARTNER_UNVERIFIED_ID,
+  USER_PARTNER_JASA_ID,
+  USER_PARTNER_PRODUK_ID,
+  USER_PARTNER_UNVERIFIED_ID,
+  CUSTOMER_M1_USER_ID,
+  SERVICE_REQUEST_BARU_ID,
+  SERVICE_REQUEST_QUOTED_ID,
+  SEED_PARTNER_PROFILES,
+  buildSeedServiceRequests,
+  seedPaymentsAndWebhookEvents,
+} from './seed-data/payments.data';
 
-const DEFAULT_PARTNER_ID = '00000000-0000-0000-0000-000000000001';
-export const PARTNER_JASA_ID = DEFAULT_PARTNER_ID;
-export const PARTNER_PRODUK_ID = '00000000-0000-0000-0000-000000000002';
-export const PARTNER_UNVERIFIED_ID = '00000000-0000-0000-0000-000000000003';
-
-export const USER_PARTNER_JASA_ID = '10000000-0000-0000-0000-000000000001';
-export const USER_PARTNER_PRODUK_ID = '10000000-0000-0000-0000-000000000002';
-export const USER_PARTNER_UNVERIFIED_ID = '10000000-0000-0000-0000-000000000003';
-export const CUSTOMER_M1_USER_ID = '20000000-0000-0000-0000-000000000017';
-export const SERVICE_REQUEST_BARU_ID = '30000000-0000-0000-0000-000000000001';
-export const SERVICE_REQUEST_QUOTED_ID = '30000000-0000-0000-0000-000000000002';
+const DEFAULT_PARTNER_ID = PARTNER_JASA_ID;
+export {
+  PARTNER_JASA_ID,
+  PARTNER_PRODUK_ID,
+  PARTNER_UNVERIFIED_ID,
+  USER_PARTNER_JASA_ID,
+  USER_PARTNER_PRODUK_ID,
+  USER_PARTNER_UNVERIFIED_ID,
+  CUSTOMER_M1_USER_ID,
+  SERVICE_REQUEST_BARU_ID,
+  SERVICE_REQUEST_QUOTED_ID,
+};
 
 /**
  * Guardrail Lingkungan (PRO-305):
@@ -70,28 +85,7 @@ async function main() {
 
   // 0. Partner Profiles M3 Fallback (PRO-305)
   console.log('0. Menyinkronkan Partner Profiles M3 (partner_profiles)...');
-  const partnerSamples = [
-    {
-      partner_id: PARTNER_JASA_ID,
-      user_id: USER_PARTNER_JASA_ID,
-      tipe_usaha: 'jasa',
-      is_verified: true,
-    },
-    {
-      partner_id: PARTNER_PRODUK_ID,
-      user_id: USER_PARTNER_PRODUK_ID,
-      tipe_usaha: 'produk',
-      is_verified: true,
-    },
-    {
-      partner_id: PARTNER_UNVERIFIED_ID,
-      user_id: USER_PARTNER_UNVERIFIED_ID,
-      tipe_usaha: 'produk',
-      is_verified: false,
-    },
-  ];
-
-  for (const partner of partnerSamples) {
+  for (const partner of SEED_PARTNER_PROFILES) {
     await prisma.partner_profiles.upsert({
       where: { partner_id: partner.partner_id },
       update: {
@@ -103,7 +97,7 @@ async function main() {
       create: partner,
     });
   }
-  console.log(`   ✅ ${partnerSamples.length} Partner Profile fallback M3 disinkronkan`);
+  console.log(`   ✅ ${SEED_PARTNER_PROFILES.length} Partner Profile fallback M3 disinkronkan`);
 
   // 1. Tax Rates
   console.log('1. Menyinkronkan Tax Rate...');
@@ -131,32 +125,7 @@ async function main() {
   // 2b. Service Requests dari M5 (PRO-302 & PRO-305)
   console.log('2b. Menyinkronkan Service Requests M5 (service_requests)...');
   const dudiCustomerId = customerMap.get('dudi.santoso@gmail.com') || null;
-  const serviceRequestsSeed = [
-    {
-      id: SERVICE_REQUEST_BARU_ID,
-      partner_id: PARTNER_JASA_ID,
-      customer_id: dudiCustomerId,
-      customer_user_id: CUSTOMER_M1_USER_ID,
-      customer_name: 'Dudi Santoso',
-      customer_email: 'dudi.santoso@gmail.com',
-      customer_phone: '081711223344',
-      title: 'Permintaan Konsultasi Transformasi Digital UMKM',
-      description: 'Mohon penawaran pendampingan digitalisasi operasional selama 1 kuartal.',
-      status: 'baru',
-    },
-    {
-      id: SERVICE_REQUEST_QUOTED_ID,
-      partner_id: PARTNER_JASA_ID,
-      customer_id: dudiCustomerId,
-      customer_user_id: CUSTOMER_M1_USER_ID,
-      customer_name: 'Dudi Santoso',
-      customer_email: 'dudi.santoso@gmail.com',
-      customer_phone: '081711223344',
-      title: 'Permintaan Audit Keamanan Sistem Internal',
-      description: 'Permintaan jasa audit kesiapan keamanan aplikasi sebelum rilis produksi.',
-      status: 'sudah_ditawarkan',
-    },
-  ];
+  const serviceRequestsSeed = buildSeedServiceRequests(dudiCustomerId);
 
   for (const sr of serviceRequestsSeed) {
     await prisma.service_requests.upsert({
@@ -375,86 +344,10 @@ async function main() {
   }
   console.log('   ✅ 14 Invoice (6 Quotation + 8 Order) disinkronkan');
 
-  // 6c. Payments & Webhook Events (PRO-56 / M4-US3)
+  // 6c. Payments & Webhook Events (PRO-56 / M4-US4)
   console.log('6c. Menyinkronkan Payments & Webhook Events (payments & webhook_events)...');
-  const seededInvoices = await prisma.invoices.findMany({
-    where: {
-      invoice_number: {
-        in: ['INV-202601-0001', 'INV-202609-0006', 'INV-202611-0106', 'INV-202611-0107'],
-      },
-    },
-  });
-
-  for (const inv of seededInvoices) {
-    const isPaid = inv.status === 'PAID' || inv.status === 'lunas';
-    const midtransOrderId = `${inv.invoice_number}-S1`;
-    const txId = `mid-tx-${inv.invoice_number.toLowerCase()}`;
-    const paymentStatus = isPaid ? 'settlement' : 'pending';
-    const paymentType = isPaid ? inv.payment_method || 'qris' : 'qris';
-    const grossAmountStr = Number(inv.total_amount).toFixed(2);
-
-    const payment = await prisma.payments.upsert({
-      where: { midtrans_order_id: midtransOrderId },
-      update: {
-        status: paymentStatus,
-        fraud_status: isPaid ? 'accept' : null,
-        payment_type: paymentType,
-        paid_at: inv.paid_at,
-        updated_at: new Date(),
-      },
-      create: {
-        invoice_id: inv.id,
-        provider: 'midtrans',
-        midtrans_order_id: midtransOrderId,
-        transaction_id: txId,
-        amount: inv.total_amount,
-        status: paymentStatus,
-        fraud_status: isPaid ? 'accept' : null,
-        payment_type: paymentType,
-        snap_token: `snap-dev-${inv.invoice_number.toLowerCase()}`,
-        redirect_url: `https://app.sandbox.midtrans.com/snap/v4/redirection/snap-dev-${inv.invoice_number.toLowerCase()}`,
-        paid_at: inv.paid_at,
-      },
-    });
-
-    if (isPaid) {
-      const eventKey = `${txId}:settlement`;
-      await prisma.webhook_events.upsert({
-        where: { event_key: eventKey },
-        update: {
-          processing_status: 'processed',
-          signature_valid: true,
-        },
-        create: {
-          event_key: eventKey,
-          provider: 'midtrans',
-          invoice_id: inv.id,
-          payment_id: payment.id,
-          midtrans_order_id: midtransOrderId,
-          transaction_id: txId,
-          transaction_status: 'settlement',
-          fraud_status: 'accept',
-          status_code: '200',
-          gross_amount: grossAmountStr,
-          payment_type: paymentType,
-          signature_key: '0'.repeat(128),
-          signature_valid: true,
-          processing_status: 'processed',
-          raw_payload: {
-            transaction_id: txId,
-            order_id: midtransOrderId,
-            transaction_status: 'settlement',
-            fraud_status: 'accept',
-            status_code: '200',
-            gross_amount: grossAmountStr,
-            payment_type: paymentType,
-          },
-          processed_at: inv.paid_at || new Date(),
-        },
-      });
-    }
-  }
-  console.log(`   ✅ ${seededInvoices.length} Sesi Payment & Log Webhook Event disinkronkan`);
+  const seededPaymentsCount = await seedPaymentsAndWebhookEvents(prisma);
+  console.log(`   ✅ ${seededPaymentsCount} Sesi Payment & Log Webhook Event disinkronkan`);
 
   // 7. Document Sequences
   console.log('7. Menyinkronkan Document Sequences...');

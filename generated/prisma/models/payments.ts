@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace"
 
 /**
  * Model payments
- * Sesi & Riwayat Transaksi Pembayaran Payment Gateway Midtrans Snap (PRO-56 / M4-US3)
+ * Sesi & Riwayat Transaksi Pembayaran Payment Gateway Midtrans Snap (PRO-56 / M4-US4)
  */
 export type paymentsModel = runtime.Types.Result.DefaultSelection<Prisma.$paymentsPayload>
 
