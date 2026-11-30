@@ -29,7 +29,7 @@ export const PARTNER_TIPE_USAHA_STORAGE_KEY = "araya_partner_tipe_usaha";
 export const DEV_ROLE_PROFILES: Record<DevUserRole, DevRoleProfile> = {
   ADMIN: {
     id: "ADMIN",
-    name: "Rani K.",
+    name: "Rani Kusuma",
     roleLabel: "Super Admin",
     catalogMenuName: "Katalog",
     businessMode: "Semua",
@@ -38,7 +38,7 @@ export const DEV_ROLE_PROFILES: Record<DevUserRole, DevRoleProfile> = {
   },
   PARTNER_PRODUCT: {
     id: "PARTNER_PRODUCT",
-    name: "Rani K.",
+    name: "Dimas Pratama",
     roleLabel: "Partner Produk",
     catalogMenuName: "Produk",
     businessMode: "Produk",
@@ -47,7 +47,7 @@ export const DEV_ROLE_PROFILES: Record<DevUserRole, DevRoleProfile> = {
   },
   PARTNER_SERVICE: {
     id: "PARTNER_SERVICE",
-    name: "Rani K.",
+    name: "Nadia Putri",
     roleLabel: "Partner Jasa",
     catalogMenuName: "Jasa",
     businessMode: "Jasa",
