@@ -154,15 +154,34 @@ export function saveNewProductToStorage(newItem: ProductItem): void {
   } catch { /* ignore */ }
 }
 
-export function saveImportedProductsToStorage(newItems: ProductItem[]): void {
-  try {
-    const raw = sessionStorage.getItem("araya_added_products");
-    const existing: ProductItem[] = raw ? JSON.parse(raw) : [];
-    sessionStorage.setItem("araya_added_products", JSON.stringify([...newItems, ...existing]));
-    window.dispatchEvent(new Event("araya-product-storage-update"));
+export interface ImportProductsResult {
+  ok: boolean;
+  insertedCount: number;
+  error?: string;
+}
 
-    // Sync bulk ke PostgreSQL via API M4
-    fetch("/api/m4/v1/products/bulk", {
+function extractApiErrorMessage(json: unknown, fallback: string): string {
+  if (!json || typeof json !== "object") return fallback;
+  const record = json as { error?: { message?: unknown; fields?: Record<string, unknown> }; message?: unknown };
+  const baseMessage =
+    typeof record.error?.message === "string" && record.error.message.trim()
+      ? record.error.message.trim()
+      : typeof record.message === "string" && record.message.trim()
+      ? record.message.trim()
+      : fallback;
+  const fieldValues = record.error?.fields ? Object.values(record.error.fields).filter((v) => typeof v === "string" && v.trim()) : [];
+  if (fieldValues.length > 0 && !baseMessage.includes(String(fieldValues[0]))) {
+    return `${baseMessage} (${String(fieldValues[0])})`;
+  }
+  return baseMessage;
+}
+
+export async function saveImportedProductsToStorage(
+  newItems: ProductItem[],
+  fetchImpl: typeof fetch = fetch
+): Promise<ImportProductsResult> {
+  try {
+    const res = await fetchImpl("/api/m4/v1/products/bulk", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: DEV_AUTH_HEADER },
       body: JSON.stringify(
@@ -171,15 +190,39 @@ export function saveImportedProductsToStorage(newItems: ProductItem[]): void {
           name: item.name,
           description: item.description,
           type: item.category === "Produk" ? "PRODUCT" : "SERVICE",
-          price: parseFloat(item.price) || 0,
-          unit: item.unit || "pcs",
+          price: item.price,
+          unit: item.unit || (item.category === "Produk" ? "Unit" : "Paket"),
           stock: item.category === "Produk" ? (item.stock || 0) : 0,
         }))
       ),
-    })
-      .then(() => syncProductsFromDatabase())
-      .catch(() => {});
-  } catch { /* ignore */ }
+    });
+
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      return {
+        ok: false,
+        insertedCount: 0,
+        error: extractApiErrorMessage(json, `Server menolak impor katalog (HTTP ${res.status}).`),
+      };
+    }
+
+    if (typeof window !== "undefined") {
+      await syncProductsFromDatabase();
+    }
+
+    const totalInserted =
+      json && typeof json === "object" && typeof (json as { data?: { total_inserted?: unknown } }).data?.total_inserted === "number"
+        ? (json as { data: { total_inserted: number } }).data.total_inserted
+        : newItems.length;
+
+    return { ok: true, insertedCount: totalInserted };
+  } catch {
+    return {
+      ok: false,
+      insertedCount: 0,
+      error: "Gagal terhubung ke server. Pastikan server dan database aktif lalu coba impor lagi.",
+    };
+  }
 }
 
 export function saveUpdatedProductToStorage(updatedItem: ProductItem): void {
@@ -267,21 +310,50 @@ export function findProductById(id: string): ProductItem | null {
   return initialProducts.find((item) => item.id === id) || null;
 }
 
-export function parseProductCsvContent(text: string): { items: Omit<ProductItem, "id" | "createdAt">[]; error: string | null } {
+const CSV_CATEGORY_PATTERN = /^(produk|product|barang|jasa|service)$/i;
+
+export function parseProductCsvContent(
+  text: string,
+  businessMode: BusinessMode = "Semua"
+): { items: Omit<ProductItem, "id" | "createdAt">[]; error: string | null } {
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   if (lines.length === 0) return { items: [], error: "Berkas CSV kosong. Pastikan berkas memiliki baris data katalog." };
-  const dataLines = /nama|sku|kategori/i.test(lines[0]) ? lines.slice(1) : lines;
+  const dataLines = /nama|sku|kategori|harga/i.test(lines[0]) ? lines.slice(1) : lines;
   if (dataLines.length === 0) return { items: [], error: "Berkas CSV tidak memiliki baris data selain baris judul/header." };
+
   const items: Omit<ProductItem, "id" | "createdAt">[] = dataLines.slice(0, 50).map((line, index) => {
     const cols = line.split(/[;,]/).map((c) => c.trim().replace(/^"|"$/g, ""));
     const rawName = cols[0] || `Item Impor ${index + 1}`;
-    const rawCat: ProductCategory = cols[1]?.toLowerCase() === "produk" ? "Produk" : "Jasa";
-    const digitsPrice = (cols[2] || "500000").replace(/\D/g, "").slice(0, 15) || "500000";
-    const rawDesc = cols[3] || `Item ${rawCat.toLowerCase()} hasil impor berkas katalog CSV.`;
+    const hasCategoryCol = businessMode === "Semua" || CSV_CATEGORY_PATTERN.test(cols[1] || "");
+
+    const rawCat: ProductCategory =
+      businessMode === "Produk"
+        ? "Produk"
+        : businessMode === "Jasa"
+        ? "Jasa"
+        : /^(produk|product|barang)$/i.test(cols[1] || "")
+        ? "Produk"
+        : "Jasa";
+
+    const priceCol = hasCategoryCol ? cols[2] : cols[1];
+    const descCol = hasCategoryCol ? cols[3] : cols[2];
+    const digitsPrice = (priceCol || "500000").replace(/\D/g, "").slice(0, 15) || "500000";
+    const rawDesc = descCol || `Item ${rawCat.toLowerCase()} hasil impor berkas katalog CSV.`;
     const prefix = rawCat === "Produk" ? "PRD" : "SRV";
     const code = rawName.replace(/[^a-zA-Z]/g, "").slice(0, 3).toUpperCase() || "IMP";
-    const rawStock = rawCat === "Produk" ? (parseInt(cols[4] || "10", 10) || 0) : undefined;
-    const rawUnit = cols[5] || (rawCat === "Produk" ? "Unit" : "Paket");
+
+    let rawStock: number | undefined;
+    let rawUnit: string;
+    if (rawCat === "Produk") {
+      const stockCol = hasCategoryCol ? cols[4] : cols[3];
+      const unitCol = hasCategoryCol ? cols[5] : cols[4];
+      rawStock = parseInt(stockCol || "10", 10) || 0;
+      rawUnit = unitCol || "Unit";
+    } else {
+      rawStock = undefined;
+      const legacyUnit = cols[5] || (cols[4] && !/^\d+$/.test(cols[4]) ? cols[4] : "");
+      rawUnit = (hasCategoryCol ? legacyUnit : cols[3]) || "Paket";
+    }
 
     return {
       sku: `${prefix}-${code}-${String(index + 1).padStart(2, "0")}`,
