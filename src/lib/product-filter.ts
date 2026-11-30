@@ -1,5 +1,25 @@
 import { ProductItem, BusinessMode } from "@/types/product";
 import { ProductMetrics } from "@/components/produk/ProductMetricCards";
+import {
+  AppUserRole,
+  PartnerTipeUsaha,
+  resolveEffectiveRole,
+} from "@/lib/auth/navigation-access";
+
+/**
+ * Menentukan mode tampilan katalog berdasarkan role & tipe usaha aktif (BR-02, TB-06).
+ * Partner Produk/Jasa selalu dikunci ke tipe usahanya; Admin dapat memilih mode tampilan.
+ */
+export function resolveCatalogBusinessMode(
+  activeRole: AppUserRole,
+  tipeUsaha?: PartnerTipeUsaha | null,
+  adminMode: BusinessMode = "Semua"
+): BusinessMode {
+  const effectiveRole = resolveEffectiveRole(activeRole, tipeUsaha);
+  if (effectiveRole === "PARTNER_PRODUCT") return "Produk";
+  if (effectiveRole === "PARTNER_SERVICE") return "Jasa";
+  return adminMode;
+}
 
 export interface ProductFilterOptions {
   businessMode: BusinessMode;

@@ -62,7 +62,7 @@ export function ProductTableCard({
   onOpenExportModal,
   onRequestDelete,
 }: ProductTableCardProps) {
-  const { isDev, activeRole } = useDevRole();
+  const { activeRole } = useDevRole();
   const isProductOnly = businessMode === "Produk";
   const isServiceOnly = businessMode === "Jasa";
   const isServiceCategory = isServiceOnly || (businessMode === "Semua" && selectedCategory === "Jasa");
@@ -75,7 +75,7 @@ export function ProductTableCard({
       {/* Filter & Action Toolbar */}
       <div className="flex flex-col gap-3.5 mb-5">
         {/* Business Mode Segmented Switcher */}
-        {(!isDev || activeRole === "ADMIN") && (
+        {activeRole === "ADMIN" && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-700">Tipe Usaha Terdaftar:</span>

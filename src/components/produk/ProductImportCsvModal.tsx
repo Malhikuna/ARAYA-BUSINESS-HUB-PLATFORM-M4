@@ -2,26 +2,52 @@
 
 import React, { useState, useRef } from "react";
 import { AlertCircle } from "lucide-react";
-import { ProductItem } from "@/types/product";
+import { BusinessMode, ProductItem } from "@/types/product";
 import { formatRupiah } from "@/lib/format";
-import { parseProductCsvContent } from "@/lib/data/mock-products";
+import { ImportProductsResult, parseProductCsvContent } from "@/lib/data/mock-products";
 import { ConfirmationModal } from "@/components/common/ConfirmationModal";
 
 export interface ProductImportCsvModalProps {
   open: boolean;
+  businessMode?: BusinessMode;
   onClose: () => void;
-  onImportItems: (items: Omit<ProductItem, "id" | "createdAt">[]) => void;
+  onImportItems: (
+    items: Omit<ProductItem, "id" | "createdAt">[]
+  ) => Promise<ImportProductsResult>;
 }
 
 export function ProductImportCsvModal({
   open,
+  businessMode = "Semua",
   onClose,
   onImportItems,
 }: ProductImportCsvModalProps) {
   const [importedFileName, setImportedFileName] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
   const [parsedImportItems, setParsedImportItems] = useState<Omit<ProductItem, "id" | "createdAt">[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const isServiceOnly = businessMode === "Jasa";
+  const isProductOnly = businessMode === "Produk";
+
+  const modalTitle = isServiceOnly
+    ? "Impor data layanan jasa"
+    : isProductOnly
+    ? "Impor data produk"
+    : "Impor data katalog";
+
+  const modalSubtitle = isServiceOnly
+    ? "Unggah berkas CSV katalog layanan jasa"
+    : isProductOnly
+    ? "Unggah berkas CSV katalog produk fisik"
+    : "Unggah berkas CSV katalog produk dan jasa";
+
+  const modalDescription = isServiceOnly
+    ? "Pastikan format berkas berekstensi .csv dengan susunan kolom: Nama Jasa, Harga, Deskripsi, Satuan (opsional). Seluruh baris otomatis tersimpan sebagai Jasa tanpa kolom Stok atau SKU."
+    : isProductOnly
+    ? "Pastikan format berkas berekstensi .csv dengan susunan kolom: Nama Produk, Harga, Deskripsi, Stok (opsional), Satuan (opsional). Seluruh baris otomatis tersimpan sebagai Produk."
+    : "Pastikan format berkas berekstensi .csv dengan susunan kolom: Nama, Kategori (Produk/Jasa), Harga, Deskripsi, Stok (opsional), Satuan (opsional).";
 
   const resetModalState = () => {
     setImportedFileName("");
@@ -31,6 +57,7 @@ export function ProductImportCsvModal({
   };
 
   const handleClose = () => {
+    if (isImporting) return;
     resetModalState();
     onClose();
   };
@@ -58,7 +85,7 @@ export function ProductImportCsvModal({
     reader.onload = () => {
       try {
         const text = typeof reader.result === "string" ? reader.result : "";
-        const { items, error } = parseProductCsvContent(text);
+        const { items, error } = parseProductCsvContent(text, businessMode);
         setParsedImportItems(items);
         setImportError(error);
       } catch {
@@ -73,7 +100,8 @@ export function ProductImportCsvModal({
     reader.readAsText(file);
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
+    if (isImporting) return;
     if (!importedFileName) {
       setImportError("Silakan pilih berkas CSV terlebih dahulu sebelum mengimpor data.");
       return;
@@ -86,28 +114,42 @@ export function ProductImportCsvModal({
       setImportError("Berkas CSV tidak memiliki baris data katalog yang dapat diimpor.");
       return;
     }
-    const itemsToImport = parsedImportItems;
-    resetModalState();
-    onImportItems(itemsToImport);
+
+    setIsImporting(true);
+    setImportError(null);
+    try {
+      const result = await onImportItems(parsedImportItems);
+      if (!result.ok) {
+        setImportError(result.error || "Gagal menyimpan data impor katalog ke server.");
+        return;
+      }
+      resetModalState();
+    } finally {
+      setIsImporting(false);
+    }
   };
 
   return (
     <ConfirmationModal
       open={open}
-      title="Impor data katalog"
-      subtitle="Unggah berkas CSV katalog produk dan jasa"
-      description="Pastikan format berkas berekstensi .csv dengan susunan kolom: Nama, Kategori (Produk/Jasa), Harga, Deskripsi, Stok (opsional), Satuan (opsional)."
-      confirmLabel="Impor ke katalog"
+      title={modalTitle}
+      subtitle={modalSubtitle}
+      description={modalDescription}
+      confirmLabel={isImporting ? "Mengimpor..." : "Impor ke katalog"}
+      confirmDisabled={isImporting}
       variant="primary"
-      onConfirm={handleConfirm}
+      onConfirm={() => void handleConfirm()}
       onCancel={handleClose}
     >
       <div className="space-y-3">
         {importError && (
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs animate-fade-in">
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs animate-fade-in"
+          >
             <AlertCircle aria-hidden="true" className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <span className="font-bold block text-rose-800">Peringatan</span>
+              <span className="font-bold block text-rose-800">Gagal memproses impor</span>
               <span className="text-[11px] leading-relaxed text-rose-700">{importError}</span>
             </div>
           </div>
@@ -122,8 +164,9 @@ export function ProductImportCsvModal({
             id="csv-import-input"
             type="file"
             accept=".csv,text/csv"
+            disabled={isImporting}
             onChange={handleFileChange}
-            className="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#e6eef8] file:text-[#19376d] hover:file:bg-[#d8e5f5] cursor-pointer"
+            className="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#e6eef8] file:text-[#19376d] hover:file:bg-[#d8e5f5] cursor-pointer disabled:opacity-60"
           />
           <p className="text-[11px] text-slate-500 mt-1">
             {importedFileName
@@ -137,8 +180,8 @@ export function ProductImportCsvModal({
             <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
               Pratinjau {parsedImportItems.length} item siap impor:
             </span>
-            {parsedImportItems.map((item) => (
-              <div key={item.sku} className="flex items-start justify-between gap-2 text-xs bg-white p-2.5 rounded-lg border border-slate-200/80">
+            {parsedImportItems.map((item, idx) => (
+              <div key={`${item.sku}-${idx}`} className="flex items-start justify-between gap-2 text-xs bg-white p-2.5 rounded-lg border border-slate-200/80">
                 <div className="min-w-0">
                   <div className="font-bold text-slate-900 truncate">{item.name}</div>
                   <div className="text-[10px] font-mono text-slate-500">
