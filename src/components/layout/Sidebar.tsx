@@ -12,9 +12,11 @@ import {
   Truck,
   Package,
   Wrench,
+  Lock,
   X,
 } from "lucide-react";
 import { useDevRole } from "@/lib/auth/dev-role";
+import { isInvoiceOrderEnabled } from "@/lib/feature-flags";
 import {
   getVisibleSidebarMenus,
   SidebarMenuItemSpec,
@@ -69,6 +71,7 @@ export function Sidebar({
   }, [mobileOpen, onCloseMobile]);
 
   const filteredMenuItems = getVisibleSidebarMenus(activeRole, tipeUsaha);
+  const invoiceOrderUnlocked = isInvoiceOrderEnabled();
 
   const resolveMenuIcon = (item: SidebarMenuItemSpec): React.ElementType => {
     if (item.iconKey === "catalog") {
@@ -136,6 +139,20 @@ export function Sidebar({
                   {badgeLabel}
                 </span>
               )}
+              {!invoiceOrderUnlocked &&
+                (item.href === "/invoice" || item.href === "/order") && (
+                  <span
+                    title="Segera hadir — menunggu finalisasi desain Figma"
+                    className={`ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${
+                      isActive
+                        ? "bg-[#19376d]/10 text-[#19376d]"
+                        : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                    <span>Segera</span>
+                  </span>
+                )}
             </Link>
           );
         })}
