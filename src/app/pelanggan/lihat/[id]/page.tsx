@@ -64,7 +64,7 @@ function LihatPelangganDetailView({ customer }: { customer: Customer }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <span className="block text-xs font-semibold text-slate-800 mb-1.5">Nomor telepon</span>
+              <span className="block text-xs font-semibold text-slate-800 mb-1.5">Nomor WhatsApp</span>
               <div className="w-full h-11 px-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs font-mono text-slate-800 flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span>{formattedPhone}</span>
@@ -137,8 +137,8 @@ function LihatPelangganContent() {
   const isMismatchedRole =
     isDev &&
     Boolean(customer) &&
-    ((activeRole === "PARTNER_PRODUCT" && getCustomerPartnerInfo(customer!.name).partnerRole !== "PARTNER_PRODUCT") ||
-      (activeRole === "PARTNER_SERVICE" && getCustomerPartnerInfo(customer!.name).partnerRole !== "PARTNER_SERVICE"));
+    ((activeRole === "PARTNER_PRODUCT" && getCustomerPartnerInfo(customer!).partnerRole !== "PARTNER_PRODUCT") ||
+      (activeRole === "PARTNER_SERVICE" && getCustomerPartnerInfo(customer!).partnerRole !== "PARTNER_SERVICE"));
 
   useEffect(() => {
     if (isMounted && isMismatchedRole) {

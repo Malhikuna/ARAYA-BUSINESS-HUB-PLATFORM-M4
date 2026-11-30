@@ -1,11 +1,11 @@
 import { Customer } from "@/types/customer";
 
 export const initialCustomers: Customer[] = [
-  { id: "CUST-001", name: "PT Maju Bersama", initials: "MB", avatarBg: "bg-blue-100 text-blue-700", phone: "081234567890", email: "kontak@majubersama.co.id", address: "Jl. Asia Afrika No. 45, Bandung", city: "Bandung", source: "Akun customer", createdAt: "2026-11-10T09:00:00.000Z" },
-  { id: "CUST-002", name: "CV Karya Mandiri", initials: "KM", avatarBg: "bg-cyan-100 text-cyan-700", phone: "081322110045", email: "halo@karyamandiri.com", address: "Jl. Pemuda No. 12, Surabaya", city: "Surabaya", source: "Input partner", createdAt: "2026-11-09T09:00:00.000Z" },
-  { id: "CUST-003", name: "Budi Santoso", initials: "BS", avatarBg: "bg-amber-100 text-amber-700", phone: "085760012233", email: "budi.santoso@gmail.com", address: "Jl. Sudirman No. 88, Jakarta Selatan", city: "Jakarta", source: "Akun customer", createdAt: "2026-11-08T09:00:00.000Z" },
-  { id: "CUST-004", name: "PT Mega Logistik Nusantara", initials: "ML", avatarBg: "bg-indigo-100 text-indigo-700", phone: "081198765432", email: "admin@megalogistik.co.id", address: "Jl. Gajah Mada No. 102, Semarang", city: "Semarang", source: "Input partner", createdAt: "2026-11-07T09:00:00.000Z" },
-  { id: "CUST-005", name: "CV Sukses Berkah", initials: "SB", avatarBg: "bg-blue-100 text-blue-700", phone: "082144556677", email: "info@suksesberkah.id", address: "Jl. Malioboro No. 15, Yogyakarta", city: "Yogyakarta", source: "Input partner", createdAt: "2026-11-06T09:00:00.000Z" },
+  { id: "CUST-001", name: "PT Maju Bersama", initials: "MB", avatarBg: "bg-blue-100 text-blue-700", phone: "081234567890", email: "kontak@majubersama.co.id", address: "Jl. Asia Afrika No. 45, Bandung", city: "Bandung", source: "Checkout M5", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-10T09:00:00.000Z" },
+  { id: "CUST-002", name: "CV Karya Mandiri", initials: "KM", avatarBg: "bg-cyan-100 text-cyan-700", phone: "081322110045", email: "halo@karyamandiri.com", address: "Jl. Pemuda No. 12, Surabaya", city: "Surabaya", source: "Permintaan M5", partnerRole: "PARTNER_SERVICE", createdAt: "2026-11-09T09:00:00.000Z" },
+  { id: "CUST-003", name: "Budi Santoso", initials: "BS", avatarBg: "bg-amber-100 text-amber-700", phone: "085760012233", email: "budi.santoso@gmail.com", address: "Jl. Sudirman No. 88, Jakarta Selatan", city: "Jakarta", source: "Checkout M5", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-08T09:00:00.000Z" },
+  { id: "CUST-004", name: "PT Mega Logistik Nusantara", initials: "ML", avatarBg: "bg-indigo-100 text-indigo-700", phone: "081198765432", email: "admin@megalogistik.co.id", address: "Jl. Gajah Mada No. 102, Semarang", city: "Semarang", source: "Input partner", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-07T09:00:00.000Z" },
+  { id: "CUST-005", name: "CV Sukses Berkah", initials: "SB", avatarBg: "bg-blue-100 text-blue-700", phone: "082144556677", email: "info@suksesberkah.id", address: "Jl. Malioboro No. 15, Yogyakarta", city: "Yogyakarta", source: "Input partner", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-06T09:00:00.000Z" },
 ];
 
 export function getCustomerInitials(name: string, singleWordLength = 2): string {
@@ -106,6 +106,13 @@ const AVATAR_COLORS = [
 export function normalizePhoneDigits(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   return digits.startsWith("62") ? "0" + digits.slice(2) : digits;
+}
+
+/**
+ * Menghapus spasi dari nomor WhatsApp sebelum dikirim ke API agar lolos validasi backend.
+ */
+export function sanitizePhoneForApi(phone: string): string {
+  return phone.trim().replace(/\s+/g, "");
 }
 
 export function checkCustomerDuplicates(
@@ -277,7 +284,7 @@ export function saveNewCustomerToStorage(newCust: Customer, skipApiSync = false)
       body: JSON.stringify({
         name: custWithMeta.name,
         email: custWithMeta.email,
-        phone: custWithMeta.phone,
+        phone: sanitizePhoneForApi(custWithMeta.phone),
         address: custWithMeta.address,
       }),
     })
@@ -288,7 +295,7 @@ export function saveNewCustomerToStorage(newCust: Customer, skipApiSync = false)
   }
 }
 
-export function saveUpdatedCustomerToStorage(rawCustomer: Customer) {
+export function saveUpdatedCustomerToStorage(rawCustomer: Customer, skipApiSync = false) {
   try {
     const updatedCustomer: Customer = {
       ...rawCustomer,
@@ -313,6 +320,8 @@ export function saveUpdatedCustomerToStorage(rawCustomer: Customer) {
     sessionStorage.setItem("araya_toast_name", updatedCustomer.name);
     window.dispatchEvent(new Event("araya-storage-update"));
 
+    if (skipApiSync) return;
+
     // Sync ke PostgreSQL via API M4 jika UUID
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(updatedCustomer.id)) {
       fetch(`/api/m4/v1/customers/${updatedCustomer.id}`, {
@@ -321,7 +330,7 @@ export function saveUpdatedCustomerToStorage(rawCustomer: Customer) {
         body: JSON.stringify({
           name: updatedCustomer.name,
           email: updatedCustomer.email,
-          phone: updatedCustomer.phone,
+          phone: sanitizePhoneForApi(updatedCustomer.phone),
           address: updatedCustomer.address,
         }),
       }).catch(() => {});

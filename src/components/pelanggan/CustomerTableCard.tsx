@@ -66,9 +66,9 @@ export function CustomerTableCard({
   onRequestDelete,
 }: CustomerTableCardProps) {
   const router = useRouter();
-  const { isDev, activeRole } = useDevRole();
-  const showPartnerCol = isDev && activeRole === "ADMIN";
-  const showSourceCol = isDev && activeRole === "PARTNER_SERVICE";
+  const { activeRole } = useDevRole();
+  const showPartnerCol = activeRole === "ADMIN";
+  const showSourceCol = activeRole === "PARTNER_SERVICE";
 
   return (
     <>
@@ -218,7 +218,7 @@ export function CustomerTableCard({
               <tr className="bg-[#eef4ff] text-slate-700 font-semibold border-b border-slate-200/70">
                 <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[22%]" : "w-[25%]"} px-4 sm:px-5 py-3.5`}>Nama</th>
                 {showPartnerCol && <th scope="col" className="w-[18%] px-3 sm:px-4 py-3.5">Partner</th>}
-                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[15%]" : "w-[18%]"} px-3 sm:px-4 py-3.5`}>{showSourceCol ? "Nomor WhatsApp" : "Telepon"}</th>
+                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[15%]" : "w-[18%]"} px-3 sm:px-4 py-3.5`}>Nomor WhatsApp</th>
                 <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[21%]" : "w-[24%]"} px-3 sm:px-4 py-3.5`}>Email</th>
                 {showSourceCol && <th scope="col" className="w-[16%] px-3 sm:px-4 py-3.5">Sumber</th>}
                 <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[26%]" : "w-[33%]"} px-3 sm:px-4 py-3.5`}>Alamat</th>
@@ -228,9 +228,10 @@ export function CustomerTableCard({
             <tbody className="divide-y divide-slate-100">
               {currentData.length > 0 ? (
                 currentData.map((cust) => {
-                  const pInfo = getCustomerPartnerInfo(cust.name);
+                  const pInfo = getCustomerPartnerInfo(cust);
                   const resolvedSource = cust.source || "Input partner";
-                  const isAccountSource = resolvedSource === "Akun customer";
+                  const isM5Source =
+                    resolvedSource === "Permintaan M5" || resolvedSource === "Checkout M5";
                   return (
                     <tr
                       key={cust.id}
@@ -279,7 +280,7 @@ export function CustomerTableCard({
                       <td className="px-3 sm:px-4 py-3.5 text-slate-600 truncate">{cust.email ? cust.email.toLowerCase() : "-"}</td>
                       {showSourceCol && (
                         <td className="px-3 sm:px-4 py-3.5 whitespace-nowrap">
-                          <span className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${isAccountSource ? "bg-[#c5f0ff] text-[#0c4a6e]" : "bg-[#e0e7ff] text-[#1e1b4b]"}`}>
+                          <span className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${isM5Source ? "bg-[#c5f0ff] text-[#0c4a6e]" : "bg-[#e0e7ff] text-[#1e1b4b]"}`}>
                             {resolvedSource}
                           </span>
                         </td>

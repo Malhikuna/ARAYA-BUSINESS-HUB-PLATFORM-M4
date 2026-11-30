@@ -76,12 +76,12 @@ export function GlobalSearchBar() {
       ...initialCustomers.filter((c) => !savedList.some((s) => s.id === c.id || s.name.toLowerCase() === c.name.toLowerCase())),
     ];
     const roleFiltered = activeRole === "PARTNER_PRODUCT" || activeRole === "PARTNER_SERVICE"
-      ? allCustomers.filter((c) => getCustomerPartnerInfo(c.name).partnerRole === activeRole)
+      ? allCustomers.filter((c) => getCustomerPartnerInfo(c).partnerRole === activeRole)
       : allCustomers;
 
     const customerMatches: QuickMenuLink[] = roleFiltered
       .filter((c) => {
-        const pInfo = getCustomerPartnerInfo(c.name);
+        const pInfo = getCustomerPartnerInfo(c);
         return (
           c.name.toLowerCase().includes(normalizedQuery) ||
           (c.phone && c.phone.includes(normalizedQuery)) ||
@@ -90,7 +90,7 @@ export function GlobalSearchBar() {
         );
       })
       .map((c) => {
-        const pInfo = getCustomerPartnerInfo(c.name);
+        const pInfo = getCustomerPartnerInfo(c);
         return {
           id: `cust-${c.id}`,
           label: c.name,

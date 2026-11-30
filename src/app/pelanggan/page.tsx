@@ -137,8 +137,8 @@ function DaftarPelangganContent() {
       : baseList;
     const allActive = deletedCustomerIds.length > 0 ? afterUpdates.filter((item) => !deletedCustomerIds.includes(item.id)) : afterUpdates;
     const roleFiltered =
-      isDev && (activeRole === "PARTNER_PRODUCT" || activeRole === "PARTNER_SERVICE")
-        ? allActive.filter((item) => getCustomerPartnerInfo(item.name).partnerRole === activeRole)
+      activeRole === "PARTNER_PRODUCT" || activeRole === "PARTNER_SERVICE"
+        ? allActive.filter((item) => getCustomerPartnerInfo(item).partnerRole === activeRole)
         : allActive;
     return [...roleFiltered]
       .map((item) => {
@@ -154,7 +154,7 @@ function DaftarPelangganContent() {
         const timeB = Number.isFinite(rawB) ? rawB : 0;
         return timeB - timeA;
       });
-  }, [savedCustomers, updatedCustomers, deletedCustomerIds, isDev, activeRole]);
+  }, [savedCustomers, updatedCustomers, deletedCustomerIds, activeRole]);
 
   const availableCities = useMemo(() => {
     const set = new Set<string>();
@@ -170,18 +170,18 @@ function DaftarPelangganContent() {
     const termDigits = term.replace(/\D/g, "");
 
     return customerList.filter((item) => {
-      const pInfo = getCustomerPartnerInfo(item.name);
-      const partnerText = isDev && activeRole === "ADMIN" ? `${pInfo.partnerName} ${pInfo.partnerType} partner ${pInfo.partnerType}` : "";
+      const pInfo = getCustomerPartnerInfo(item);
+      const partnerText = activeRole === "ADMIN" ? `${pInfo.partnerName} ${pInfo.partnerType} partner ${pInfo.partnerType}` : "";
       const haystack = `${item.name} ${item.initials || ""} ${item.phone || ""} ${item.email || ""} ${item.address || ""} ${item.city || ""} ${partnerText}`.toLowerCase();
       const matchSearch = !term || haystack.includes(term) || (termDigits.length >= 3 && (item.phone || "").replace(/\D/g, "").includes(termDigits));
       const matchCity = selectedCity === "Semua kota" || item.city === selectedCity;
       const matchPartnerType =
-        !(isDev && activeRole === "ADMIN") ||
+        activeRole !== "ADMIN" ||
         selectedPartnerType === "Semua partner" ||
         pInfo.partnerType === selectedPartnerType;
       return matchSearch && matchCity && matchPartnerType;
     });
-  }, [customerList, searchTerm, selectedCity, selectedPartnerType, isDev, activeRole]);
+  }, [customerList, searchTerm, selectedCity, selectedPartnerType, activeRole]);
 
   const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE) || 1;
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -250,7 +250,7 @@ function DaftarPelangganContent() {
         documentSubtitle="Laporan Daftar Pelanggan — Modul Penawaran & Tagihan Penjualan"
         printedAtLabel={previewDateLabel}
         filters={[
-          ...(isDev && activeRole === "ADMIN"
+          ...(activeRole === "ADMIN"
             ? [{ label: "Tipe Partner", value: selectedPartnerType === "Semua partner" ? "Semua" : `Partner ${selectedPartnerType}` }]
             : []),
           { label: "Filter Kota", value: selectedCity },
@@ -264,7 +264,7 @@ function DaftarPelangganContent() {
         columns={[
           { header: "No", className: "w-9 text-slate-500" },
           { header: "Nama Pelanggan", className: "font-bold text-slate-900" },
-          { header: "Telepon", className: "font-mono text-slate-700 whitespace-nowrap" },
+          { header: "Nomor WhatsApp", className: "font-mono text-slate-700 whitespace-nowrap" },
           { header: "Email", className: "text-slate-700 break-all" },
           { header: "Alamat Lengkap", className: "text-slate-700" },
         ]}

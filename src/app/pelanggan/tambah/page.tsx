@@ -5,20 +5,28 @@ import { useFreshForm } from "@/lib/use-fresh-form";
 import {
   getCustomerInitials,
   detectCityFromAddress,
+  sanitizePhoneForApi,
   saveNewCustomerToStorage,
 } from "@/lib/data/mock-customers";
-import { Customer, CustomerForm, CustomerSource } from "@/types/customer";
+import { Customer, CustomerForm, CustomerPartnerRole, CustomerSource } from "@/types/customer";
 import { CustomerFormView } from "@/components/pelanggan/CustomerFormView";
-import { useDevRole } from "@/lib/auth/dev-role";
+import { useDevRole, saveCustomerPartnerRole } from "@/lib/auth/dev-role";
 import { parseCustomerApiError } from "@/lib/customer-api-error";
 
 export default function TambahPelangganPage() {
   const { formKey, leaveForm } = useFreshForm();
   const { activeRole } = useDevRole();
   const customerSource: CustomerSource = activeRole === "ADMIN" ? "Input admin" : "Input partner";
+  const partnerRole: CustomerPartnerRole | undefined =
+    activeRole === "PARTNER_SERVICE"
+      ? "PARTNER_SERVICE"
+      : activeRole === "PARTNER_PRODUCT"
+      ? "PARTNER_PRODUCT"
+      : undefined;
 
   const handleConfirmSave = async (form: CustomerForm) => {
     const cleanEmail = form.email.trim().toLowerCase();
+    const cleanPhone = sanitizePhoneForApi(form.phone);
     try {
       const res = await fetch("/api/m4/v1/customers", {
         method: "POST",
@@ -26,7 +34,7 @@ export default function TambahPelangganPage() {
         body: JSON.stringify({
           name: form.name.trim(),
           email: cleanEmail,
-          phone: form.phone.trim(),
+          phone: cleanPhone,
           address: form.address.trim(),
         }),
       });
@@ -40,15 +48,19 @@ export default function TambahPelangganPage() {
         name: form.name.trim(),
         initials: getCustomerInitials(form.name, 2),
         avatarBg: "bg-blue-100 text-blue-700",
-        phone: form.phone.trim(),
+        phone: cleanPhone,
         email: cleanEmail,
         address: form.address.trim(),
         city: detectCityFromAddress(form.address.trim(), "Bandung"),
         source: customerSource,
+        partnerRole,
         isNew: true,
         createdAt: new Date().toISOString(),
       };
 
+      if (partnerRole) {
+        saveCustomerPartnerRole(newCust.id, newCust.phone, partnerRole);
+      }
       saveNewCustomerToStorage(newCust, true);
       leaveForm("/pelanggan");
     } catch {

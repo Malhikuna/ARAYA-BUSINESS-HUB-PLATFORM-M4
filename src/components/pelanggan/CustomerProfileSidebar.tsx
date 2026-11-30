@@ -79,7 +79,7 @@ export function CustomerProfileSidebar({
               </div>
               <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
                 <Building2 className="w-3 h-3" />
-                <span>Akun korporat / retail</span>
+                <span>Pelanggan korporat / perorangan</span>
               </div>
             </div>
           </div>

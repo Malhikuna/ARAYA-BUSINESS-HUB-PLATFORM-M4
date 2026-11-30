@@ -1,4 +1,6 @@
-export type CustomerSource = "Input partner" | "Akun customer" | "Input admin";
+export type CustomerSource = "Input partner" | "Permintaan M5" | "Checkout M5" | "Input admin";
+
+export type CustomerPartnerRole = "PARTNER_PRODUCT" | "PARTNER_SERVICE";
 
 export interface Customer {
   id: string;
@@ -10,6 +12,7 @@ export interface Customer {
   address: string;
   city: string;
   source?: CustomerSource;
+  partnerRole?: CustomerPartnerRole;
   isNew?: boolean;
   createdAt?: string;
 }
