@@ -3,13 +3,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
+import { ModuleComingSoonView } from "@/components/common/ModuleComingSoonView";
 import { PartnerInvoiceTable } from "@/components/invoice/PartnerInvoiceTable";
 import { InvoiceFilterStatus, InvoiceRecord } from "@/types/invoice-order";
+import { isInvoiceOrderEnabled } from "@/lib/feature-flags";
 import { normalizeInvoiceStatus } from "@/lib/invoice-order-helpers";
 import { fetchPartnerInvoicesApi } from "@/lib/data/invoice-order-api";
 import { subscribeInvoiceOrderStore } from "@/lib/data/mock-invoices-orders";
 
-export default function InvoicePage() {
+function InvoicePageContent() {
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<InvoiceFilterStatus>("ALL");
@@ -89,4 +91,11 @@ export default function InvoicePage() {
       />
     </div>
   );
+}
+
+export default function InvoicePage() {
+  if (!isInvoiceOrderEnabled()) {
+    return <ModuleComingSoonView module="invoice" />;
+  }
+  return <InvoicePageContent />;
 }

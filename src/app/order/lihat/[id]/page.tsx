@@ -16,12 +16,14 @@ import {
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
 import { ConfirmationModal } from "@/components/common/ConfirmationModal";
+import { ModuleComingSoonView } from "@/components/common/ModuleComingSoonView";
 import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { InvoiceStatusBadge } from "@/components/invoice/InvoiceStatusBadge";
 import { OrderProgressStepper, OrderStatusBadge } from "@/components/order/OrderProgressStepper";
 import { OrderRecord, OrderStatus } from "@/types/invoice-order";
 import { formatRupiah } from "@/lib/format";
 import { useDevRole } from "@/lib/auth/dev-role";
+import { isInvoiceOrderEnabled } from "@/lib/feature-flags";
 import {
   evaluateOrderProcessGuard,
   formatDateTimeWib,
@@ -355,6 +357,9 @@ function DetailOrderContent() {
 }
 
 export default function DetailOrderPage() {
+  if (!isInvoiceOrderEnabled()) {
+    return <ModuleComingSoonView module="order" />;
+  }
   return (
     <Suspense fallback={<div className="p-10 text-xs text-slate-500 text-center">Memuat order...</div>}>
       <DetailOrderContent />

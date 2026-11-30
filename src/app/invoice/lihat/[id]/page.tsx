@@ -6,9 +6,11 @@ import { useParams } from "next/navigation";
 import { AlertCircle, CheckCircle2, RefreshCw, ShieldCheck } from "lucide-react";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
+import { ModuleComingSoonView } from "@/components/common/ModuleComingSoonView";
 import { InvoiceStatusBadge } from "@/components/invoice/InvoiceStatusBadge";
 import { InvoiceDetailBody } from "@/components/invoice/InvoiceDetailBody";
 import { InvoiceRecord } from "@/types/invoice-order";
+import { isInvoiceOrderEnabled } from "@/lib/feature-flags";
 import { formatRupiah } from "@/lib/format";
 import {
   formatDateId,
@@ -174,6 +176,9 @@ function DetailInvoiceContent() {
 }
 
 export default function DetailInvoicePage() {
+  if (!isInvoiceOrderEnabled()) {
+    return <ModuleComingSoonView module="invoice" />;
+  }
   return (
     <Suspense fallback={<div className="p-10 text-xs text-slate-500 text-center">Memuat invoice...</div>}>
       <DetailInvoiceContent />

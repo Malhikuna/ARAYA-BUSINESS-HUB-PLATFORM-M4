@@ -3,10 +3,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { ConfirmationModal } from "@/components/common/ConfirmationModal";
+import { ModuleComingSoonView } from "@/components/common/ModuleComingSoonView";
 import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { PartnerOrderTable } from "@/components/order/PartnerOrderTable";
 import { OrderFilterStatus, OrderRecord, OrderStatus } from "@/types/invoice-order";
 import { useDevRole } from "@/lib/auth/dev-role";
+import { isInvoiceOrderEnabled } from "@/lib/feature-flags";
 import { getOrderStatusLabel, normalizeOrderStatus } from "@/lib/invoice-order-helpers";
 import {
   fetchPartnerOrdersApi,
@@ -14,7 +16,7 @@ import {
 } from "@/lib/data/invoice-order-api";
 import { subscribeInvoiceOrderStore } from "@/lib/data/mock-invoices-orders";
 
-export default function OrderPage() {
+function OrderPageContent() {
   const { profile } = useDevRole();
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -169,4 +171,11 @@ export default function OrderPage() {
       </ConfirmationModal>
     </div>
   );
+}
+
+export default function OrderPage() {
+  if (!isInvoiceOrderEnabled()) {
+    return <ModuleComingSoonView module="order" />;
+  }
+  return <OrderPageContent />;
 }
