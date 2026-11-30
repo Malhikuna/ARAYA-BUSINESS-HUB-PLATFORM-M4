@@ -143,8 +143,7 @@ export default function PenawaranPage() {
         statusFilter === "ALL" ||
         (statusFilter === "DRAFT" && canonical === "DRAFT") ||
         ((statusFilter === "SENT" || statusFilter === "PENDING_APPROVAL") && canonical === "SENT") ||
-        (statusFilter === "APPROVED" && canonical === "APPROVED") ||
-        (statusFilter === "REJECTED" && canonical === "REJECTED");
+        (statusFilter === "APPROVED" && canonical === "APPROVED");
 
       return matchesSearch && matchesStatus;
     });
@@ -251,8 +250,6 @@ export default function PenawaranPage() {
                 ? "Disetujui"
                 : statusFilter === "DRAFT"
                 ? "Draf"
-                : statusFilter === "REJECTED"
-                ? "Ditolak"
                 : statusFilter === "SENT" || statusFilter === "PENDING_APPROVAL"
                 ? "Terkirim"
                 : "Semua status",
