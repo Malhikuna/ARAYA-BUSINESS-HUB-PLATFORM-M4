@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       customer_user_id: SEEDED_CUSTOMER_M1_USER_ID,
       customer_name: 'Dudi Santoso (Simulasi M5)',
       customer_email: 'dudi.santoso@gmail.com',
-      customer_phone: '081711223344',
+      customer_phone: '+6281711223344',
       title: `Permintaan Jasa Simulasi M5 #${stamp}`,
       description: 'Permintaan layanan uji coba yang dikirim melalui mock simulator M5.',
       ...(overrides && typeof overrides === 'object' ? overrides : {}),

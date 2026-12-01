@@ -1,4 +1,5 @@
 import { PermintaanItem, PermintaanStatus } from "@/types/permintaan";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface DbServiceRequestQuotation {
   id: string;
@@ -102,7 +103,7 @@ export function mapDbServiceRequestToPermintaan(row: DbServiceRequestRow): Permi
     customerAvatarBg: "bg-blue-100 text-blue-700",
     customerId: row.customer_id || row.customers?.id || undefined,
     customerEmail,
-    whatsapp: customerPhone,
+    whatsapp: normalizeInitialIndonesianPhone(customerPhone),
     serviceName: "Permintaan Jasa M5",
     serviceCode: shortCode,
     date,

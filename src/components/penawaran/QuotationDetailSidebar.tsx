@@ -22,6 +22,7 @@ import {
   normalizeQuotationStatus,
 } from "@/lib/data/mock-quotations";
 import { QuotationWhatsAppPreviewCard } from "@/components/penawaran/QuotationWhatsAppPreviewCard";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface QuotationDetailSidebarProps {
   quotation: Quotation;
@@ -145,7 +146,7 @@ export function QuotationDetailSidebar({
                 )}
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Tautan portal penawaran dikirim ke nomor {quotation.customer_phone || "customer"}
+                Tautan portal penawaran dikirim ke nomor {normalizeInitialIndonesianPhone(quotation.customer_phone || "") || "customer"}
               </p>
             </div>
 

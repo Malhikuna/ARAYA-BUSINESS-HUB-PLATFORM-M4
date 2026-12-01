@@ -22,6 +22,7 @@ import {
 } from "@/lib/data/mock-quotations";
 import { findPermintaanById } from "@/lib/data/mock-permintaan";
 import { buildWhatsAppUrl } from "@/components/permintaan/whatsapp-url";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface QuotationDetailInfoCardProps {
   quotation: Quotation;
@@ -54,7 +55,7 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
   const isSent = canonicalStatus === "SENT";
   const isRejected = canonicalStatus === "REJECTED";
 
-  const phoneDisplay = quotation.customer_phone || permintaan?.whatsapp || "";
+  const phoneDisplay = normalizeInitialIndonesianPhone(quotation.customer_phone || permintaan?.whatsapp || "");
   const waUrl = buildWhatsAppUrl(phoneDisplay);
   const derivedPmtId =
     quotation.permintaan_id || derivePermintaanIdFromQuotationNumber(quotation.quotation_number);

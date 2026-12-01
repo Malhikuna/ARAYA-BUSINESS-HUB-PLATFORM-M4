@@ -269,7 +269,7 @@ export function M5ServiceRequestSimulatorModal({
                 setTitle(`Permintaan Audit & Konsultasi M5 (${stamp})`);
                 setCustomerName("PT Sinar Harapan");
                 setCustomerEmail("kontak@sinarharapan.co.id");
-                setCustomerPhone("081299887766");
+                setCustomerPhone("+6281299887766");
                 setDescription("Permintaan simulasi dari katalog etalase Modul 5.");
                 setResult(null);
               }}

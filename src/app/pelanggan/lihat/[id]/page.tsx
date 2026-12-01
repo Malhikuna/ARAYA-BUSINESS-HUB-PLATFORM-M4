@@ -117,7 +117,7 @@ function LihatPelangganDetailView({ customer }: { customer: Customer }) {
           statusVariant="active"
           initials={customer.initials}
           displayName={customer.name}
-          phoneText={customer.phone}
+          phoneText={formattedPhone}
           emailText={customer.email && customer.email !== "-" ? customer.email.toLowerCase() : "Belum diisi"}
           addressText={customer.address}
           isItalicPlaceholder={false}

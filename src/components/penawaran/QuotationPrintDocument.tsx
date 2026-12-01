@@ -6,6 +6,7 @@ import {
   normalizeQuotationStatus,
   getQuotationStatusLabel,
 } from "@/lib/data/mock-quotations";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface QuotationPrintDocumentProps {
   quotation: Quotation;
@@ -75,7 +76,7 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
           <p className="text-sm font-bold text-slate-900">{quotation.customer_name}</p>
           {quotation.customer_phone && (
             <p className="text-[11px] text-slate-600 font-mono">
-              Telp / WhatsApp: {quotation.customer_phone}
+              Telp / WhatsApp: {normalizeInitialIndonesianPhone(quotation.customer_phone)}
             </p>
           )}
           {quotation.customer_email && (
