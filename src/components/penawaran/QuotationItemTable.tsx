@@ -1,10 +1,19 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Wrench, Trash2, ChevronDown, Plus } from "lucide-react";
 import { ProductItem } from "@/types/product";
 import { QuotationFormItem } from "@/types/quotation";
 import { formatRupiah } from "@/lib/format";
+import {
+  MAX_QUOTATION_ITEM_QUANTITY,
+  parseQuotationQuantityInput,
+} from "@/lib/quotation-form-validation";
+
+const MAX_QTY_DIGITS = String(MAX_QUOTATION_ITEM_QUANTITY).length;
+const ALLOWED_NAV_KEYS = new Set([
+  "Backspace", "Delete", "Tab", "Escape", "Enter", "ArrowLeft", "ArrowRight", "Home", "End",
+]);
 
 export interface QuotationItemTableProps {
   items: QuotationFormItem[];
@@ -36,7 +45,42 @@ export function QuotationItemTable({
   const activeServices = availableProducts.filter(
     (p) => p.category === "Jasa" && p.status === "Aktif"
   );
+  const [qtyHints, setQtyHints] = useState<Record<number, string>>({});
   const showEmptyError = hasAttemptedSubmit && items.length === 0;
+
+  const setRowQtyHint = (index: number, hint: string | null) => {
+    setQtyHints((prev) => {
+      if (!hint) {
+        if (!(index in prev)) return prev;
+        const next = { ...prev };
+        delete next[index];
+        return next;
+      }
+      return { ...prev, [index]: hint };
+    });
+  };
+
+  const handleQtyKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || ALLOWED_NAV_KEYS.has(e.key)) return;
+    if (!/^\d$/.test(e.key)) {
+      e.preventDefault();
+      setRowQtyHint(index, "Hanya angka bulat");
+      return;
+    }
+    const currentText = e.currentTarget.value;
+    const selectionLen = (e.currentTarget.selectionEnd ?? 0) - (e.currentTarget.selectionStart ?? 0);
+    if (e.key === "0" && (currentText === "" || selectionLen === currentText.length)) {
+      e.preventDefault();
+      setRowQtyHint(index, "Minimal 1");
+      return;
+    }
+    if (currentText.length >= MAX_QTY_DIGITS && selectionLen === 0) {
+      e.preventDefault();
+      setRowQtyHint(index, `Maks. ${MAX_QUOTATION_ITEM_QUANTITY.toLocaleString("id-ID")}`);
+      return;
+    }
+    setRowQtyHint(index, null);
+  };
 
   return (
     <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-100 shadow-xs space-y-4">
@@ -126,13 +170,15 @@ export function QuotationItemTable({
                             <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                           </div>
                           {row.product_service_id && (
-                            <input
-                              type="text"
-                              value={row.description || ""}
-                              onChange={(e) => onDescriptionChange(idx, e.target.value)}
-                              placeholder="Tambahkan deskripsi atau rincian layanan..."
-                              className="w-full text-xs text-slate-500 placeholder:text-slate-400 bg-transparent outline-none border-b border-transparent hover:border-slate-200 focus:border-[#19376d] pb-0.5 transition-all"
-                            />
+                            <div className="text-slate-500 hover:shadow-[inset_0_-1px_0_0_#e2e8f0] transition-shadow">
+                              <input
+                                type="text"
+                                value={row.description || ""}
+                                onChange={(e) => onDescriptionChange(idx, e.target.value)}
+                                placeholder="Tambahkan deskripsi atau rincian layanan..."
+                                className="w-full text-xs placeholder:text-slate-400 bg-transparent outline-none pb-0.5 focus:shadow-[inset_0_-1px_0_0_#19376d] transition-shadow"
+                              />
+                            </div>
                           )}
                           {showErrorService && (
                             <span className="text-[11px] text-red-600 font-medium block">
@@ -160,30 +206,39 @@ export function QuotationItemTable({
                         {row.product_service_id ? (
                           <div className="flex flex-col items-center">
                             <input
-                              type="number"
-                              min={0}
-                              max={9999}
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              maxLength={MAX_QTY_DIGITS}
+                              autoComplete="off"
                               aria-label={`Jumlah jasa baris ${idx + 1}`}
-                              value={row.quantity === 0 ? "" : row.quantity}
+                              value={row.quantity === 0 ? "" : String(row.quantity)}
+                              onKeyDown={(e) => handleQtyKeyDown(idx, e)}
                               onChange={(e) => {
-                                const val = e.target.value;
-                                if (val === "") {
-                                  onQuantityChange(idx, 0);
+                                const parsed = parseQuotationQuantityInput(e.target.value);
+                                onQuantityChange(idx, parsed.value);
+                                if (parsed.wasClamped) {
+                                  setRowQtyHint(idx, `Maks. ${MAX_QUOTATION_ITEM_QUANTITY.toLocaleString("id-ID")}`);
+                                } else if (parsed.hadInvalidChar) {
+                                  setRowQtyHint(idx, "Hanya angka bulat");
                                 } else {
-                                  const parsed = parseInt(val, 10);
-                                  if (!isNaN(parsed)) {
-                                    onQuantityChange(idx, Math.max(0, parsed));
-                                  }
+                                  setRowQtyHint(idx, null);
                                 }
                               }}
-                              placeholder="0"
-                              className={`w-18 h-9.5 text-center rounded-xl bg-white border text-xs font-bold text-slate-800 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] outline-none transition-all ${
+                              onBlur={() => setRowQtyHint(idx, null)}
+                              placeholder="1"
+                              className={`w-18 h-9.5 text-center rounded-xl bg-white border text-xs font-bold text-slate-800 focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] outline-none transition-all ${
                                 showErrorQty ? "border-red-500 ring-1 ring-red-500 bg-red-50/20" : "border-slate-200"
                               }`}
                             />
                             {showErrorQty && (
                               <span className="text-[11px] text-red-600 font-medium mt-1 whitespace-nowrap">
                                 Isi jumlah minimal 1.
+                              </span>
+                            )}
+                            {!showErrorQty && qtyHints[idx] && (
+                              <span className="text-[10px] text-amber-600 font-medium mt-1 whitespace-nowrap">
+                                {qtyHints[idx]}
                               </span>
                             )}
                           </div>

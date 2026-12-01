@@ -9,6 +9,7 @@ import {
   DEFAULT_PPN_RATE,
   calculateQuotationTaxSummary,
 } from "@/lib/quotation-helpers";
+import { MAX_QUOTATION_ITEM_QUANTITY } from "@/lib/quotation-form-validation";
 
 /**
  * Hook untuk mengelola state daftar item jasa pada formulir penawaran.
@@ -108,7 +109,9 @@ export function useQuotationItems(
   };
 
   const handleQuantityChange = (index: number, quantity: number) => {
-    const safeQty = Math.max(0, quantity);
+    const safeQty = Number.isFinite(quantity)
+      ? Math.min(MAX_QUOTATION_ITEM_QUANTITY, Math.max(0, Math.trunc(quantity)))
+      : 0;
     setItems((prev) =>
       prev.map((item, i) =>
         i === index ? { ...item, quantity: safeQty, subtotal: item.unit_price * safeQty } : item

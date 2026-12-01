@@ -50,7 +50,7 @@ describe("PRO-311: Prefill service_request, Jasa-only lock & WhatsApp helper (M4
     assert.equal(prefill.id, SAMPLE_REQUEST_UUID);
     assert.equal(prefill.customerId, SAMPLE_CUSTOMER_UUID);
     assert.equal(prefill.customerName, "Dudi Santoso");
-    assert.equal(prefill.whatsapp, "081711223344");
+    assert.equal(prefill.whatsapp, "+62 817 1122 3344");
     assert.equal(prefill.status, "Baru");
     assert.equal(formatRequestDisplayCode(prefill.id), "SR-30000000");
   });

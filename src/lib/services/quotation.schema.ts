@@ -58,7 +58,11 @@ export function formatDecimalValue(value: unknown): string {
 export const quotationItemSchema = z.object({
   product_service_id: z.string().uuid('ID produk/jasa wajib berupa UUID yang valid.'),
   description: z.string().trim().max(1000).nullable().optional(),
-  quantity: z.coerce.number().positive('Kuantitas item harus lebih besar dari 0.'),
+  quantity: z.coerce
+    .number()
+    .int('Kuantitas item harus berupa bilangan bulat (tidak boleh desimal).')
+    .min(1, 'Kuantitas item harus lebih besar dari 0.')
+    .max(9999, 'Kuantitas item maksimal 9.999.'),
   unit_price: z.coerce.number().nonnegative('Harga satuan tidak boleh negatif.'),
   discount_amount: z.coerce.number().nonnegative('Diskon item tidak boleh negatif.').optional().default(0),
   tax_rate: z.coerce.number().min(0, 'Tarif pajak minimal 0%').max(100, 'Tarif pajak maksimal 100%').optional().default(0),

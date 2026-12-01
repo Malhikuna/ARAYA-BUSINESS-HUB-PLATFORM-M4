@@ -45,26 +45,28 @@ export function QuotationNotesAndTotalCard({
       </div>
 
       <div className="space-y-4">
-        <div className="space-y-2">
-          <textarea
-            id="quotation-notes"
-            rows={3}
-            value={notes}
-            onChange={(e) => onNotesChange(e.target.value)}
-            placeholder="Tambahkan catatan khusus untuk customer pada dokumen penawaran..."
-            className="w-full p-3.5 rounded-xl bg-[#f8fafc] border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] outline-none transition-all resize-none min-h-24"
-          />
+        <div className="space-y-2 text-slate-800">
+          <div className="rounded-xl bg-[#f8fafc] border border-slate-200 focus-within:ring-2 focus-within:ring-[#19376d]/20 overflow-hidden transition-all">
+            <textarea
+              id="quotation-notes"
+              rows={3}
+              value={notes}
+              onChange={(e) => onNotesChange(e.target.value)}
+              placeholder="Tambahkan catatan khusus untuk customer pada dokumen penawaran..."
+              className="w-full block p-3.5 rounded-xl text-xs placeholder:text-slate-400 focus:bg-white focus:shadow-[inset_0_0_0_1px_#19376d] outline-none transition-all resize-none min-h-24"
+            />
+          </div>
           <p className="text-[11px] text-slate-400">
             Catatan ini akan tercantum di lembar penawaran resmi.
           </p>
         </div>
 
         {/* Box Ringkasan Penawaran: Subtotal, PPN (default 11% UU HPP), & Total */}
-        <div className="w-full bg-[#f0f4fa] rounded-2xl p-4 sm:p-5 space-y-3 border border-blue-100/60 shadow-2xs">
-          <div className="flex items-center justify-between text-xs text-slate-600">
-            <span>Subtotal</span>
+        <div className="w-full bg-[#f0f4fa] rounded-2xl p-4 sm:p-5 space-y-3 border border-blue-100/60 shadow-2xs overflow-hidden">
+          <div className="flex items-center justify-between gap-3 text-xs text-slate-600">
+            <span className="shrink-0">Subtotal</span>
             <span
-              className="font-semibold text-slate-900 text-right whitespace-nowrap tabular-nums"
+              className="font-semibold text-slate-900 text-right tabular-nums min-w-0 truncate"
               title={formatRupiah(subtotal)}
             >
               {formatRupiah(subtotal)}
@@ -72,7 +74,7 @@ export function QuotationNotesAndTotalCard({
           </div>
 
           <div className="flex items-center justify-between gap-3 text-xs text-slate-600">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
               <label htmlFor="quotation-ppn-rate" className="text-slate-600 font-medium">
                 Pajak (PPN {taxRate}%)
               </label>
@@ -90,7 +92,7 @@ export function QuotationNotesAndTotalCard({
               )}
             </div>
             <span
-              className="font-semibold text-slate-900 text-right whitespace-nowrap tabular-nums"
+              className="font-semibold text-slate-900 text-right tabular-nums min-w-0 truncate"
               title={formatRupiah(taxAmount)}
             >
               {formatRupiah(taxAmount)}
@@ -102,7 +104,7 @@ export function QuotationNotesAndTotalCard({
               Total
             </span>
             <span
-              className={`font-heading font-bold text-[#19376d] text-right whitespace-nowrap tabular-nums shrink-0 ${getTotalFontSize(
+              className={`font-heading font-bold text-[#19376d] text-right tabular-nums min-w-0 truncate ${getTotalFontSize(
                 totalAmount
               )}`}
               title={formatRupiah(totalAmount)}
