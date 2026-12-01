@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User, Menu, ChevronDown, Check, ShieldCheck, Package, Wrench } from "lucide-react";
 import { GlobalSearchBar } from "@/components/layout/GlobalSearchBar";
+import { LocalThemeToggle } from "@/components/layout/LocalThemeToggle";
 import { useDevRole, DevUserRole, DEV_ROLE_PROFILES } from "@/lib/auth/dev-role";
 import { canAccessRoute } from "@/lib/auth/navigation-access";
 
@@ -63,16 +64,18 @@ export function Navbar({
       {/* Global Search Bar */}
       <GlobalSearchBar />
 
-      {/* User Account / Profile */}
-      {!isDev ? (
-        <div className="flex items-center gap-2 select-none shrink-0">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#102a54] text-white flex items-center justify-center shrink-0">
-            <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+      {/* Local Theme Toggle + User Account / Profile */}
+      <div className="flex items-center gap-2 shrink-0">
+        <LocalThemeToggle />
+        {!isDev ? (
+          <div className="flex items-center gap-2 select-none shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#102a54] text-white flex items-center justify-center shrink-0">
+              <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </div>
+            <span className="text-xs sm:text-sm font-medium text-slate-800 shrink-0">{profile.name}</span>
           </div>
-          <span className="text-xs sm:text-sm font-medium text-slate-800 shrink-0">{profile.name}</span>
-        </div>
-      ) : (
-        <div className="relative shrink-0" ref={dropdownRef}>
+        ) : (
+          <div className="relative shrink-0" ref={dropdownRef}>
           <button
             type="button"
             onClick={() => setIsDropdownOpen((prev) => !prev)}
@@ -171,7 +174,8 @@ export function Navbar({
             </div>
           )}
         </div>
-      )}
+        )}
+      </div>
     </header>
   );
 }
