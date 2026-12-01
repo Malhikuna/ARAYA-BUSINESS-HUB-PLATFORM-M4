@@ -1,20 +1,41 @@
 "use client";
 
-import React, { Suspense } from "react";
+import React, { Suspense, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { useFreshForm } from "@/lib/use-fresh-form";
-import { generateProductSku, saveNewProductToStorage, getStoredBusinessMode } from "@/lib/data/mock-products";
+import {
+  generateProductSku,
+  saveNewProductToStorage,
+  subscribeProductStorage,
+  getStoredBusinessMode,
+  getServerStoredBusinessMode,
+} from "@/lib/data/mock-products";
+import { resolveCatalogBusinessMode } from "@/lib/product-filter";
+import { useDevRole } from "@/lib/auth/dev-role";
 import { ProductCategory, ProductItem, BusinessMode } from "@/types/product";
 import { ProductFormView, ProductFormValues } from "@/components/produk/ProductFormView";
 
 function TambahProdukContent() {
   const { formKey, leaveForm } = useFreshForm();
   const searchParams = useSearchParams();
-  const queryMode = searchParams.get("mode") as BusinessMode | null;
-  const businessMode: BusinessMode = queryMode === "Produk" || queryMode === "Jasa" ? queryMode : getStoredBusinessMode();
+  const { activeRole, tipeUsaha } = useDevRole();
+  const storedBusinessMode = useSyncExternalStore(
+    subscribeProductStorage,
+    getStoredBusinessMode,
+    getServerStoredBusinessMode
+  );
+  const queryMode = searchParams.get("mode");
+  const adminFallbackMode: BusinessMode =
+    queryMode === "Produk" || queryMode === "Jasa" ? queryMode : storedBusinessMode;
+  const businessMode = resolveCatalogBusinessMode(activeRole, tipeUsaha, adminFallbackMode);
 
   const handleConfirmSave = (form: ProductFormValues) => {
-    const validCategory = form.category as ProductCategory;
+    const validCategory: ProductCategory =
+      businessMode === "Produk"
+        ? "Produk"
+        : businessMode === "Jasa"
+        ? "Jasa"
+        : (form.category as ProductCategory);
     const cleanName = form.name.trim();
     const cleanPrice = form.price.trim();
     const isProduct = validCategory === "Produk";
@@ -27,7 +48,7 @@ function TambahProdukContent() {
       price: `${cleanPrice}.00`,
       description:
         form.description.trim() ||
-        `Item ${validCategory.toLowerCase()} terdaftar untuk transaksi penawaran dan faktur.`,
+        `Item ${validCategory.toLowerCase()} terdaftar untuk transaksi penjualan.`,
       status: form.status || "Aktif",
       stock: isProduct ? (parseInt(form.stock || "0", 10) || 0) : undefined,
       unit: form.unit?.trim() || (isProduct ? "Unit" : "Paket"),
@@ -40,7 +61,7 @@ function TambahProdukContent() {
 
   return (
     <ProductFormView
-      key={formKey}
+      key={`${formKey}-${activeRole}-${businessMode}`}
       mode="create"
       businessMode={businessMode}
       onCancel={() => leaveForm("/produk")}
