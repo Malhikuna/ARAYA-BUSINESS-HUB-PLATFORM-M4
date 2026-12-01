@@ -33,7 +33,7 @@ export function M5ServiceRequestSimulatorModal({
   const [title, setTitle] = useState("Konsultasi penyusunan laporan keuangan Q4");
   const [customerName, setCustomerName] = useState("Dudi Santoso");
   const [customerEmail, setCustomerEmail] = useState("dudi.santoso@example.com");
-  const [customerPhone, setCustomerPhone] = useState("081711223344");
+  const [customerPhone, setCustomerPhone] = useState("+6281711223344");
   const [description, setDescription] = useState(
     "Membutuhkan pendampingan penyusunan laporan keuangan dan rekonsiliasi pajak untuk 2 cabang."
   );

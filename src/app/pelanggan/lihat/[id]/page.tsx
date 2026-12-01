@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { IdCard, Phone, Mail, MapPin, AlertCircle, Pencil } from "lucide-react";
 import { findCustomerById, detectCityFromAddress } from "@/lib/data/mock-customers";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { Customer } from "@/types/customer";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
@@ -22,7 +23,7 @@ function useIsMounted(): boolean {
 }
 
 function LihatPelangganDetailView({ customer }: { customer: Customer }) {
-  const formattedPhone = customer.phone.trim() || "Belum diisi";
+  const formattedPhone = normalizeInitialIndonesianPhone(customer.phone) || "Belum diisi";
 
   return (
     <>

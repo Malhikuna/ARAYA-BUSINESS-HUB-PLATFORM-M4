@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { IdCard, Phone, Mail, AlertCircle } from "lucide-react";
 import { getCustomerInitials, checkCustomerDuplicates } from "@/lib/data/mock-customers";
+import {
+  MIN_PHONE_DIGITS, MAX_PHONE_DIGITS, countPhoneDigits, formatIndonesianPhoneInput,
+  normalizeInitialIndonesianPhone, validateIndonesianPhone,
+} from "@/lib/phone-format";
 import { CustomerForm, FormErrors } from "@/types/customer";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
@@ -12,8 +16,6 @@ import { ConfirmationModal } from "@/components/common/ConfirmationModal";
 import { CustomerProfileSidebar } from "@/components/pelanggan/CustomerProfileSidebar";
 
 const MAX_NAME_LENGTH = 100;
-const MIN_PHONE_DIGITS = 8;
-const MAX_PHONE_LENGTH = 20;
 const MAX_EMAIL_LENGTH = 100;
 const MAX_ADDRESS_LENGTH = 250;
 
@@ -33,8 +35,13 @@ export function CustomerFormView({
   onConfirmSave,
 }: CustomerFormViewProps) {
   const isEdit = mode === "edit";
-  const [form, setForm] = useState<CustomerForm>(initialValues);
+  const normalizedInitialValues: CustomerForm = {
+    ...initialValues,
+    phone: normalizeInitialIndonesianPhone(initialValues.phone),
+  };
+  const [form, setForm] = useState<CustomerForm>(normalizedInitialValues);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [phoneHint, setPhoneHint] = useState<string | null>(null);
   const [hasSubmittedError, setHasSubmittedError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -42,13 +49,8 @@ export function CustomerFormView({
   const validate = (): FormErrors => {
     const errs: FormErrors = {};
     if (!form.name.trim()) errs.name = "Isi nama pelanggan, misalnya PT Maju Bersama.";
-    const trimmedPhone = form.phone.trim();
-    const phoneDigitCount = trimmedPhone.replace(/\D/g, "").length;
-    if (!trimmedPhone) {
-      errs.phone = "Isi nomor telepon / WhatsApp aktif pelanggan.";
-    } else if (phoneDigitCount < MIN_PHONE_DIGITS || !/^[+0-9\s-]{8,20}$/.test(trimmedPhone)) {
-      errs.phone = `Nomor telepon minimal ${MIN_PHONE_DIGITS} digit (contoh: 081234567890 atau +62 812-3456-7890).`;
-    }
+    const phoneError = validateIndonesianPhone(form.phone);
+    if (phoneError) errs.phone = phoneError;
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!form.email.trim()) {
       errs.email = "Isi alamat email aktif pelanggan.";
@@ -85,14 +87,16 @@ export function CustomerFormView({
   };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const cleanNumber = e.target.value.replace(/[^+0-9\s-]/g, "").slice(0, MAX_PHONE_LENGTH);
-    setForm((prev) => ({ ...prev, phone: cleanNumber }));
+    const formatted = formatIndonesianPhoneInput(e.target.value, form.phone);
+    setForm((prev) => ({ ...prev, phone: formatted.value }));
+    setPhoneHint(formatted.hint);
     clearFieldError("phone");
   };
 
   const handleReset = () => {
-    setForm(initialValues);
+    setForm(normalizedInitialValues);
     setErrors({});
+    setPhoneHint(null);
     setHasSubmittedError(false);
   };
 
@@ -127,6 +131,7 @@ export function CustomerFormView({
 
   const initials = getCustomerInitials(isEdit ? form.name || fallbackName || "Pelanggan" : form.name, isEdit ? 2 : 1);
   const formattedPhone = form.phone.trim() || "Belum diisi";
+  const phoneDigitCount = countPhoneDigits(form.phone);
 
   return (
     <>
@@ -166,10 +171,10 @@ export function CustomerFormView({
                 <label htmlFor="name" className="block text-xs font-semibold text-slate-800">Nama pelanggan <span className="text-red-500">*</span></label>
                 <span className="text-[11px] text-slate-400">{form.name.length > 0 ? `${form.name.length}/${MAX_NAME_LENGTH} karakter` : `Maks. ${MAX_NAME_LENGTH} karakter`}</span>
               </div>
-              <div className="relative">
+              <div className="relative text-slate-800">
                 <input
                   id="name" name="name" type="text" maxLength={MAX_NAME_LENGTH} value={form.name} onChange={handleChange} placeholder="Contoh: PT Maju Bersama"
-                  className={`w-full h-11 px-4 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 outline-none transition-all ${errors.name ? "bg-white border-2 border-red-500 pr-10 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus:ring-1 focus:ring-[#19376d]"}`}
+                  className={`w-full h-11 px-4 rounded-xl text-xs placeholder:text-slate-400 outline-none transition-all ${errors.name ? "bg-white border-2 border-red-500 pr-10 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus:ring-1 focus:ring-[#19376d]"}`}
                 />
                 {errors.name && <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none"><AlertCircle className="w-4 h-4 text-red-500" /></div>}
               </div>
@@ -180,18 +185,21 @@ export function CustomerFormView({
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="phone" className="block text-xs font-semibold text-slate-800">Nomor telepon / WhatsApp <span className="text-red-500">*</span></label>
-                <span className="text-[11px] text-slate-400">{form.phone.length > 0 ? `${form.phone.length}/${MAX_PHONE_LENGTH} karakter` : `Min. ${MIN_PHONE_DIGITS} digit`}</span>
+                <span className="text-[11px] text-slate-400">
+                  {phoneDigitCount > 0 ? `${phoneDigitCount}/${MAX_PHONE_DIGITS} digit` : `${MIN_PHONE_DIGITS}–${MAX_PHONE_DIGITS} digit`}
+                </span>
               </div>
-              <div className={`flex items-center h-11 px-4 rounded-xl transition-all relative ${errors.phone ? "bg-white border-2 border-red-500 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus-within:ring-1 focus-within:ring-[#19376d]"}`}>
+              <div className={`flex items-center h-11 px-4 rounded-xl transition-all relative text-slate-800 ${errors.phone ? "bg-white border-2 border-red-500 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus-within:ring-1 focus-within:ring-[#19376d]"}`}>
                 <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-3" />
                 <input
-                  id="phone" name="phone" type="tel" maxLength={MAX_PHONE_LENGTH} value={form.phone} onChange={handlePhoneChange} placeholder="Contoh: 0812-3456-7890 atau +62 812 3456 7890"
-                  className="w-full bg-transparent border-0 outline-none pr-8 text-xs text-slate-800 placeholder:text-slate-400"
+                  id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={handlePhoneChange} placeholder="Contoh: +62 812 3456 7890"
+                  className="w-full bg-transparent border-0 outline-none pr-8 text-xs placeholder:text-slate-400"
                 />
                 {errors.phone && <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none"><AlertCircle className="w-4 h-4 text-red-500" /></div>}
               </div>
               {errors.phone && <div className="flex items-center gap-1.5 text-xs font-semibold text-red-600 mt-1.5"><AlertCircle className="w-3.5 h-3.5 shrink-0" /><span>{errors.phone}</span></div>}
-              <p className="text-[11px] text-slate-400 mt-1">Mendukung format lokal (08...) maupun kode negara (+62...) untuk WhatsApp dan konfirmasi penawaran.</p>
+              {!errors.phone && phoneHint && <p className="text-[11px] font-medium text-amber-600 mt-1.5">{phoneHint}</p>}
+              <p className="text-[11px] text-slate-400 mt-1">Format baku +62 otomatis muncul saat mengetik angka 8 ({MIN_PHONE_DIGITS}–{MAX_PHONE_DIGITS} digit termasuk 62).</p>
             </div>
 
             <div>
@@ -199,11 +207,11 @@ export function CustomerFormView({
                 <label htmlFor="email" className="block text-xs font-semibold text-slate-800">Email <span className="text-red-500">*</span></label>
                 <span className="text-[11px] text-slate-400">{form.email.length > 0 ? `${form.email.length}/${MAX_EMAIL_LENGTH} karakter` : `Maks. ${MAX_EMAIL_LENGTH} karakter`}</span>
               </div>
-              <div className={`flex items-center h-11 px-4 rounded-xl transition-all relative ${errors.email ? "bg-white border-2 border-red-500 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus-within:ring-1 focus-within:ring-[#19376d]"}`}>
+              <div className={`flex items-center h-11 px-4 rounded-xl transition-all relative text-slate-800 ${errors.email ? "bg-white border-2 border-red-500 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus-within:ring-1 focus-within:ring-[#19376d]"}`}>
                 <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-3" />
                 <input
                   id="email" name="email" type="email" maxLength={MAX_EMAIL_LENGTH} value={form.email} onChange={handleChange} placeholder="nama@perusahaan.co.id"
-                  className="w-full bg-transparent border-0 outline-none text-xs text-slate-800 placeholder:text-slate-400 pr-8"
+                  className="w-full bg-transparent border-0 outline-none text-xs placeholder:text-slate-400 pr-8"
                 />
                 {errors.email && <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none"><AlertCircle className="w-4 h-4 text-red-500" /></div>}
               </div>
@@ -216,10 +224,10 @@ export function CustomerFormView({
                 <label htmlFor="address" className="block text-xs font-semibold text-slate-800">Alamat <span className="text-red-500">*</span></label>
                 <span className="text-[11px] text-slate-400">{form.address.length > 0 ? `${form.address.length}/${MAX_ADDRESS_LENGTH} karakter` : `Maks. ${MAX_ADDRESS_LENGTH} karakter`}</span>
               </div>
-              <div className="relative">
+              <div className="relative text-slate-800">
                 <textarea
                   id="address" name="address" rows={4} maxLength={MAX_ADDRESS_LENGTH} value={form.address} onChange={handleChange} placeholder="Tulis alamat lengkap penagihan atau pengiriman..."
-                  className={`w-full p-4 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 outline-none resize-none transition-all ${errors.address ? "bg-white border-2 border-red-500 pr-10 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus:ring-1 focus:ring-[#19376d]"}`}
+                  className={`w-full p-4 rounded-xl text-xs placeholder:text-slate-400 outline-none resize-none transition-all ${errors.address ? "bg-white border-2 border-red-500 pr-10 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus:ring-1 focus:ring-[#19376d]"}`}
                 />
                 {errors.address && <div className="absolute top-3.5 right-3.5 pointer-events-none"><AlertCircle className="w-4 h-4 text-red-500" /></div>}
               </div>

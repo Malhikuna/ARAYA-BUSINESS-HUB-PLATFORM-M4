@@ -1,4 +1,9 @@
 import { prisma } from '../prisma';
+import {
+  MIN_PHONE_DIGITS,
+  MAX_PHONE_DIGITS,
+  getPhoneLookupVariants,
+} from '../phone-format';
 
 export interface CustomerInput {
   name: string;
@@ -99,8 +104,13 @@ export function validateCustomerInput(input: Partial<CustomerInput>, isUpdate = 
       fields.phone = 'Nomor telepon hanya boleh angka, tanda hubung (-), atau tanda + di awal.';
     } else {
       const digitsOnly = phone.replace(/\D/g, '');
-      if (digitsOnly.length < 8) {
-        fields.phone = 'Nomor telepon minimal 8 digit.';
+      const compactPhone = phone.replace(/-/g, '');
+      if (digitsOnly.length < MIN_PHONE_DIGITS) {
+        fields.phone = `Nomor telepon minimal ${MIN_PHONE_DIGITS} digit.`;
+      } else if (digitsOnly.length > MAX_PHONE_DIGITS) {
+        fields.phone = `Nomor telepon maksimal ${MAX_PHONE_DIGITS} digit.`;
+      } else if (!/^(?:\+628|08)[1-9]/.test(compactPhone)) {
+        fields.phone = 'Nomor telepon harus diawali +628 (atau 08) dengan kode operator valid (81–89).';
       }
     }
   }
@@ -178,9 +188,9 @@ export async function createCustomer(rawInput: CustomerInput) {
     throw new DuplicateCustomerError('email', 'Pelanggan dengan email tersebut sudah terdaftar.');
   }
 
-  // 2. Cek duplikasi telepon
-  const existingPhone = await prisma.customers.findUnique({
-    where: { phone: valid.phone },
+  // 2. Cek duplikasi telepon (lintas format +628... dan 08...)
+  const existingPhone = await prisma.customers.findFirst({
+    where: { phone: { in: getPhoneLookupVariants(valid.phone) } },
   });
   if (existingPhone) {
     throw new DuplicateCustomerError('phone', 'Pelanggan dengan nomor telepon tersebut sudah terdaftar.');
@@ -211,10 +221,13 @@ export async function updateCustomer(id: string, rawInput: Partial<CustomerInput
   }
 
   if (valid.phone) {
-    const existingPhone = await prisma.customers.findUnique({
-      where: { phone: valid.phone },
+    const existingPhone = await prisma.customers.findFirst({
+      where: {
+        phone: { in: getPhoneLookupVariants(valid.phone) },
+        NOT: { id },
+      },
     });
-    if (existingPhone && existingPhone.id !== id) {
+    if (existingPhone) {
       throw new DuplicateCustomerError('phone', 'Pelanggan dengan nomor telepon tersebut sudah terdaftar.');
     }
   }

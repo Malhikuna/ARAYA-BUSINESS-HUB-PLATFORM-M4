@@ -1,4 +1,5 @@
 import { Customer } from "@/types/customer";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import {
   MARGIN_X,
   COLOR_NAVY,
@@ -82,7 +83,7 @@ export function buildCustomerReportPdfBytes(
       {
         header: "Telepon",
         x: MARGIN_X + 160,
-        maxChars: 16,
+        maxChars: 18,
         font: "F3",
         fontSize: 8,
         color: COLOR_SLATE_700,
@@ -107,7 +108,7 @@ export function buildCustomerReportPdfBytes(
     rows: customers.map((cust, idx) => [
       String(idx + 1),
       cust.name,
-      cust.phone,
+      normalizeInitialIndonesianPhone(cust.phone),
       cust.email?.trim() ? cust.email.trim().toLowerCase() : "-",
       cust.address || "-",
     ]),

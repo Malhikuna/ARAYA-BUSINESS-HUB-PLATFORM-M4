@@ -74,7 +74,7 @@ describe('Customer API & Validation Test Suite (M4-US1 / PRO-13)', () => {
       );
     });
 
-    it('harus menolak jika nomor telepon kurang dari 8 digit atau kosong', () => {
+    it('harus menolak jika nomor telepon kurang dari 10 digit atau kosong', () => {
       assert.throws(
         () => {
           validateCustomerInput({
@@ -85,7 +85,24 @@ describe('Customer API & Validation Test Suite (M4-US1 / PRO-13)', () => {
         },
         (err: unknown) => {
           assert.ok(err instanceof CustomerValidationError);
-          assert.ok(err.fields.phone.includes('minimal 8 digit'));
+          assert.ok(err.fields.phone.includes('minimal 10 digit'));
+          return true;
+        },
+      );
+    });
+
+    it('harus menolak jika nomor telepon lebih dari 14 digit', () => {
+      assert.throws(
+        () => {
+          validateCustomerInput({
+            name: 'PT Contoh',
+            email: 'valid@example.com',
+            phone: '+628123456789012',
+          });
+        },
+        (err: unknown) => {
+          assert.ok(err instanceof CustomerValidationError);
+          assert.ok(err.fields.phone.includes('maksimal 14 digit'));
           return true;
         },
       );

@@ -5,6 +5,7 @@ import { initialCustomers, getStoredCustomers } from "@/lib/data/mock-customers"
 import { initialProducts, getStoredProducts } from "@/lib/data/mock-products";
 import { formatRupiah } from "@/lib/format";
 import { formatTanggalIndo } from "@/lib/quotation-helpers";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { normalizeWhatsAppDigits } from "@/components/permintaan/whatsapp-url";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -166,7 +167,7 @@ export function mapServiceRequestRowToPrefill(row: ApiServiceRequestPrefillRow):
     customerInitials: initials,
     customerAvatarBg: "bg-blue-100 text-blue-700",
     customerId: row.customer_id || row.customers?.id || undefined,
-    whatsapp: customerPhone,
+    whatsapp: normalizeInitialIndonesianPhone(customerPhone),
     serviceName: "Permintaan Jasa M5",
     serviceCode: shortCode,
     date,

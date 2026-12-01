@@ -4,11 +4,12 @@ import React, { useState, useMemo, useEffect, useCallback, useSyncExternalStore,
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  initialCustomers, getCustomerInitials, detectCityFromAddress, subscribeCustomerStorage,
+  initialCustomers, getCustomerInitials, detectCityFromAddress, normalizePhoneDigits, subscribeCustomerStorage,
   getStoredCustomers, getServerStoredCustomers, getStoredCustomerUpdates, getServerStoredCustomerUpdates,
   getStoredDeletedCustomers, getServerStoredDeletedCustomers, saveNewCustomerToStorage, deleteCustomerFromStorage,
   syncCustomersFromDatabase,
 } from "@/lib/data/mock-customers";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { Customer } from "@/types/customer";
 import { downloadCustomerReportPdf } from "@/lib/export-customer-pdf";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
@@ -114,7 +115,7 @@ function DaftarPelangganContent() {
         const addr = addressParam || "Jl. Asia Afrika No. 45, Bandung";
         saveNewCustomerToStorage({
           id: `CUST-${Date.now()}`, name: newNameParam, initials: getCustomerInitials(newNameParam, 2),
-          avatarBg: "bg-blue-100 text-blue-700", phone: phoneParam || "0812 3456 7890",
+          avatarBg: "bg-blue-100 text-blue-700", phone: phoneParam || "+6281234567890",
           email: (emailParam || "kontak@majubersama.co.id").trim().toLowerCase(), address: addr,
           city: detectCityFromAddress(addr, "Bandung"), createdAt: new Date().toISOString(),
         });
@@ -172,8 +173,14 @@ function DaftarPelangganContent() {
     return customerList.filter((item) => {
       const pInfo = getCustomerPartnerInfo(item);
       const partnerText = activeRole === "ADMIN" ? `${pInfo.partnerName} ${pInfo.partnerType} partner ${pInfo.partnerType}` : "";
-      const haystack = `${item.name} ${item.initials || ""} ${item.phone || ""} ${item.email || ""} ${item.address || ""} ${item.city || ""} ${partnerText}`.toLowerCase();
-      const matchSearch = !term || haystack.includes(term) || (termDigits.length >= 3 && (item.phone || "").replace(/\D/g, "").includes(termDigits));
+      const formattedPhone = normalizeInitialIndonesianPhone(item.phone || "");
+      const haystack = `${item.name} ${item.initials || ""} ${item.phone || ""} ${formattedPhone} ${item.email || ""} ${item.address || ""} ${item.city || ""} ${partnerText}`.toLowerCase();
+      const rawDigits = (item.phone || "").replace(/\D/g, "");
+      const localDigits = normalizePhoneDigits(item.phone || "");
+      const matchSearch =
+        !term ||
+        haystack.includes(term) ||
+        (termDigits.length >= 3 && (rawDigits.includes(termDigits) || localDigits.includes(termDigits)));
       const matchCity = selectedCity === "Semua kota" || item.city === selectedCity;
       const matchPartnerType =
         activeRole !== "ADMIN" ||
@@ -268,7 +275,7 @@ function DaftarPelangganContent() {
           { header: "Email", className: "text-slate-700 break-all" },
           { header: "Alamat Lengkap", className: "text-slate-700" },
         ]}
-        rows={filteredCustomers.map((item, idx) => [idx + 1, item.name, item.phone, item.email ? item.email.toLowerCase() : "-", item.address])}
+        rows={filteredCustomers.map((item, idx) => [idx + 1, item.name, normalizeInitialIndonesianPhone(item.phone), item.email ? item.email.toLowerCase() : "-", item.address])}
         emptyMessage="Tidak ada data pelanggan yang sesuai dengan filter pencarian."
         totalItems={filteredCustomers.length}
         itemLabel="pelanggan"
@@ -294,7 +301,7 @@ function DaftarPelangganContent() {
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-slate-900 truncate">{customerToDelete.name}</div>
-                <div className="text-[11px] font-mono text-slate-500">{customerToDelete.id} | {customerToDelete.phone}</div>
+                <div className="text-[11px] font-mono text-slate-500">{customerToDelete.id} | {normalizeInitialIndonesianPhone(customerToDelete.phone)}</div>
               </div>
             </div>
             <div className="pt-2 border-t border-slate-200/80 text-xs text-slate-600">{customerToDelete.address}</div>

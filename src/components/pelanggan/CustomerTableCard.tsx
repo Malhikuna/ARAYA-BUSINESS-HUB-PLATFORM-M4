@@ -19,6 +19,7 @@ import {
 import { Customer } from "@/types/customer";
 import { Pagination } from "@/components/common/Pagination";
 import { useDevRole, getCustomerPartnerInfo } from "@/lib/auth/dev-role";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export type CustomerPartnerTypeFilter = "Semua partner" | "Produk" | "Jasa";
 
@@ -130,7 +131,7 @@ export function CustomerTableCard({
 
       {/* Filter Bar Row */}
       <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-100 shadow-xs mb-6 flex flex-col @3xl:flex-row @3xl:items-center justify-between gap-2.5 sm:gap-3">
-        <div className="relative w-full @3xl:flex-1 @3xl:max-w-96 min-w-0">
+        <div className="relative w-full @3xl:flex-1 @3xl:max-w-96 min-w-0 text-slate-800">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
             <Search className="w-4 h-4" />
           </div>
@@ -139,7 +140,7 @@ export function CustomerTableCard({
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={showPartnerCol ? "Cari nama pelanggan, partner, kota, telepon..." : "Cari nama pelanggan, kota, telepon, alamat..."}
-            className="w-full h-10 pl-9 pr-8 rounded-xl bg-[#f0f4fa] text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-[#19376d] transition-all"
+            className="w-full h-10 pl-9 pr-8 rounded-xl bg-[#f0f4fa] text-xs placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-[#19376d] transition-all"
             suppressHydrationWarning
           />
           {searchTerm && (
@@ -213,16 +214,16 @@ export function CustomerTableCard({
       {/* Customer Table */}
       <div className="bg-white rounded-2xl shadow-xs border border-slate-100 overflow-hidden">
         <div className="w-full overflow-x-auto custom-scrollbar">
-          <table className="w-full min-w-180 lg:min-w-full table-fixed text-left text-xs border-collapse">
+          <table className="w-full min-w-220 lg:min-w-full table-fixed text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#eef4ff] text-slate-700 font-semibold border-b border-slate-200/70">
-                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[22%]" : "w-[25%]"} px-4 sm:px-5 py-3.5`}>Nama</th>
-                {showPartnerCol && <th scope="col" className="w-[18%] px-3 sm:px-4 py-3.5">Partner</th>}
-                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[15%]" : "w-[18%]"} px-3 sm:px-4 py-3.5`}>Nomor WhatsApp</th>
+                <th scope="col" className={`${showPartnerCol ? "w-[19%]" : showSourceCol ? "w-[20%]" : "w-[24%]"} px-4 sm:px-5 py-3.5`}>Nama</th>
+                {showPartnerCol && <th scope="col" className="w-[16%] px-3 sm:px-4 py-3.5">Partner</th>}
+                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[19%]" : "w-[20%]"} px-3 sm:px-4 py-3.5`}>Nomor WhatsApp</th>
                 <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[21%]" : "w-[24%]"} px-3 sm:px-4 py-3.5`}>Email</th>
-                {showSourceCol && <th scope="col" className="w-[16%] px-3 sm:px-4 py-3.5">Sumber</th>}
-                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[26%]" : "w-[33%]"} px-3 sm:px-4 py-3.5`}>Alamat</th>
-                <th scope="col" className="w-28 px-2 sm:px-3 py-3.5 text-right">Aksi</th>
+                {showSourceCol && <th scope="col" className="w-[14%] px-3 sm:px-4 py-3.5">Sumber</th>}
+                <th scope="col" className={`${showPartnerCol ? "w-[25%]" : showSourceCol ? "w-[26%]" : "w-[32%]"} px-3 sm:px-4 py-3.5`}>Alamat</th>
+                <th scope="col" className="w-24 px-2 sm:px-3 py-3.5 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -276,7 +277,9 @@ export function CustomerTableCard({
                           </span>
                         </td>
                       )}
-                      <td className="px-3 sm:px-4 py-3.5 font-mono text-slate-600 truncate">{cust.phone}</td>
+                      <td className="px-3 sm:px-4 py-3.5 font-mono text-slate-600 truncate" title={normalizeInitialIndonesianPhone(cust.phone) || "-"}>
+                        {normalizeInitialIndonesianPhone(cust.phone) || "-"}
+                      </td>
                       <td className="px-3 sm:px-4 py-3.5 text-slate-600 truncate">{cust.email ? cust.email.toLowerCase() : "-"}</td>
                       {showSourceCol && (
                         <td className="px-3 sm:px-4 py-3.5 whitespace-nowrap">
