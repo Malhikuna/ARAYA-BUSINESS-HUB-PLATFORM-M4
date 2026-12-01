@@ -66,6 +66,7 @@ export function ProductTableCard({
   const isProductOnly = businessMode === "Produk";
   const isServiceOnly = businessMode === "Jasa";
   const isServiceCategory = isServiceOnly || (businessMode === "Semua" && selectedCategory === "Jasa");
+  const showSku = !isServiceOnly || activeRole === "ADMIN";
 
   return (
     <>
@@ -105,10 +106,10 @@ export function ProductTableCard({
           </div>
         )}
 
-        {/* Search, Filter, & Actions — Adaptif terhadap lebar konten (@container), dropdown & tombol aksi sejajar rapi */}
-        <div className={`bg-white rounded-2xl p-3 sm:p-4 border border-slate-100 shadow-xs flex flex-col ${isServiceCategory ? "@3xl:flex-row @3xl:items-center" : ""} justify-between gap-2.5 sm:gap-3`}>
+        {/* Search, Filter, & Actions — Layout 2 baris seragam di semua kategori (Produk, Jasa, Semua) */}
+        <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-100 shadow-xs flex flex-col justify-between gap-2.5 sm:gap-3">
           {/* Kotak Pencarian */}
-          <div className={`relative w-full ${isServiceCategory ? "@3xl:flex-1 @3xl:max-w-96" : ""} min-w-0`}>
+          <div className="relative w-full min-w-0 text-slate-800">
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
               <Search aria-hidden="true" className="w-4 h-4" />
             </div>
@@ -121,7 +122,7 @@ export function ProductTableCard({
                 if (e.key === "Escape") onSearchChange("");
               }}
               placeholder={isProductOnly ? "Cari produk barang..." : isServiceOnly ? "Cari layanan jasa..." : "Cari item katalog..."}
-              className="w-full h-10 pl-9 pr-8 rounded-xl bg-[#f0f4fa] text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-[#19376d] transition-all"
+              className="w-full h-10 pl-9 pr-8 rounded-xl bg-[#f0f4fa] text-xs placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-[#19376d] transition-all"
               suppressHydrationWarning
             />
             {searchTerm && (
@@ -138,7 +139,7 @@ export function ProductTableCard({
           </div>
 
           {/* Baris Dropdown Filter sejajar dengan Tombol Impor & Ekspor */}
-          <div className={`flex flex-col @md:flex-row @md:flex-wrap @3xl:flex-nowrap @md:items-center justify-between gap-2 sm:gap-2.5 ${isServiceCategory ? "shrink-0" : "w-full"}`}>
+          <div className="flex flex-col @md:flex-row @md:flex-wrap @3xl:flex-nowrap @md:items-center justify-between gap-2 sm:gap-2.5 w-full">
             <div className="grid grid-cols-2 @md:flex @md:flex-wrap @3xl:flex-nowrap @md:items-center gap-2 min-w-0">
               {businessMode === "Semua" && (
                 <FilterSelect
@@ -183,7 +184,7 @@ export function ProductTableCard({
                 value={selectedStatus}
                 onChange={onStatusChange}
                 options={["Semua status", "Aktif", "Nonaktif"]}
-                className={!isServiceCategory && businessMode !== "Semua" ? "col-span-2 @md:col-span-1" : ""}
+                className={(businessMode === "Semua" ? isServiceCategory : !isServiceCategory) ? "col-span-2 @md:col-span-1" : ""}
                 variant="soft"
               />
             </div>
@@ -240,6 +241,7 @@ export function ProductTableCard({
                     item={item}
                     isProductOnly={isProductOnly}
                     isServiceOnly={isServiceOnly}
+                    showSku={showSku}
                     onRequestDelete={onRequestDelete}
                   />
                 ))

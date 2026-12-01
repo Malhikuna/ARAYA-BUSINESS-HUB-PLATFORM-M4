@@ -32,7 +32,7 @@ describe("PRO-309: Navigasi adaptif M3/M1 & route guard (M4-US1-AC3)", () => {
     assert.equal(canAccessRoute("PARTNER_PRODUCT", "/produk", "produk").allowed, true);
   });
 
-  it("memblokir akses langsung ADMIN ke /permintaan & /penawaran secara konsisten (dev maupun production)", () => {
+  it("memblokir akses langsung ADMIN ke /permintaan, /penawaran, /invoice & /order secara konsisten (BR-03)", () => {
     const menus = getVisibleSidebarMenus("ADMIN", null);
     assert.deepEqual(menus.map((m) => m.href), ["/produk", "/pelanggan"]);
     assert.equal(canAccessRoute("ADMIN", "/permintaan", null).allowed, false);
@@ -40,8 +40,16 @@ describe("PRO-309: Navigasi adaptif M3/M1 & route guard (M4-US1-AC3)", () => {
     assert.equal(canAccessRoute("ADMIN", "/penawaran", null).allowed, false);
     assert.equal(canAccessRoute("ADMIN", "/penawaran/tambah", null).allowed, false);
     assert.equal(canAccessRoute("ADMIN", "/penawaran/lihat/QUO-005", null).allowed, false);
+    assert.equal(canAccessRoute("ADMIN", "/invoice", null).allowed, false);
+    assert.equal(canAccessRoute("ADMIN", "/invoice/lihat/INV-001", null).allowed, false);
+    assert.equal(canAccessRoute("ADMIN", "/order", null).allowed, false);
+    assert.equal(canAccessRoute("ADMIN", "/order/lihat/ORD-001", null).allowed, false);
     assert.equal(canAccessRoute("ADMIN", "/produk", null).allowed, true);
     assert.equal(canAccessRoute("ADMIN", "/pelanggan", null).allowed, true);
+    assert.equal(canAccessRoute("PARTNER_PRODUCT", "/invoice", "produk").allowed, true);
+    assert.equal(canAccessRoute("PARTNER_PRODUCT", "/order", "produk").allowed, true);
+    assert.equal(canAccessRoute("PARTNER_SERVICE", "/invoice", "jasa").allowed, true);
+    assert.equal(canAccessRoute("PARTNER_SERVICE", "/order", "jasa").allowed, true);
   });
 
   it("hanya mendukung 3 role dashboard (Super Admin, Partner Produk, Partner Jasa) tanpa role Customer", () => {

@@ -122,6 +122,8 @@ export function canAccessRoute(
   const path = (pathname || "").trim();
   const isPermintaanRoute = path === "/permintaan" || path.startsWith("/permintaan/");
   const isPenawaranRoute = path === "/penawaran" || path.startsWith("/penawaran/");
+  const isInvoiceRoute = path === "/invoice" || path.startsWith("/invoice/");
+  const isOrderRoute = path === "/order" || path.startsWith("/order/");
 
   if (effectiveRole === "PARTNER_PRODUCT") {
     if (isPermintaanRoute || isPenawaranRoute) {
@@ -136,13 +138,16 @@ export function canAccessRoute(
     return { allowed: true, redirectTo: "/produk" };
   }
 
-  if (effectiveRole === "ADMIN" && (isPermintaanRoute || isPenawaranRoute)) {
+  if (
+    effectiveRole === "ADMIN" &&
+    (isPermintaanRoute || isPenawaranRoute || isInvoiceRoute || isOrderRoute)
+  ) {
     return {
       allowed: false,
       redirectTo: "/produk",
-      title: "Akses Khusus Partner Jasa",
+      title: "Akses Khusus Partner",
       reason:
-        "Halaman Permintaan dan Penawaran dikhususkan untuk Partner Jasa sesuai aturan BR-13.",
+        "Administrator hanya mengelola Katalog dan Pelanggan (UC-01 & UC-02) sesuai aturan BR-03.",
     };
   }
 

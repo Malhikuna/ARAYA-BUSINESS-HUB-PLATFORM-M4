@@ -9,6 +9,7 @@ export interface ProductTableRowProps {
   item: ProductItem;
   isProductOnly: boolean;
   isServiceOnly: boolean;
+  showSku?: boolean;
   onRequestDelete: (item: ProductItem) => void;
 }
 
@@ -19,6 +20,7 @@ export function ProductTableRow({
   item,
   isProductOnly,
   isServiceOnly,
+  showSku = !isServiceOnly,
   onRequestDelete,
 }: ProductTableRowProps) {
   const router = useRouter();
@@ -46,7 +48,7 @@ export function ProductTableRow({
         <div className="font-bold text-slate-900 group-hover:text-[#19376d] transition-colors text-xs sm:text-sm truncate" title={item.name}>
           {item.name}
         </div>
-        {!isServiceOnly && (
+        {showSku && (
           <div className="text-[11px] font-mono text-slate-500 mt-0.5 truncate">{item.sku}</div>
         )}
       </td>
