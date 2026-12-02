@@ -8,7 +8,7 @@ export interface SeedQuotationDef {
   customerEmail: string;
   sku: string;
   quantity: number;
-  status: 'PENDING_APPROVAL' | 'APPROVED';
+  status: 'terkirim' | 'disetujui';
   daysAgo: number;
   validDays: number;
   notes: string;
@@ -21,7 +21,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'bak@unpas.ac.id',
     sku: 'PRD-ALUM-002',
     quantity: 120,
-    status: 'APPROVED',
+    status: 'disetujui',
     daysAgo: 310,
     validDays: 30,
     notes: 'Pengadaan Jas Almamater Mahasiswa Baru Gelombang 1',
@@ -31,7 +31,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'dekanat.ft@unpas.ac.id',
     sku: 'SRV-LABS-005',
     quantity: 15,
-    status: 'APPROVED',
+    status: 'disetujui',
     daysAgo: 275,
     validDays: 20,
     notes: 'Uji Laboratorium Sampel Penelitian Hibah Dosen',
@@ -41,7 +41,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'procurement@telkom.co.id',
     sku: 'SRV-CONS-001',
     quantity: 20,
-    status: 'APPROVED',
+    status: 'disetujui',
     daysAgo: 245,
     validDays: 30,
     notes: 'Konsultasi Pengembangan Inkubator Startup Digital Telkom',
@@ -53,7 +53,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'diskukm@bandung.go.id',
     sku: 'SRV-TRNG-004',
     quantity: 40,
-    status: 'APPROVED',
+    status: 'disetujui',
     daysAgo: 190,
     validDays: 14,
     notes: 'Pelatihan Kewirausahaan Bagi 40 Pelaku UMKM Binaan',
@@ -63,7 +63,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'sekretariat@bappeda.jabarprov.go.id',
     sku: 'AST-DOME-009',
     quantity: 2,
-    status: 'APPROVED',
+    status: 'disetujui',
     daysAgo: 130,
     validDays: 30,
     notes: 'Sewa Gedung Mandala Saba untuk Musrenbang Provinsi Jabar',
@@ -73,7 +73,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'kopma@unpas.ac.id',
     sku: 'PRD-MERCH-003',
     quantity: 250,
-    status: 'APPROVED',
+    status: 'disetujui',
     daysAgo: 95,
     validDays: 14,
     notes: 'Paket Seminar Kit Ospek Mahasiswa Baru Kopma',
@@ -83,7 +83,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'operasional.tamansari@bankbjb.co.id',
     sku: 'PRD-PLKT-004',
     quantity: 25,
-    status: 'APPROVED',
+    status: 'disetujui',
     daysAgo: 65,
     validDays: 14,
     notes: 'Pembuatan Plakat Penghargaan Mitra Loyal Bank BJB',
@@ -95,7 +95,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'bak@unpas.ac.id',
     sku: 'PRD-ALUM-002',
     quantity: 60,
-    status: 'PENDING_APPROVAL',
+    status: 'terkirim',
     daysAgo: 5,
     validDays: 14,
     notes: 'Pengadaan Jaket Almamater Tambahan Semester Antara',
@@ -105,7 +105,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'procurement@majubersama.co.id',
     sku: 'SRV-CONS-001',
     quantity: 10,
-    status: 'PENDING_APPROVAL',
+    status: 'terkirim',
     daysAgo: 3,
     validDays: 14,
     notes: 'Pendampingan Manajemen Mutu ISO 9001:2015 Q4',
@@ -115,7 +115,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'finance@karyamandiri.com',
     sku: 'AST-ROOM-003',
     quantity: 3,
-    status: 'PENDING_APPROVAL',
+    status: 'terkirim',
     daysAgo: 2,
     validDays: 14,
     notes: 'Sewa Ruang Rapat Evaluasi Kinerja Akhir Tahun',
@@ -125,7 +125,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'dekanat.fh@unpas.ac.id',
     sku: 'PRD-BOOK-001',
     quantity: 150,
-    status: 'PENDING_APPROVAL',
+    status: 'terkirim',
     daysAgo: 1,
     validDays: 20,
     notes: 'Pencetakan Buku Ajar Pengantar Ilmu Hukum Edisi 2026',
@@ -135,7 +135,7 @@ export const SEED_QUOTATION_TEMPLATES: SeedQuotationDef[] = [
     customerEmail: 'partnership@pasundandigital.id',
     sku: 'SRV-AUDT-006',
     quantity: 1,
-    status: 'PENDING_APPROVAL',
+    status: 'terkirim',
     daysAgo: 0,
     validDays: 30,
     notes: 'Audit Kesiapan Keamanan Data Pusat Server',
@@ -147,7 +147,7 @@ export interface SeedOrderDef {
   customerEmail: string;
   sku: string;
   quantity: number;
-  status: 'baru' | 'diproses' | 'selesai' | 'dibatalkan';
+  status: 'baru' | 'diproses' | 'selesai';
   daysAgo: number;
 }
 

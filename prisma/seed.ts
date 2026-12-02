@@ -99,24 +99,23 @@ async function main() {
   }
   console.log(`   ✅ ${SEED_PARTNER_PROFILES.length} Partner Profile fallback M3 disinkronkan`);
 
-  // 1. Tax Rates
+  // 1. Tax Rates (tabel legacy dipertahankan, default 0 di PRD v4.2)
   console.log('1. Menyinkronkan Tax Rate...');
-  let ppn11 = await prisma.tax_rates.findFirst({ where: { name: 'PPN 11%' } });
-  if (!ppn11) {
-    ppn11 = await prisma.tax_rates.create({
-      data: { name: 'PPN 11%', rate: 11.0, description: 'Pajak Pertambahan Nilai 11% resmi', is_active: true },
+  let ppn0 = await prisma.tax_rates.findFirst({ where: { name: 'PPN 0%' } });
+  if (!ppn0) {
+    ppn0 = await prisma.tax_rates.create({
+      data: { name: 'PPN 0%', rate: 0, description: 'Tanpa PPN (PRD v4.2)', is_active: true },
     });
   }
 
-  // 2. Customers
+  // 2. Customers (isolasi per partner_id + unik (partner_id, phone) sesuai PRD v4.2)
   console.log('2. Menyinkronkan Customers...');
   const customerMap = new Map<string, string>();
   for (const c of SEED_CUSTOMERS) {
-    const userId = c.email === 'dudi.santoso@gmail.com' ? CUSTOMER_M1_USER_ID : null;
     const cust = await prisma.customers.upsert({
-      where: { email: c.email },
-      update: { name: c.name, phone: c.phone, address: c.address, user_id: userId },
-      create: { ...c, user_id: userId },
+      where: { partner_id_phone: { partner_id: PARTNER_JASA_ID, phone: c.phone } },
+      update: { name: c.name, email: c.email, address: c.address },
+      create: { ...c, partner_id: PARTNER_JASA_ID },
     });
     customerMap.set(c.email, cust.id);
   }
@@ -133,7 +132,6 @@ async function main() {
       update: {
         partner_id: sr.partner_id,
         customer_id: sr.customer_id,
-        customer_user_id: sr.customer_user_id,
         customer_name: sr.customer_name,
         customer_email: sr.customer_email,
         customer_phone: sr.customer_phone,
@@ -154,17 +152,17 @@ async function main() {
     const prod = await prisma.products_services.upsert({
       where: { sku: p.sku },
       update: { name: p.name, description: p.description, price: p.price, stock: p.stock },
-      create: { ...p, partner_id: DEFAULT_PARTNER_ID, tax_rate_id: ppn11.id, is_active: true },
+      create: { ...p, partner_id: DEFAULT_PARTNER_ID, tax_rate_id: ppn0.id, is_active: true },
     });
     productMap.set(p.sku, prod);
   }
   console.log(`   ✅ ${productMap.size} Produk/Jasa aktif disinkronkan`);
 
-  const calcItem = (price: number, qty: number, disc = 0, taxRate = 11) => {
+  // PRD v4.2: PPN = 0 untuk seluruh transaksi Modul 4
+  const calcItem = (price: number, qty: number, disc = 0) => {
     const subtotal = price * qty;
     const net = subtotal - disc;
-    const tax = Math.round(net * (taxRate / 100));
-    return { unit_price: price, quantity: qty, discount_amount: disc, tax_rate: taxRate, subtotal, tax_amount: tax, total_amount: net + tax };
+    return { unit_price: price, quantity: qty, discount_amount: disc, tax_rate: 0, subtotal, tax_amount: 0, total_amount: net };
   };
 
   const toItemPayload = (items: Array<Prisma.quotation_itemsModel | Prisma.order_itemsModel>) => items.map((it) => ({
@@ -273,16 +271,19 @@ async function main() {
     { num: 'INV-202609-0006', qNum: 'PNW-202609-0007', status: 'UNPAID', daysAgo: 5, method: null },
   ];
 
+  let trackingSeq = 48291000;
   for (const inv of quoteInvoices) {
     const q = quoteMap.get(inv.qNum);
     if (!q || (await prisma.invoices.findUnique({ where: { invoice_number: inv.num } }))) continue;
     const invDate = new Date(now - inv.daysAgo * DAY_MS);
-    const dueDate = new Date(invDate.getTime() + 14 * DAY_MS);
+    const dueDate = new Date(invDate.getTime() + 7 * DAY_MS);
     const paidAt = inv.status === 'PAID' ? new Date(invDate.getTime() + 2 * DAY_MS) : null;
+    trackingSeq += 1;
 
     await prisma.invoices.create({
       data: {
         invoice_number: inv.num,
+        tracking_code: String(trackingSeq),
         quotation_id: q.id,
         customer_id: q.customer_id,
         partner_id: q.partner_id,
@@ -320,11 +321,13 @@ async function main() {
     const invDate = new Date(now - inv.daysAgo * DAY_MS);
     const dueDate = new Date(invDate.getTime() + 7 * DAY_MS);
     const paidAt = inv.status === 'PAID' ? new Date(invDate.getTime() + 3600000) : null;
+    trackingSeq += 1;
 
     await prisma.invoices.create({
       data: {
         invoice_number: inv.num,
-        order_id: o.id,
+        tracking_code: String(trackingSeq),
+        order_id: inv.status === 'PAID' ? o.id : null,
         customer_id: o.customer_id,
         partner_id: o.partner_id,
         invoice_date: invDate,
