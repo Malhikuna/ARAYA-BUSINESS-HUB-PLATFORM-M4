@@ -153,10 +153,11 @@ describe("quotation-helpers (regex PNW-, tanggal, status, harga, nomor aman)", (
     assert.equal(calculateValidUntil("2026-11-10", Number.NaN), "");
   });
 
-  it("memisahkan status REJECTED / ditolak dari SENT / terkirim", () => {
-    assert.equal(normalizeQuotationStatus("REJECTED"), "REJECTED");
-    assert.equal(normalizeQuotationStatus("ditolak"), "REJECTED");
-    assert.equal(getQuotationStatusLabel("REJECTED"), "Ditolak");
+  it("menormalkan 3 status resmi v4.2 (Draf, Terkirim, Disetujui) dan memetakan status legacy ke Terkirim", () => {
+    assert.equal(normalizeQuotationStatus("draf"), "DRAFT");
+    assert.equal(normalizeQuotationStatus("terkirim"), "SENT");
+    assert.equal(normalizeQuotationStatus("disetujui"), "APPROVED");
+    assert.equal(normalizeQuotationStatus("PENDING_APPROVAL"), "SENT");
     assert.equal(getQuotationStatusLabel("PENDING_APPROVAL"), "Terkirim");
     assert.equal(getQuotationStatusLabel("draf"), "Draf");
     assert.equal(getQuotationStatusLabel("disetujui"), "Disetujui");

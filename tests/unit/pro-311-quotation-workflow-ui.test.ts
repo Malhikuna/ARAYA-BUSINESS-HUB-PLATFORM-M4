@@ -87,8 +87,8 @@ describe("PRO-311: Prefill service_request, Jasa-only lock & WhatsApp helper (M4
   });
 });
 
-describe("PRO-311: Alur API Partner Jasa UC-04 (POST /quotations PPN 11% & POST /send-whatsapp)", () => {
-  it("POST /api/m4/v1/quotations mengirim service_request_id, status draf, dan PPN 11% tanpa fallback legacy DRAFT", async () => {
+describe("PRO-311 / v4.2: Alur API Partner Jasa UC-04 (POST /quotations tanpa PPN & POST /send-whatsapp)", () => {
+  it("POST /api/m4/v1/quotations mengirim service_request_id, status draf, dan tax_rate 0 sesuai v4.2", async () => {
     const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
     const mockFetch: typeof fetch = async (input, init) => {
       const url = String(input);
@@ -108,8 +108,8 @@ describe("PRO-311: Alur API Partner Jasa UC-04 (POST /quotations PPN 11% & POST 
             status: "draf",
             subtotal: "1000000.00",
             discount_amount: "0.00",
-            tax_amount: "110000.00",
-            total_amount: "1110000.00",
+            tax_amount: "0.00",
+            total_amount: "1000000.00",
             customers: { name: "Dudi Santoso", phone: "081711223344", email: "dudi@example.com" },
             quotation_items: [],
           },
@@ -148,9 +148,9 @@ describe("PRO-311: Alur API Partner Jasa UC-04 (POST /quotations PPN 11% & POST 
           },
         ],
         subtotal: 1000000,
-        taxRate: 11,
-        taxAmount: 110000,
-        totalAmount: 1110000,
+        taxRate: 0,
+        taxAmount: 0,
+        totalAmount: 1000000,
       },
       mockFetch
     );
@@ -160,11 +160,11 @@ describe("PRO-311: Alur API Partner Jasa UC-04 (POST /quotations PPN 11% & POST 
     assert.equal(calls[0].body.service_request_id, SAMPLE_REQUEST_UUID);
     assert.equal(calls[0].body.status, "draf");
     const sentItems = calls[0].body.items as Array<{ tax_rate: number }>;
-    assert.equal(sentItems[0].tax_rate, 11);
+    assert.equal(sentItems[0].tax_rate, 0);
     if (result.ok) {
       assert.equal(result.data.id, SAMPLE_QUOTATION_UUID);
-      assert.equal(result.data.tax_amount, 110000);
-      assert.equal(result.data.total_amount, 1110000);
+      assert.equal(result.data.tax_amount, 0);
+      assert.equal(result.data.total_amount, 1000000);
     }
   });
 

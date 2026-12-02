@@ -46,11 +46,10 @@ describe('Service Requests API Test Suite (M4-US3 / PRO-304)', () => {
     assert.equal(produkTargetRes.status, 403);
   });
 
-  it('POST /api/m4/v1/service-requests (X-Service-Key & Customer M1) menyimpan status baru dan auto-upsert customers', async () => {
+  it('POST /api/m4/v1/service-requests (X-Service-Key tanpa login Customer v4.2) menyimpan status baru dan auto-upsert customers', async () => {
     const suffix = Date.now();
     const newEmail = `m5.req.${suffix}@example.com`;
     const newPhone = `0819${String(suffix).slice(-8)}`;
-    const newCustomerUserId = crypto.randomUUID();
     let createdRequestId: string | undefined;
     let createdCustomerId: string | undefined;
 
@@ -61,7 +60,6 @@ describe('Service Requests API Test Suite (M4-US3 / PRO-304)', () => {
           headers: { 'Content-Type': 'application/json', 'x-service-key': SERVICE_KEY },
           body: JSON.stringify({
             partner_id: SEEDED_PARTNER_JASA_ID,
-            customer_user_id: newCustomerUserId,
             customer_name: 'Customer M5 Baru',
             customer_email: newEmail,
             customer_phone: newPhone,
@@ -76,10 +74,8 @@ describe('Service Requests API Test Suite (M4-US3 / PRO-304)', () => {
       assert.equal(json.success, true);
       assert.equal(json.data.status, 'baru');
       assert.equal(json.data.partner_id, SEEDED_PARTNER_JASA_ID);
-      assert.equal(json.data.customer_user_id, newCustomerUserId);
       assert.ok(json.data.customer_id);
       assert.equal(json.data.customers.email, newEmail);
-      assert.equal(json.data.customers.user_id, newCustomerUserId);
 
       createdRequestId = json.data.id;
       createdCustomerId = json.data.customer_id;
@@ -164,10 +160,19 @@ describe('Service Requests API Test Suite (M4-US3 / PRO-304)', () => {
         })
       );
       assert.equal(produkRes.status, 403);
+
+      // Admin harus ditolak 403 pada GET service-requests (BR-03)
+      const adminRes = await getServiceRequestsHandler(
+        new Request('http://localhost:3000/api/m4/v1/service-requests', {
+          headers: { authorization: 'Bearer mock-admin-token' },
+        })
+      );
+      assert.equal(adminRes.status, 403);
     } finally {
       if (otherRequestId) {
         await prisma.service_requests.deleteMany({ where: { id: otherRequestId } });
       }
+      await prisma.customers.deleteMany({ where: { partner_id: otherPartnerId } });
       await prisma.partner_profiles.deleteMany({ where: { partner_id: otherPartnerId } });
     }
   });

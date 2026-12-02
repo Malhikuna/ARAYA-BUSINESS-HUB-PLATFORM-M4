@@ -40,7 +40,9 @@ describe("PRO-309: Navigasi adaptif M3/M1 & route guard (M4-US1-AC3)", () => {
     assert.equal(canAccessRoute("ADMIN", "/penawaran", null).allowed, false);
     assert.equal(canAccessRoute("ADMIN", "/penawaran/tambah", null).allowed, false);
     assert.equal(canAccessRoute("ADMIN", "/penawaran/lihat/QUO-005", null).allowed, false);
-    assert.equal(canAccessRoute("ADMIN", "/invoice", null).allowed, false);
+    const adminInvoiceDecision = canAccessRoute("ADMIN", "/invoice", null);
+    assert.equal(adminInvoiceDecision.allowed, false);
+    assert.equal(adminInvoiceDecision.reason, "Anda tidak memiliki akses ke halaman ini");
     assert.equal(canAccessRoute("ADMIN", "/invoice/lihat/INV-001", null).allowed, false);
     assert.equal(canAccessRoute("ADMIN", "/order", null).allowed, false);
     assert.equal(canAccessRoute("ADMIN", "/order/lihat/ORD-001", null).allowed, false);
@@ -52,7 +54,7 @@ describe("PRO-309: Navigasi adaptif M3/M1 & route guard (M4-US1-AC3)", () => {
     assert.equal(canAccessRoute("PARTNER_SERVICE", "/order", "jasa").allowed, true);
   });
 
-  it("hanya mendukung 3 role dashboard (Super Admin, Partner Produk, Partner Jasa) tanpa role Customer", () => {
+  it("hanya mendukung 3 role dashboard (Administrator Penjualan, Partner Produk, Partner Jasa) tanpa role Customer", () => {
     assert.equal(resolveRoleFromAuthSession({ role: "customer", name: "Budi" }), null);
     assert.deepEqual(resolveRoleFromAuthSession({ role: "admin", name: "Rani" }), {
       role: "ADMIN",
@@ -124,10 +126,10 @@ describe("PRO-309: Parser error 409 Pelanggan (TC-M4US1-06)", () => {
   });
 });
 
-describe("PRO-309: Default PPN 11% Round-Half-Up di UI Penawaran (TC-M4US2-06)", () => {
-  it("menggunakan default tarif PPN 11% dan menghitung pajak per baris dengan pembulatan Round-Half-Up", () => {
-    assert.equal(DEFAULT_PPN_RATE, 11);
-    assert.equal(calculateLineTaxRupiah(2_500_000), 275_000);
+describe("PRO-309 / v4.2: PPN Dihapus (Default 0%) & Round-Half-Up Helper", () => {
+  it("menggunakan default tarif PPN 0% sesuai PRD v4.2 dan tetap presisi saat helper dipanggil eksplisit", () => {
+    assert.equal(DEFAULT_PPN_RATE, 0);
+    assert.equal(calculateLineTaxRupiah(2_500_000), 0);
     assert.equal(calculateLineTaxRupiah(50, 11), 6); // 5.5 -> Round-Half-Up = 6
     assert.equal(calculateLineTaxRupiah(100, 0), 0);
 
@@ -136,7 +138,7 @@ describe("PRO-309: Default PPN 11% Round-Half-Up di UI Penawaran (TC-M4US2-06)",
       { subtotal: 1_500_000 },
     ]);
     assert.equal(summary.subtotal, 4_000_000);
-    assert.equal(summary.taxAmount, 440_000);
-    assert.equal(summary.totalAmount, 4_440_000);
+    assert.equal(summary.taxAmount, 0);
+    assert.equal(summary.totalAmount, 4_000_000);
   });
 });

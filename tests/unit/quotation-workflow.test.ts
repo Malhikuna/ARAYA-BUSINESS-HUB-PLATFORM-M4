@@ -1,6 +1,5 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createJwtToken } from '../../src/lib/auth/jwt';
 import { prisma } from '../../src/lib/prisma';
 import { SEEDED_PARTNER_JASA_ID } from '../../src/lib/services/partner-profile.service';
 import { GET as getQuotationsHandler, POST as createQuotationHandler } from '../../src/app/api/m4/v1/quotations/route';
@@ -37,22 +36,23 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
     );
     assert.equal(invalidDateRes.status, 400);
 
-    // RBAC & permission check: Customer ditolak pada /convert (baik di rbac.ts maupun route handler)
+    // RBAC & permission check: Admin & Customer ditolak pada /convert (BR-03 & v4.2)
     const convertAllowedRoles = getAllowedRolesForPath('/api/v1/quotations/Q-1/convert');
     assert.equal(isRoleAuthorized('Customer', convertAllowedRoles), false);
+    assert.equal(isRoleAuthorized('Admin', convertAllowedRoles), false);
+    assert.equal(isRoleAuthorized('Partner', convertAllowedRoles), true);
     assert.equal(
       isPermissionAuthorized(
-        { is_super_admin: false, permissions: ['m4.quotations.read'], role: 'Customer' },
+        { is_super_admin: false, permissions: ['m4.quotations.read'], role: 'Partner' },
         '/api/v1/quotations/Q-1/convert',
         'POST'
       ),
       false
     );
-    const custTokenForConvert = await createJwtToken({ user_id: crypto.randomUUID(), role: 'Customer' });
     const convertDeniedRes = await convertQuotationHandler(
       new Request('http://localhost:3000/api/v1/quotations/Q-1/convert', {
         method: 'POST',
-        headers: { authorization: `Bearer ${custTokenForConvert}` },
+        headers: { authorization: 'Bearer mock-admin-token' },
       }),
       { params: Promise.resolve({ id: 'Q-1' }) }
     );
@@ -121,19 +121,16 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
     }
   });
 
-  it('harus menjalankan alur penuh: service_request -> draf -> 409 duplikat -> send-whatsapp (terkirim) -> Customer approve (disetujui)', async () => {
+  it('harus menjalankan alur penuh v4.2: service_request -> draf -> 409 duplikat -> send-whatsapp (terkirim) -> Partner Jasa Tandai disetujui (disetujui)', async () => {
     const serviceItem = await prisma.products_services.findFirst({
       where: { type: 'SERVICE', is_active: true, partner_id: SEEDED_PARTNER_JASA_ID },
     });
     assert.ok(serviceItem, 'Item Jasa aktif wajib ada');
 
-    const custUserM1 = crypto.randomUUID();
-    const otherCustUserM1 = crypto.randomUUID();
     const uniqSuffix = Date.now();
-
     const customer = await prisma.customers.create({
       data: {
-        user_id: custUserM1,
+        partner_id: SEEDED_PARTNER_JASA_ID,
         name: `Pelanggan Workflow ${uniqSuffix}`,
         email: `wf-${uniqSuffix}@example.com`,
         phone: `0812${String(uniqSuffix).slice(-8)}`,
@@ -144,9 +141,8 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
       data: {
         partner_id: SEEDED_PARTNER_JASA_ID,
         customer_id: customer.id,
-        customer_user_id: custUserM1,
         customer_name: customer.name,
-        customer_email: customer.email,
+        customer_email: customer.email || `wf-${uniqSuffix}@example.com`,
         customer_phone: customer.phone,
         title: 'Desain Landing Page Perusahaan',
         status: 'baru',
@@ -173,8 +169,8 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
       assert.equal(createdJson.data.status, 'draf');
       assert.equal(createdJson.data.service_request_id, serviceReq.id);
       assert.equal(createdJson.data.subtotal, '500000.00');
-      assert.equal(createdJson.data.tax_amount, '55000.00');
-      assert.equal(createdJson.data.total_amount, '555000.00');
+      assert.equal(createdJson.data.tax_amount, '0.00');
+      assert.equal(createdJson.data.total_amount, '500000.00');
 
       const updatedReq = await prisma.service_requests.findUnique({ where: { id: serviceReq.id } });
       assert.equal(updatedReq?.status, 'sudah_ditawarkan');
@@ -192,12 +188,11 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
       );
       assert.equal(dupRes.status, 409);
 
-      // 3. Customer approve sebelum terkirim (masih draf) -> 422
-      const custToken = await createJwtToken({ user_id: custUserM1, role: 'Customer' });
+      // 3. Partner Jasa Tandai disetujui sebelum terkirim (masih draf) -> 422
       const earlyApprove = await approveQuotationHandler(
         new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}/approve`, {
           method: 'POST',
-          headers: { authorization: `Bearer ${custToken}` },
+          headers: { authorization: 'Bearer mock-partner-token' },
         }),
         { params: Promise.resolve({ id: quotationId! }) }
       );
@@ -229,49 +224,36 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
       const reWaJson = await reWaRes.json();
       assert.equal(reWaJson.data.quotation.sent_at, waJson.data.quotation.sent_at);
 
-      // 5. Customer GET list & detail + isolasi lintas Customer (404 sesuai NFR-02)
-      const listRes = await getQuotationsHandler(
+      // 5. Admin diblokir (403) pada GET list, detail, dan approve quotation (BR-03)
+      const adminListRes = await getQuotationsHandler(
         new Request('http://localhost:3000/api/m4/v1/quotations', {
-          headers: { authorization: `Bearer ${custToken}` },
+          headers: { authorization: 'Bearer mock-admin-token' },
         })
       );
-      assert.equal(listRes.status, 200);
-      const listJson = await listRes.json();
-      assert.ok(listJson.data.some((q: { id: string }) => q.id === quotationId));
+      assert.equal(adminListRes.status, 403);
 
-      const otherToken = await createJwtToken({ user_id: otherCustUserM1, role: 'Customer' });
-      const crossDetail = await getQuotationByIdHandler(
+      const adminDetailRes = await getQuotationByIdHandler(
         new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}`, {
-          headers: { authorization: `Bearer ${otherToken}` },
+          headers: { authorization: 'Bearer mock-admin-token' },
         }),
         { params: Promise.resolve({ id: quotationId! }) }
       );
-      assert.equal(crossDetail.status, 404);
+      assert.equal(adminDetailRes.status, 403);
 
-      const crossApprove = await approveQuotationHandler(
+      const adminApproveRes = await approveQuotationHandler(
         new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}/approve`, {
           method: 'POST',
-          headers: { authorization: `Bearer ${otherToken}` },
+          headers: { authorization: 'Bearer mock-admin-token' },
         }),
         { params: Promise.resolve({ id: quotationId! }) }
       );
-      assert.equal(crossApprove.status, 404);
+      assert.equal(adminApproveRes.status, 403);
 
-      // Partner tidak boleh memanggil endpoint approve Customer (403)
-      const partnerApprove = await approveQuotationHandler(
-        new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}/approve`, {
-          method: 'POST',
-          headers: { authorization: 'Bearer mock-partner-token' },
-        }),
-        { params: Promise.resolve({ id: quotationId! }) }
-      );
-      assert.equal(partnerApprove.status, 403);
-
-      // 6. Customer pemilik klik Setujui -> disetujui + approved_at
+      // 6. Partner Jasa pemilik klik "Tandai disetujui" -> disetujui + approved_at
       const approveRes = await approveQuotationHandler(
         new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}/approve`, {
           method: 'POST',
-          headers: { authorization: `Bearer ${custToken}` },
+          headers: { authorization: 'Bearer mock-partner-token' },
         }),
         { params: Promise.resolve({ id: quotationId! }) }
       );
