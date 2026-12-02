@@ -1,33 +1,39 @@
 "use client";
 
 import React from "react";
-import { MessageCircle, Pencil, ReceiptText } from "lucide-react";
+import { CheckCircle2, MessageCircle, Pencil, ReceiptText } from "lucide-react";
 import { CanonicalQuotationStatus } from "@/lib/quotation-helpers";
 
 export interface QuotationDetailHeaderProps {
   quotationNumber: string;
   canonicalStatus: CanonicalQuotationStatus;
   isSendingWa: boolean;
+  isApproving?: boolean;
   onEdit: () => void;
+  onMarkApproved?: () => void;
   onCreateInvoice: () => void;
   onSendWhatsApp: () => void;
 }
 
 /**
- * Header halaman detail penawaran Partner Jasa (UC-04): nomor dokumen, badge status, dan tombol aksi.
+ * Header halaman detail penawaran Partner Jasa (PRD v4.2):
+ * - Draf: Ubah + Kirim ke WhatsApp
+ * - Terkirim: Ubah (revisi -> Draf) + Kirim ulang WA + Tandai disetujui
+ * - Disetujui: Kirim ulang WA + Buat invoice
  */
 export function QuotationDetailHeader({
   quotationNumber,
   canonicalStatus,
   isSendingWa,
+  isApproving = false,
   onEdit,
+  onMarkApproved,
   onCreateInvoice,
   onSendWhatsApp,
 }: QuotationDetailHeaderProps) {
   const isDraft = canonicalStatus === "DRAFT";
   const isSent = canonicalStatus === "SENT";
   const isApproved = canonicalStatus === "APPROVED";
-  const isRejected = canonicalStatus === "REJECTED";
 
   return (
     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -46,29 +52,25 @@ export function QuotationDetailHeader({
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
               <span>Terkirim</span>
             </span>
-          ) : isApproved ? (
+          ) : (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               <span>Disetujui</span>
             </span>
-          ) : isRejected ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-              <span>Ditolak</span>
-            </span>
-          ) : null}
+          )}
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
-        {isDraft && (
+      <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+        {!isApproved && (
           <button
             type="button"
             onClick={onEdit}
+            title={isSent ? "Revisi penawaran (otomatis kembali ke Draf)" : "Ubah dokumen penawaran"}
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 shadow-xs transition-colors cursor-pointer"
           >
             <Pencil className="w-4 h-4 text-slate-500" />
-            <span>Ubah</span>
+            <span>{isSent ? "Revisi" : "Ubah"}</span>
           </button>
         )}
 
@@ -84,6 +86,18 @@ export function QuotationDetailHeader({
           </button>
         )}
 
+        {isSent && onMarkApproved && (
+          <button
+            type="button"
+            onClick={onMarkApproved}
+            disabled={isApproving}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#0e7490] hover:bg-[#0c5f76] disabled:opacity-60 shadow-xs transition-colors cursor-pointer"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>{isApproving ? "Menyimpan..." : "Tandai disetujui"}</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onCreateInvoice}
@@ -91,7 +105,7 @@ export function QuotationDetailHeader({
           title={
             isApproved
               ? "Buat tagihan invoice"
-              : "Invoice hanya dapat dibuat setelah penawaran disetujui customer (BR-07)"
+              : "Invoice hanya dapat dibuat setelah penawaran ditandai disetujui (BR-07)"
           }
           className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xs transition-colors ${
             isApproved

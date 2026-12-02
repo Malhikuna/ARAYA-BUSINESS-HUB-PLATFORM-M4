@@ -46,7 +46,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       return createAuthErrorResponse('VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Status tidak valid.', traceId, 400);
     }
 
-    const updated = await updateQuotationStatus(id, parsed.data.status, { isAdmin: auth.isAdmin });
+    const updated = await updateQuotationStatus(id, parsed.data.status);
     return createSuccessResponse(updated, 200, traceId);
   } catch (error) {
     if (error instanceof QuotationNotFoundError) {

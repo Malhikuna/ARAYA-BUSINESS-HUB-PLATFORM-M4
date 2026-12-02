@@ -17,7 +17,6 @@ const TABS: { label: string; value: QuotationFilterStatus }[] = [
   { label: "Draf", value: "DRAFT" },
   { label: "Terkirim", value: "SENT" },
   { label: "Disetujui", value: "APPROVED" },
-  { label: "Ditolak", value: "REJECTED" },
 ];
 
 /**

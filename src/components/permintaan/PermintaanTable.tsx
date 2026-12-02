@@ -6,6 +6,7 @@ import { Eye } from "lucide-react";
 import { PermintaanItem } from "@/types/permintaan";
 import { Pagination } from "@/components/common/Pagination";
 import { buildWhatsAppUrl } from "@/components/permintaan/whatsapp-url";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface PermintaanTableProps {
   items: PermintaanItem[];
@@ -142,10 +143,12 @@ export function PermintaanTable({
                           className="font-mono text-slate-700 hover:text-emerald-700 transition-colors"
                           title="Hubungi customer via WhatsApp"
                         >
-                          {item.whatsapp}
+                          {normalizeInitialIndonesianPhone(item.whatsapp)}
                         </a>
                       ) : (
-                        <span className="font-mono text-slate-500">{item.whatsapp}</span>
+                        <span className="font-mono text-slate-500">
+                          {normalizeInitialIndonesianPhone(item.whatsapp) || "-"}
+                        </span>
                       )}
                     </td>
 

@@ -8,11 +8,12 @@ import {
   findCustomerById,
   getCustomerInitials,
   detectCityFromAddress,
+  sanitizePhoneForApi,
   saveUpdatedCustomerToStorage,
 } from "@/lib/data/mock-customers";
 import { Customer, CustomerForm } from "@/types/customer";
 import { CustomerFormView } from "@/components/pelanggan/CustomerFormView";
-import { useDevRole, getCustomerPartnerInfo } from "@/lib/auth/dev-role";
+import { useDevRole, getCustomerPartnerInfo, saveCustomerPartnerRole } from "@/lib/auth/dev-role";
 import { useFreshForm } from "@/lib/use-fresh-form";
 import { parseCustomerApiError } from "@/lib/customer-api-error";
 
@@ -37,8 +38,8 @@ function UbahPelangganContent() {
   const isMismatchedRole =
     isDev &&
     Boolean(customer) &&
-    ((activeRole === "PARTNER_PRODUCT" && getCustomerPartnerInfo(customer!.name).partnerRole !== "PARTNER_PRODUCT") ||
-      (activeRole === "PARTNER_SERVICE" && getCustomerPartnerInfo(customer!.name).partnerRole !== "PARTNER_SERVICE"));
+    ((activeRole === "PARTNER_PRODUCT" && getCustomerPartnerInfo(customer!).partnerRole !== "PARTNER_PRODUCT") ||
+      (activeRole === "PARTNER_SERVICE" && getCustomerPartnerInfo(customer!).partnerRole !== "PARTNER_SERVICE"));
 
   useEffect(() => {
     if (isMounted && isMismatchedRole) {
@@ -82,9 +83,12 @@ function UbahPelangganContent() {
   }
 
   const cleanPhone = customer.phone.trim();
+  const partnerInfo = getCustomerPartnerInfo(customer);
 
   const handleConfirmSave = async (form: CustomerForm) => {
     const cleanEmail = form.email.trim().toLowerCase();
+    const cleanPhoneInput = sanitizePhoneForApi(form.phone);
+    const cleanAddress = form.address.trim();
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(customer.id)) {
       try {
         const res = await fetch(`/api/m4/v1/customers/${customer.id}`, {
@@ -92,9 +96,9 @@ function UbahPelangganContent() {
           headers: { "Content-Type": "application/json", Authorization: "Bearer mock-admin-token" },
           body: JSON.stringify({
             name: form.name.trim(),
-            email: cleanEmail,
-            phone: form.phone.trim(),
-            address: form.address.trim(),
+            email: cleanEmail || null,
+            phone: cleanPhoneInput,
+            address: cleanAddress || null,
           }),
         });
         const json = await res.json().catch(() => ({}));
@@ -109,20 +113,24 @@ function UbahPelangganContent() {
       }
     }
 
+    const resolvedPartnerRole = customer.partnerRole ?? partnerInfo.partnerRole;
     const updatedCustomer: Customer = {
       id: customer.id,
+      partnerId: customer.partnerId ?? partnerInfo.partnerId,
       name: form.name.trim(),
       initials: getCustomerInitials(form.name, 2),
       avatarBg: customer.avatarBg || "bg-blue-100 text-blue-700",
-      phone: form.phone.trim(),
-      email: cleanEmail || "-",
-      address: form.address.trim(),
-      city: detectCityFromAddress(form.address.trim(), customer.city || "Bandung"),
+      phone: cleanPhoneInput,
+      email: cleanEmail,
+      address: cleanAddress,
+      city: detectCityFromAddress(cleanAddress, customer.city || ""),
       source: customer.source,
+      partnerRole: resolvedPartnerRole,
       createdAt: customer.createdAt || new Date().toISOString(),
     };
 
-    saveUpdatedCustomerToStorage(updatedCustomer);
+    saveCustomerPartnerRole(updatedCustomer.id, updatedCustomer.phone, resolvedPartnerRole);
+    saveUpdatedCustomerToStorage(updatedCustomer, true);
     leaveForm("/pelanggan");
   };
 
@@ -133,6 +141,7 @@ function UbahPelangganContent() {
       customerId={customer.id}
       fallbackName={customer.name}
       initialValues={{
+        partnerId: customer.partnerId ?? partnerInfo.partnerId,
         name: customer.name,
         phone: cleanPhone,
         email: customer.email === "-" ? "" : customer.email.toLowerCase(),

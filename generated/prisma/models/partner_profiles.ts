@@ -190,6 +190,7 @@ export type partner_profilesWhereInput = {
   is_verified?: Prisma.BoolFilter<"partner_profiles"> | boolean
   created_at?: Prisma.DateTimeFilter<"partner_profiles"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"partner_profiles"> | Date | string
+  customers?: Prisma.CustomersListRelationFilter
   products_services?: Prisma.Products_servicesListRelationFilter
   quotations?: Prisma.QuotationsListRelationFilter
   orders?: Prisma.OrdersListRelationFilter
@@ -204,6 +205,7 @@ export type partner_profilesOrderByWithRelationInput = {
   is_verified?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
+  customers?: Prisma.customersOrderByRelationAggregateInput
   products_services?: Prisma.products_servicesOrderByRelationAggregateInput
   quotations?: Prisma.quotationsOrderByRelationAggregateInput
   orders?: Prisma.ordersOrderByRelationAggregateInput
@@ -221,6 +223,7 @@ export type partner_profilesWhereUniqueInput = Prisma.AtLeast<{
   is_verified?: Prisma.BoolFilter<"partner_profiles"> | boolean
   created_at?: Prisma.DateTimeFilter<"partner_profiles"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"partner_profiles"> | Date | string
+  customers?: Prisma.CustomersListRelationFilter
   products_services?: Prisma.Products_servicesListRelationFilter
   quotations?: Prisma.QuotationsListRelationFilter
   orders?: Prisma.OrdersListRelationFilter
@@ -259,6 +262,7 @@ export type partner_profilesCreateInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersCreateNestedManyWithoutPartner_profilesInput
   products_services?: Prisma.products_servicesCreateNestedManyWithoutPartner_profilesInput
   quotations?: Prisma.quotationsCreateNestedManyWithoutPartner_profilesInput
   orders?: Prisma.ordersCreateNestedManyWithoutPartner_profilesInput
@@ -273,6 +277,7 @@ export type partner_profilesUncheckedCreateInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersUncheckedCreateNestedManyWithoutPartner_profilesInput
   products_services?: Prisma.products_servicesUncheckedCreateNestedManyWithoutPartner_profilesInput
   quotations?: Prisma.quotationsUncheckedCreateNestedManyWithoutPartner_profilesInput
   orders?: Prisma.ordersUncheckedCreateNestedManyWithoutPartner_profilesInput
@@ -287,6 +292,7 @@ export type partner_profilesUpdateInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUpdateManyWithoutPartner_profilesNestedInput
   products_services?: Prisma.products_servicesUpdateManyWithoutPartner_profilesNestedInput
   quotations?: Prisma.quotationsUpdateManyWithoutPartner_profilesNestedInput
   orders?: Prisma.ordersUpdateManyWithoutPartner_profilesNestedInput
@@ -301,6 +307,7 @@ export type partner_profilesUncheckedUpdateInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUncheckedUpdateManyWithoutPartner_profilesNestedInput
   products_services?: Prisma.products_servicesUncheckedUpdateManyWithoutPartner_profilesNestedInput
   quotations?: Prisma.quotationsUncheckedUpdateManyWithoutPartner_profilesNestedInput
   orders?: Prisma.ordersUncheckedUpdateManyWithoutPartner_profilesNestedInput
@@ -393,6 +400,20 @@ export type partner_profilesUpdateOneRequiredWithoutService_requestsNestedInput 
   update?: Prisma.XOR<Prisma.XOR<Prisma.partner_profilesUpdateToOneWithWhereWithoutService_requestsInput, Prisma.partner_profilesUpdateWithoutService_requestsInput>, Prisma.partner_profilesUncheckedUpdateWithoutService_requestsInput>
 }
 
+export type partner_profilesCreateNestedOneWithoutCustomersInput = {
+  create?: Prisma.XOR<Prisma.partner_profilesCreateWithoutCustomersInput, Prisma.partner_profilesUncheckedCreateWithoutCustomersInput>
+  connectOrCreate?: Prisma.partner_profilesCreateOrConnectWithoutCustomersInput
+  connect?: Prisma.partner_profilesWhereUniqueInput
+}
+
+export type partner_profilesUpdateOneRequiredWithoutCustomersNestedInput = {
+  create?: Prisma.XOR<Prisma.partner_profilesCreateWithoutCustomersInput, Prisma.partner_profilesUncheckedCreateWithoutCustomersInput>
+  connectOrCreate?: Prisma.partner_profilesCreateOrConnectWithoutCustomersInput
+  upsert?: Prisma.partner_profilesUpsertWithoutCustomersInput
+  connect?: Prisma.partner_profilesWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.partner_profilesUpdateToOneWithWhereWithoutCustomersInput, Prisma.partner_profilesUpdateWithoutCustomersInput>, Prisma.partner_profilesUncheckedUpdateWithoutCustomersInput>
+}
+
 export type partner_profilesCreateNestedOneWithoutInvoicesInput = {
   create?: Prisma.XOR<Prisma.partner_profilesCreateWithoutInvoicesInput, Prisma.partner_profilesUncheckedCreateWithoutInvoicesInput>
   connectOrCreate?: Prisma.partner_profilesCreateOrConnectWithoutInvoicesInput
@@ -456,6 +477,7 @@ export type partner_profilesCreateWithoutService_requestsInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersCreateNestedManyWithoutPartner_profilesInput
   products_services?: Prisma.products_servicesCreateNestedManyWithoutPartner_profilesInput
   quotations?: Prisma.quotationsCreateNestedManyWithoutPartner_profilesInput
   orders?: Prisma.ordersCreateNestedManyWithoutPartner_profilesInput
@@ -469,6 +491,7 @@ export type partner_profilesUncheckedCreateWithoutService_requestsInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersUncheckedCreateNestedManyWithoutPartner_profilesInput
   products_services?: Prisma.products_servicesUncheckedCreateNestedManyWithoutPartner_profilesInput
   quotations?: Prisma.quotationsUncheckedCreateNestedManyWithoutPartner_profilesInput
   orders?: Prisma.ordersUncheckedCreateNestedManyWithoutPartner_profilesInput
@@ -498,6 +521,7 @@ export type partner_profilesUpdateWithoutService_requestsInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUpdateManyWithoutPartner_profilesNestedInput
   products_services?: Prisma.products_servicesUpdateManyWithoutPartner_profilesNestedInput
   quotations?: Prisma.quotationsUpdateManyWithoutPartner_profilesNestedInput
   orders?: Prisma.ordersUpdateManyWithoutPartner_profilesNestedInput
@@ -511,10 +535,83 @@ export type partner_profilesUncheckedUpdateWithoutService_requestsInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUncheckedUpdateManyWithoutPartner_profilesNestedInput
   products_services?: Prisma.products_servicesUncheckedUpdateManyWithoutPartner_profilesNestedInput
   quotations?: Prisma.quotationsUncheckedUpdateManyWithoutPartner_profilesNestedInput
   orders?: Prisma.ordersUncheckedUpdateManyWithoutPartner_profilesNestedInput
   invoices?: Prisma.invoicesUncheckedUpdateManyWithoutPartner_profilesNestedInput
+}
+
+export type partner_profilesCreateWithoutCustomersInput = {
+  partner_id?: string
+  user_id: string
+  tipe_usaha: string
+  is_verified?: boolean
+  created_at?: Date | string
+  updated_at?: Date | string
+  products_services?: Prisma.products_servicesCreateNestedManyWithoutPartner_profilesInput
+  quotations?: Prisma.quotationsCreateNestedManyWithoutPartner_profilesInput
+  orders?: Prisma.ordersCreateNestedManyWithoutPartner_profilesInput
+  invoices?: Prisma.invoicesCreateNestedManyWithoutPartner_profilesInput
+  service_requests?: Prisma.service_requestsCreateNestedManyWithoutPartner_profilesInput
+}
+
+export type partner_profilesUncheckedCreateWithoutCustomersInput = {
+  partner_id?: string
+  user_id: string
+  tipe_usaha: string
+  is_verified?: boolean
+  created_at?: Date | string
+  updated_at?: Date | string
+  products_services?: Prisma.products_servicesUncheckedCreateNestedManyWithoutPartner_profilesInput
+  quotations?: Prisma.quotationsUncheckedCreateNestedManyWithoutPartner_profilesInput
+  orders?: Prisma.ordersUncheckedCreateNestedManyWithoutPartner_profilesInput
+  invoices?: Prisma.invoicesUncheckedCreateNestedManyWithoutPartner_profilesInput
+  service_requests?: Prisma.service_requestsUncheckedCreateNestedManyWithoutPartner_profilesInput
+}
+
+export type partner_profilesCreateOrConnectWithoutCustomersInput = {
+  where: Prisma.partner_profilesWhereUniqueInput
+  create: Prisma.XOR<Prisma.partner_profilesCreateWithoutCustomersInput, Prisma.partner_profilesUncheckedCreateWithoutCustomersInput>
+}
+
+export type partner_profilesUpsertWithoutCustomersInput = {
+  update: Prisma.XOR<Prisma.partner_profilesUpdateWithoutCustomersInput, Prisma.partner_profilesUncheckedUpdateWithoutCustomersInput>
+  create: Prisma.XOR<Prisma.partner_profilesCreateWithoutCustomersInput, Prisma.partner_profilesUncheckedCreateWithoutCustomersInput>
+  where?: Prisma.partner_profilesWhereInput
+}
+
+export type partner_profilesUpdateToOneWithWhereWithoutCustomersInput = {
+  where?: Prisma.partner_profilesWhereInput
+  data: Prisma.XOR<Prisma.partner_profilesUpdateWithoutCustomersInput, Prisma.partner_profilesUncheckedUpdateWithoutCustomersInput>
+}
+
+export type partner_profilesUpdateWithoutCustomersInput = {
+  partner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
+  is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  products_services?: Prisma.products_servicesUpdateManyWithoutPartner_profilesNestedInput
+  quotations?: Prisma.quotationsUpdateManyWithoutPartner_profilesNestedInput
+  orders?: Prisma.ordersUpdateManyWithoutPartner_profilesNestedInput
+  invoices?: Prisma.invoicesUpdateManyWithoutPartner_profilesNestedInput
+  service_requests?: Prisma.service_requestsUpdateManyWithoutPartner_profilesNestedInput
+}
+
+export type partner_profilesUncheckedUpdateWithoutCustomersInput = {
+  partner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
+  is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  products_services?: Prisma.products_servicesUncheckedUpdateManyWithoutPartner_profilesNestedInput
+  quotations?: Prisma.quotationsUncheckedUpdateManyWithoutPartner_profilesNestedInput
+  orders?: Prisma.ordersUncheckedUpdateManyWithoutPartner_profilesNestedInput
+  invoices?: Prisma.invoicesUncheckedUpdateManyWithoutPartner_profilesNestedInput
+  service_requests?: Prisma.service_requestsUncheckedUpdateManyWithoutPartner_profilesNestedInput
 }
 
 export type partner_profilesCreateWithoutInvoicesInput = {
@@ -524,6 +621,7 @@ export type partner_profilesCreateWithoutInvoicesInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersCreateNestedManyWithoutPartner_profilesInput
   products_services?: Prisma.products_servicesCreateNestedManyWithoutPartner_profilesInput
   quotations?: Prisma.quotationsCreateNestedManyWithoutPartner_profilesInput
   orders?: Prisma.ordersCreateNestedManyWithoutPartner_profilesInput
@@ -537,6 +635,7 @@ export type partner_profilesUncheckedCreateWithoutInvoicesInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersUncheckedCreateNestedManyWithoutPartner_profilesInput
   products_services?: Prisma.products_servicesUncheckedCreateNestedManyWithoutPartner_profilesInput
   quotations?: Prisma.quotationsUncheckedCreateNestedManyWithoutPartner_profilesInput
   orders?: Prisma.ordersUncheckedCreateNestedManyWithoutPartner_profilesInput
@@ -566,6 +665,7 @@ export type partner_profilesUpdateWithoutInvoicesInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUpdateManyWithoutPartner_profilesNestedInput
   products_services?: Prisma.products_servicesUpdateManyWithoutPartner_profilesNestedInput
   quotations?: Prisma.quotationsUpdateManyWithoutPartner_profilesNestedInput
   orders?: Prisma.ordersUpdateManyWithoutPartner_profilesNestedInput
@@ -579,6 +679,7 @@ export type partner_profilesUncheckedUpdateWithoutInvoicesInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUncheckedUpdateManyWithoutPartner_profilesNestedInput
   products_services?: Prisma.products_servicesUncheckedUpdateManyWithoutPartner_profilesNestedInput
   quotations?: Prisma.quotationsUncheckedUpdateManyWithoutPartner_profilesNestedInput
   orders?: Prisma.ordersUncheckedUpdateManyWithoutPartner_profilesNestedInput
@@ -592,6 +693,7 @@ export type partner_profilesCreateWithoutOrdersInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersCreateNestedManyWithoutPartner_profilesInput
   products_services?: Prisma.products_servicesCreateNestedManyWithoutPartner_profilesInput
   quotations?: Prisma.quotationsCreateNestedManyWithoutPartner_profilesInput
   invoices?: Prisma.invoicesCreateNestedManyWithoutPartner_profilesInput
@@ -605,6 +707,7 @@ export type partner_profilesUncheckedCreateWithoutOrdersInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersUncheckedCreateNestedManyWithoutPartner_profilesInput
   products_services?: Prisma.products_servicesUncheckedCreateNestedManyWithoutPartner_profilesInput
   quotations?: Prisma.quotationsUncheckedCreateNestedManyWithoutPartner_profilesInput
   invoices?: Prisma.invoicesUncheckedCreateNestedManyWithoutPartner_profilesInput
@@ -634,6 +737,7 @@ export type partner_profilesUpdateWithoutOrdersInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUpdateManyWithoutPartner_profilesNestedInput
   products_services?: Prisma.products_servicesUpdateManyWithoutPartner_profilesNestedInput
   quotations?: Prisma.quotationsUpdateManyWithoutPartner_profilesNestedInput
   invoices?: Prisma.invoicesUpdateManyWithoutPartner_profilesNestedInput
@@ -647,6 +751,7 @@ export type partner_profilesUncheckedUpdateWithoutOrdersInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUncheckedUpdateManyWithoutPartner_profilesNestedInput
   products_services?: Prisma.products_servicesUncheckedUpdateManyWithoutPartner_profilesNestedInput
   quotations?: Prisma.quotationsUncheckedUpdateManyWithoutPartner_profilesNestedInput
   invoices?: Prisma.invoicesUncheckedUpdateManyWithoutPartner_profilesNestedInput
@@ -660,6 +765,7 @@ export type partner_profilesCreateWithoutProducts_servicesInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersCreateNestedManyWithoutPartner_profilesInput
   quotations?: Prisma.quotationsCreateNestedManyWithoutPartner_profilesInput
   orders?: Prisma.ordersCreateNestedManyWithoutPartner_profilesInput
   invoices?: Prisma.invoicesCreateNestedManyWithoutPartner_profilesInput
@@ -673,6 +779,7 @@ export type partner_profilesUncheckedCreateWithoutProducts_servicesInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersUncheckedCreateNestedManyWithoutPartner_profilesInput
   quotations?: Prisma.quotationsUncheckedCreateNestedManyWithoutPartner_profilesInput
   orders?: Prisma.ordersUncheckedCreateNestedManyWithoutPartner_profilesInput
   invoices?: Prisma.invoicesUncheckedCreateNestedManyWithoutPartner_profilesInput
@@ -702,6 +809,7 @@ export type partner_profilesUpdateWithoutProducts_servicesInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUpdateManyWithoutPartner_profilesNestedInput
   quotations?: Prisma.quotationsUpdateManyWithoutPartner_profilesNestedInput
   orders?: Prisma.ordersUpdateManyWithoutPartner_profilesNestedInput
   invoices?: Prisma.invoicesUpdateManyWithoutPartner_profilesNestedInput
@@ -715,6 +823,7 @@ export type partner_profilesUncheckedUpdateWithoutProducts_servicesInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUncheckedUpdateManyWithoutPartner_profilesNestedInput
   quotations?: Prisma.quotationsUncheckedUpdateManyWithoutPartner_profilesNestedInput
   orders?: Prisma.ordersUncheckedUpdateManyWithoutPartner_profilesNestedInput
   invoices?: Prisma.invoicesUncheckedUpdateManyWithoutPartner_profilesNestedInput
@@ -728,6 +837,7 @@ export type partner_profilesCreateWithoutQuotationsInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersCreateNestedManyWithoutPartner_profilesInput
   products_services?: Prisma.products_servicesCreateNestedManyWithoutPartner_profilesInput
   orders?: Prisma.ordersCreateNestedManyWithoutPartner_profilesInput
   invoices?: Prisma.invoicesCreateNestedManyWithoutPartner_profilesInput
@@ -741,6 +851,7 @@ export type partner_profilesUncheckedCreateWithoutQuotationsInput = {
   is_verified?: boolean
   created_at?: Date | string
   updated_at?: Date | string
+  customers?: Prisma.customersUncheckedCreateNestedManyWithoutPartner_profilesInput
   products_services?: Prisma.products_servicesUncheckedCreateNestedManyWithoutPartner_profilesInput
   orders?: Prisma.ordersUncheckedCreateNestedManyWithoutPartner_profilesInput
   invoices?: Prisma.invoicesUncheckedCreateNestedManyWithoutPartner_profilesInput
@@ -770,6 +881,7 @@ export type partner_profilesUpdateWithoutQuotationsInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUpdateManyWithoutPartner_profilesNestedInput
   products_services?: Prisma.products_servicesUpdateManyWithoutPartner_profilesNestedInput
   orders?: Prisma.ordersUpdateManyWithoutPartner_profilesNestedInput
   invoices?: Prisma.invoicesUpdateManyWithoutPartner_profilesNestedInput
@@ -783,6 +895,7 @@ export type partner_profilesUncheckedUpdateWithoutQuotationsInput = {
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customers?: Prisma.customersUncheckedUpdateManyWithoutPartner_profilesNestedInput
   products_services?: Prisma.products_servicesUncheckedUpdateManyWithoutPartner_profilesNestedInput
   orders?: Prisma.ordersUncheckedUpdateManyWithoutPartner_profilesNestedInput
   invoices?: Prisma.invoicesUncheckedUpdateManyWithoutPartner_profilesNestedInput
@@ -795,6 +908,7 @@ export type partner_profilesUncheckedUpdateWithoutQuotationsInput = {
  */
 
 export type Partner_profilesCountOutputType = {
+  customers: number
   products_services: number
   quotations: number
   orders: number
@@ -803,6 +917,7 @@ export type Partner_profilesCountOutputType = {
 }
 
 export type Partner_profilesCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  customers?: boolean | Partner_profilesCountOutputTypeCountCustomersArgs
   products_services?: boolean | Partner_profilesCountOutputTypeCountProducts_servicesArgs
   quotations?: boolean | Partner_profilesCountOutputTypeCountQuotationsArgs
   orders?: boolean | Partner_profilesCountOutputTypeCountOrdersArgs
@@ -818,6 +933,13 @@ export type Partner_profilesCountOutputTypeDefaultArgs<ExtArgs extends runtime.T
    * Select specific fields to fetch from the Partner_profilesCountOutputType
    */
   select?: Prisma.Partner_profilesCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * Partner_profilesCountOutputType without action
+ */
+export type Partner_profilesCountOutputTypeCountCustomersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.customersWhereInput
 }
 
 /**
@@ -863,6 +985,7 @@ export type partner_profilesSelect<ExtArgs extends runtime.Types.Extensions.Inte
   is_verified?: boolean
   created_at?: boolean
   updated_at?: boolean
+  customers?: boolean | Prisma.partner_profiles$customersArgs<ExtArgs>
   products_services?: boolean | Prisma.partner_profiles$products_servicesArgs<ExtArgs>
   quotations?: boolean | Prisma.partner_profiles$quotationsArgs<ExtArgs>
   orders?: boolean | Prisma.partner_profiles$ordersArgs<ExtArgs>
@@ -900,6 +1023,7 @@ export type partner_profilesSelectScalar = {
 
 export type partner_profilesOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"partner_id" | "user_id" | "tipe_usaha" | "is_verified" | "created_at" | "updated_at", ExtArgs["result"]["partner_profiles"]>
 export type partner_profilesInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  customers?: boolean | Prisma.partner_profiles$customersArgs<ExtArgs>
   products_services?: boolean | Prisma.partner_profiles$products_servicesArgs<ExtArgs>
   quotations?: boolean | Prisma.partner_profiles$quotationsArgs<ExtArgs>
   orders?: boolean | Prisma.partner_profiles$ordersArgs<ExtArgs>
@@ -913,6 +1037,7 @@ export type partner_profilesIncludeUpdateManyAndReturn<ExtArgs extends runtime.T
 export type $partner_profilesPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "partner_profiles"
   objects: {
+    customers: Prisma.$customersPayload<ExtArgs>[]
     products_services: Prisma.$products_servicesPayload<ExtArgs>[]
     quotations: Prisma.$quotationsPayload<ExtArgs>[]
     orders: Prisma.$ordersPayload<ExtArgs>[]
@@ -1320,6 +1445,7 @@ readonly fields: partner_profilesFieldRefs;
  */
 export interface Prisma__partner_profilesClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  customers<T extends Prisma.partner_profiles$customersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.partner_profiles$customersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$customersPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   products_services<T extends Prisma.partner_profiles$products_servicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.partner_profiles$products_servicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$products_servicesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   quotations<T extends Prisma.partner_profiles$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.partner_profiles$quotationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$quotationsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   orders<T extends Prisma.partner_profiles$ordersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.partner_profiles$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ordersPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -1750,6 +1876,30 @@ export type partner_profilesDeleteManyArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many partner_profiles to delete.
    */
   limit?: number
+}
+
+/**
+ * partner_profiles.customers
+ */
+export type partner_profiles$customersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the customers
+   */
+  select?: Prisma.customersSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the customers
+   */
+  omit?: Prisma.customersOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.customersInclude<ExtArgs> | null
+  where?: Prisma.customersWhereInput
+  orderBy?: Prisma.customersOrderByWithRelationInput | Prisma.customersOrderByWithRelationInput[]
+  cursor?: Prisma.customersWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CustomersScalarFieldEnum | Prisma.CustomersScalarFieldEnum[]
 }
 
 /**

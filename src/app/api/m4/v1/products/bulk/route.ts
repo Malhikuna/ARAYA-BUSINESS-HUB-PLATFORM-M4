@@ -1,9 +1,12 @@
+import { NextResponse } from 'next/server';
 import { generateTraceId, createAuthErrorResponse, createSuccessResponse } from '@/lib/auth/response';
 import { authorizePartnerOrAdmin } from '@/lib/auth/partner-guard';
 import {
   createProductsBulk,
   normalizeProductType,
   ProductValidationError,
+  ProductUnprocessableError,
+  ProductBulkImportError,
   DuplicateSkuError,
 } from '@/lib/services/product.service';
 
@@ -20,6 +23,11 @@ export async function POST(request: Request) {
     if (!items || items.length === 0) {
       return createAuthErrorResponse('INVALID_ITEMS', 'Daftar item untuk impor massal tidak boleh kosong.', traceId, 400);
     }
+
+    const defaultPartnerId =
+      !Array.isArray(body) && typeof (body as Record<string, unknown>).partner_id === 'string'
+        ? String((body as Record<string, unknown>).partner_id).trim() || undefined
+        : undefined;
 
     const auth = await authorizePartnerOrAdmin(request, { traceId });
     if (!auth.ok) {
@@ -43,12 +51,17 @@ export async function POST(request: Request) {
       }
     }
 
-    const createdProducts = await createProductsBulk(items, auth.partnerProfile?.partner_id);
+    const result = await createProductsBulk(items, auth.partnerProfile?.partner_id, {
+      isAdmin: auth.isAdmin,
+      defaultPartnerId,
+    });
 
     return createSuccessResponse(
       {
-        total_inserted: createdProducts.length,
-        items: createdProducts,
+        inserted: result.inserted,
+        total_inserted: result.total_inserted,
+        items: result.items,
+        failed: result.failed,
       },
       201,
       traceId
@@ -56,6 +69,31 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof ProductValidationError) {
       return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 400, error.fields);
+    }
+
+    if (error instanceof ProductUnprocessableError) {
+      return createAuthErrorResponse(error.code, error.message, traceId, 422, error.fields);
+    }
+
+    if (error instanceof ProductBulkImportError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: error.code,
+            message: error.message,
+            details: { inserted: 0, failed: error.failed },
+          },
+          data: {
+            inserted: 0,
+            total_inserted: 0,
+            items: [],
+            failed: error.failed,
+          },
+          trace_id: traceId,
+        },
+        { status: 422, headers: { 'X-Request-Id': traceId } }
+      );
     }
 
     if (error instanceof DuplicateSkuError) {

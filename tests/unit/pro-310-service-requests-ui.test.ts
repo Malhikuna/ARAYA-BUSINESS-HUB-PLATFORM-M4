@@ -33,7 +33,7 @@ describe("PRO-310: Mapper & helper Permintaan Jasa (M4-US3-AC1 & AC2)", () => {
     assert.equal(rowBaru.displayCode, "SR-11111111");
     assert.equal(rowBaru.status, "Baru");
     assert.equal(rowBaru.customerName, "PT Nusantara Jaya");
-    assert.equal(rowBaru.whatsapp, "081234567890");
+    assert.equal(rowBaru.whatsapp, "+62 812 3456 7890");
     assert.equal(
       buildCreateQuotationHref(rowBaru),
       "/penawaran/tambah?request_id=11111111-2222-4333-8444-555555555555"
@@ -180,7 +180,7 @@ describe("PRO-310: Integrasi Simulator M5 -> POST & GET /api/m4/v1/service-reque
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: "Bearer mock-customer-token",
+            "X-Service-Key": process.env.SERVICE_KEY || "araya-m4-service-key-2026",
           },
           body: JSON.stringify({
             partner_id: SEEDED_PARTNER_JASA_ID,
