@@ -38,8 +38,6 @@ export function downloadQuotationListPdf(options: QuotationListPdfOptions): void
       ? "Disetujui"
       : statusFilter === "DRAFT"
       ? "Draf"
-      : statusFilter === "REJECTED"
-      ? "Ditolak"
       : statusFilter === "SENT" || statusFilter === "PENDING_APPROVAL"
       ? "Terkirim"
       : "Semua status";

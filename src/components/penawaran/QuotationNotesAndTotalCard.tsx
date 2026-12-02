@@ -3,16 +3,13 @@
 import React from "react";
 import { FileText } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
-import { DEFAULT_PPN_RATE } from "@/lib/quotation-helpers";
 
 export interface QuotationNotesAndTotalCardProps {
   notes: string;
   subtotal: number;
-  taxRate?: number;
-  taxAmount?: number;
+  discountAmount?: number;
   totalAmount: number;
   onNotesChange: (val: string) => void;
-  onTaxRateChange?: (rate: number) => void;
 }
 
 /**
@@ -26,16 +23,14 @@ function getTotalFontSize(amount: number): string {
 }
 
 /**
- * Card Catatan untuk Customer dan Box Ringkasan Penawaran (Subtotal, PPN 11%, & Total).
+ * Card Catatan untuk Customer dan Box Ringkasan Penawaran (Subtotal, Diskon jika ada, & Total tanpa PPN — PRD v4.2).
  */
 export function QuotationNotesAndTotalCard({
   notes,
   subtotal,
-  taxRate = DEFAULT_PPN_RATE,
-  taxAmount = 0,
+  discountAmount = 0,
   totalAmount,
   onNotesChange,
-  onTaxRateChange,
 }: QuotationNotesAndTotalCardProps) {
   return (
     <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-100 shadow-xs space-y-4">
@@ -61,7 +56,7 @@ export function QuotationNotesAndTotalCard({
           </p>
         </div>
 
-        {/* Box Ringkasan Penawaran: Subtotal, PPN (default 11% UU HPP), & Total */}
+        {/* Box Ringkasan Penawaran: Total = Subtotal - Diskon (tanpa PPN sesuai PRD v4.2) */}
         <div className="w-full bg-[#f0f4fa] rounded-2xl p-4 sm:p-5 space-y-3 border border-blue-100/60 shadow-2xs overflow-hidden">
           <div className="flex items-center justify-between gap-3 text-xs text-slate-600">
             <span className="shrink-0">Subtotal</span>
@@ -73,31 +68,14 @@ export function QuotationNotesAndTotalCard({
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-3 text-xs text-slate-600">
-            <div className="flex items-center gap-2 flex-wrap shrink-0">
-              <label htmlFor="quotation-ppn-rate" className="text-slate-600 font-medium">
-                Pajak (PPN {taxRate}%)
-              </label>
-              {onTaxRateChange && (
-                <select
-                  id="quotation-ppn-rate"
-                  aria-label="Pilih tarif PPN penawaran"
-                  value={String(taxRate)}
-                  onChange={(e) => onTaxRateChange(Number(e.target.value))}
-                  className="h-7 px-2 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-[#19376d] outline-none focus:ring-1 focus:ring-[#19376d] cursor-pointer"
-                >
-                  <option value="11">11% (Standar UU HPP)</option>
-                  <option value="0">0% (Bebas PPN)</option>
-                </select>
-              )}
+          {discountAmount > 0 && (
+            <div className="flex items-center justify-between gap-3 text-xs text-slate-600">
+              <span className="shrink-0">Diskon</span>
+              <span className="font-semibold text-emerald-700 text-right tabular-nums min-w-0 truncate">
+                - {formatRupiah(discountAmount)}
+              </span>
             </div>
-            <span
-              className="font-semibold text-slate-900 text-right tabular-nums min-w-0 truncate"
-              title={formatRupiah(taxAmount)}
-            >
-              {formatRupiah(taxAmount)}
-            </span>
-          </div>
+          )}
 
           <div className="pt-2.5 border-t border-slate-200/80 flex items-center justify-between gap-4">
             <span className="text-xs sm:text-sm font-bold text-slate-900 shrink-0 uppercase tracking-wider">

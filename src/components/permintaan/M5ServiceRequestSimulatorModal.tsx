@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { X, Send, CheckCircle2, AlertCircle, ExternalLink, FilePlus2 } from "lucide-react";
 import { PermintaanItem } from "@/types/permintaan";
+import { SelectDropdown } from "@/components/common/SelectDropdown";
 import {
   submitM5ServiceRequest,
   SubmitM5ServiceRequestResult,
@@ -161,18 +162,14 @@ export function M5ServiceRequestSimulatorModal({
             <label htmlFor="m5-partner" className="block text-xs font-semibold text-slate-700 mb-1">
               Partner Tujuan (`partner_id`) <span className="text-rose-500">*</span>
             </label>
-            <select
+            <SelectDropdown
               id="m5-partner"
+              ariaLabel="Partner tujuan"
               value={partnerId}
-              onChange={(e) => setPartnerId(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 outline-none focus:ring-1 focus:ring-[#19376d]"
-            >
-              {PARTNER_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
+              options={PARTNER_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+              onChange={setPartnerId}
+              triggerClassName="h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:ring-1 focus:ring-[#19376d] cursor-pointer"
+            />
           </div>
 
           <div>

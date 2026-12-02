@@ -9,8 +9,6 @@ export interface QuotationSummarySidebarProps {
   customerName?: string;
   itemsCount: number;
   subtotal?: number;
-  taxRate?: number;
-  taxAmount?: number;
   totalAmount: number;
 }
 
@@ -22,8 +20,6 @@ export function QuotationSummarySidebar({
   customerName = "",
   itemsCount,
   subtotal,
-  taxRate,
-  taxAmount,
   totalAmount,
 }: QuotationSummarySidebarProps) {
   return (
@@ -128,15 +124,6 @@ export function QuotationSummarySidebar({
               <span className="text-slate-500 shrink-0">Subtotal</span>
               <span className="font-semibold text-slate-800 tabular-nums min-w-0 truncate text-right" title={formatRupiah(subtotal)}>
                 {formatRupiah(subtotal)}
-              </span>
-            </div>
-          )}
-
-          {typeof taxAmount === "number" && (
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-slate-500 shrink-0">PPN ({taxRate ?? 11}%)</span>
-              <span className="font-semibold text-slate-800 tabular-nums min-w-0 truncate text-right" title={formatRupiah(taxAmount)}>
-                {formatRupiah(taxAmount)}
               </span>
             </div>
           )}

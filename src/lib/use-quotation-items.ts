@@ -120,6 +120,22 @@ export function useQuotationItems(
     onItemChange?.();
   };
 
+  /**
+   * Harga satuan dapat diubah bebas per penawaran sesuai negosiasi (UC-04 / PRD v4.2),
+   * tidak mengubah harga acuan di katalog.
+   */
+  const handleUnitPriceChange = (index: number, unitPrice: number) => {
+    const safePrice = Number.isFinite(unitPrice)
+      ? Math.min(999_999_999_999, Math.max(0, Math.trunc(unitPrice)))
+      : 0;
+    setItems((prev) =>
+      prev.map((item, i) =>
+        i === index ? { ...item, unit_price: safePrice, subtotal: safePrice * item.quantity } : item
+      )
+    );
+    onItemChange?.();
+  };
+
   const { subtotal, taxAmount, totalAmount } = useMemo(
     () => calculateQuotationTaxSummary(items, taxRate),
     [items, taxRate]
@@ -133,6 +149,7 @@ export function useQuotationItems(
     handleProductChange,
     handleDescriptionChange,
     handleQuantityChange,
+    handleUnitPriceChange,
     subtotal,
     taxAmount,
     totalAmount,

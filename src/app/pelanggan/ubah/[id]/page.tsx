@@ -83,10 +83,12 @@ function UbahPelangganContent() {
   }
 
   const cleanPhone = customer.phone.trim();
+  const partnerInfo = getCustomerPartnerInfo(customer);
 
   const handleConfirmSave = async (form: CustomerForm) => {
     const cleanEmail = form.email.trim().toLowerCase();
     const cleanPhoneInput = sanitizePhoneForApi(form.phone);
+    const cleanAddress = form.address.trim();
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(customer.id)) {
       try {
         const res = await fetch(`/api/m4/v1/customers/${customer.id}`, {
@@ -94,9 +96,9 @@ function UbahPelangganContent() {
           headers: { "Content-Type": "application/json", Authorization: "Bearer mock-admin-token" },
           body: JSON.stringify({
             name: form.name.trim(),
-            email: cleanEmail,
+            email: cleanEmail || null,
             phone: cleanPhoneInput,
-            address: form.address.trim(),
+            address: cleanAddress || null,
           }),
         });
         const json = await res.json().catch(() => ({}));
@@ -111,16 +113,17 @@ function UbahPelangganContent() {
       }
     }
 
-    const resolvedPartnerRole = customer.partnerRole ?? getCustomerPartnerInfo(customer).partnerRole;
+    const resolvedPartnerRole = customer.partnerRole ?? partnerInfo.partnerRole;
     const updatedCustomer: Customer = {
       id: customer.id,
+      partnerId: customer.partnerId ?? partnerInfo.partnerId,
       name: form.name.trim(),
       initials: getCustomerInitials(form.name, 2),
       avatarBg: customer.avatarBg || "bg-blue-100 text-blue-700",
       phone: cleanPhoneInput,
-      email: cleanEmail || "-",
-      address: form.address.trim(),
-      city: detectCityFromAddress(form.address.trim(), customer.city || "Bandung"),
+      email: cleanEmail,
+      address: cleanAddress,
+      city: detectCityFromAddress(cleanAddress, customer.city || ""),
       source: customer.source,
       partnerRole: resolvedPartnerRole,
       createdAt: customer.createdAt || new Date().toISOString(),
@@ -138,6 +141,7 @@ function UbahPelangganContent() {
       customerId={customer.id}
       fallbackName={customer.name}
       initialValues={{
+        partnerId: customer.partnerId ?? partnerInfo.partnerId,
         name: customer.name,
         phone: cleanPhone,
         email: customer.email === "-" ? "" : customer.email.toLowerCase(),

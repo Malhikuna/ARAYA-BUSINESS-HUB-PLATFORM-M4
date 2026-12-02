@@ -52,8 +52,6 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
   const canonicalStatus = normalizeQuotationStatus(quotation.status);
   const isDraft = canonicalStatus === "DRAFT";
   const isApproved = canonicalStatus === "APPROVED";
-  const isSent = canonicalStatus === "SENT";
-  const isRejected = canonicalStatus === "REJECTED";
 
   const phoneDisplay = normalizeInitialIndonesianPhone(quotation.customer_phone || permintaan?.whatsapp || "");
   const waUrl = buildWhatsAppUrl(phoneDisplay);
@@ -160,22 +158,17 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
                     <span>Draf</span>
                   </span>
-                ) : isSent ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                    <span>Terkirim</span>
-                  </span>
                 ) : isApproved ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     <span>Disetujui</span>
                   </span>
-                ) : isRejected ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">
-                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                    <span>Ditolak</span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                    <span>Terkirim</span>
                   </span>
-                ) : null}
+                )}
               </div>
             </div>
 
@@ -265,10 +258,10 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
               <span>Subtotal</span>
               <span className="font-semibold text-slate-900">{formatRupiah(quotation.subtotal)}</span>
             </div>
-            {quotation.tax_amount > 0 && (
+            {quotation.discount_amount > 0 && (
               <div className="flex items-center justify-between text-xs text-slate-600">
-                <span>PPN ({quotation.tax_rate ?? 11}%)</span>
-                <span className="font-semibold text-slate-900">{formatRupiah(quotation.tax_amount)}</span>
+                <span>Diskon</span>
+                <span className="font-semibold text-emerald-700">- {formatRupiah(quotation.discount_amount)}</span>
               </div>
             )}
             <div className="pt-2.5 border-t border-slate-200/80 flex items-center justify-between gap-4">
@@ -295,7 +288,7 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
       {/* 3. Catatan Info Bawah */}
       <div className="flex items-center gap-2 text-xs text-slate-500 bg-[#f8fafc] p-3.5 rounded-xl border border-slate-100">
         <Info className="w-4 h-4 text-slate-400 shrink-0" />
-        <span>Kirim penawaran ke WhatsApp customer untuk mendapatkan persetujuan daring sebelum menerbitkan invoice.</span>
+        <span>Kirim PDF penawaran lewat WhatsApp, lalu klik &quot;Tandai disetujui&quot; setelah customer menyetujui agar invoice dapat diterbitkan.</span>
       </div>
     </div>
   );

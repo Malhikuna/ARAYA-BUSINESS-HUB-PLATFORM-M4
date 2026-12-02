@@ -1,11 +1,16 @@
 import { Customer } from "@/types/customer";
+import {
+  SEEDED_PARTNER_JASA_ID,
+  SEEDED_PARTNER_PRODUK_ID,
+  partnerService,
+} from "@/lib/services/partner-directory";
 
 export const initialCustomers: Customer[] = [
-  { id: "CUST-001", name: "PT Maju Bersama", initials: "MB", avatarBg: "bg-blue-100 text-blue-700", phone: "+6281234567890", email: "kontak@majubersama.co.id", address: "Jl. Asia Afrika No. 45, Bandung", city: "Bandung", source: "Checkout M5", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-10T09:00:00.000Z" },
-  { id: "CUST-002", name: "CV Karya Mandiri", initials: "KM", avatarBg: "bg-cyan-100 text-cyan-700", phone: "+6281322110045", email: "halo@karyamandiri.com", address: "Jl. Pemuda No. 12, Surabaya", city: "Surabaya", source: "Permintaan M5", partnerRole: "PARTNER_SERVICE", createdAt: "2026-11-09T09:00:00.000Z" },
-  { id: "CUST-003", name: "Budi Santoso", initials: "BS", avatarBg: "bg-amber-100 text-amber-700", phone: "+6285760012233", email: "budi.santoso@gmail.com", address: "Jl. Sudirman No. 88, Jakarta Selatan", city: "Jakarta", source: "Checkout M5", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-08T09:00:00.000Z" },
-  { id: "CUST-004", name: "PT Mega Logistik Nusantara", initials: "ML", avatarBg: "bg-indigo-100 text-indigo-700", phone: "+6281198765432", email: "admin@megalogistik.co.id", address: "Jl. Gajah Mada No. 102, Semarang", city: "Semarang", source: "Input partner", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-07T09:00:00.000Z" },
-  { id: "CUST-005", name: "CV Sukses Berkah", initials: "SB", avatarBg: "bg-blue-100 text-blue-700", phone: "+6282144556677", email: "info@suksesberkah.id", address: "Jl. Malioboro No. 15, Yogyakarta", city: "Yogyakarta", source: "Input partner", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-06T09:00:00.000Z" },
+  { id: "CUST-001", partnerId: SEEDED_PARTNER_PRODUK_ID, name: "PT Maju Bersama", initials: "MB", avatarBg: "bg-blue-100 text-blue-700", phone: "+6281234567890", email: "kontak@majubersama.co.id", address: "Jl. Asia Afrika No. 45, Bandung", city: "Bandung", source: "Checkout M5", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-10T09:00:00.000Z" },
+  { id: "CUST-002", partnerId: SEEDED_PARTNER_JASA_ID, name: "CV Karya Mandiri", initials: "KM", avatarBg: "bg-cyan-100 text-cyan-700", phone: "+6281322110045", email: "halo@karyamandiri.com", address: "Jl. Pemuda No. 12, Surabaya", city: "Surabaya", source: "Permintaan M5", partnerRole: "PARTNER_SERVICE", createdAt: "2026-11-09T09:00:00.000Z" },
+  { id: "CUST-003", partnerId: SEEDED_PARTNER_PRODUK_ID, name: "Budi Santoso", initials: "BS", avatarBg: "bg-amber-100 text-amber-700", phone: "+6285760012233", email: "budi.santoso@gmail.com", address: "Jl. Sudirman No. 88, Jakarta Selatan", city: "Jakarta", source: "Checkout M5", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-08T09:00:00.000Z" },
+  { id: "CUST-004", partnerId: SEEDED_PARTNER_PRODUK_ID, name: "PT Mega Logistik Nusantara", initials: "ML", avatarBg: "bg-indigo-100 text-indigo-700", phone: "+6281198765432", email: "admin@megalogistik.co.id", address: "Jl. Gajah Mada No. 102, Semarang", city: "Semarang", source: "Input partner", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-07T09:00:00.000Z" },
+  { id: "CUST-005", partnerId: SEEDED_PARTNER_PRODUK_ID, name: "CV Sukses Berkah", initials: "SB", avatarBg: "bg-blue-100 text-blue-700", phone: "+6282144556677", email: "info@suksesberkah.id", address: "Jl. Malioboro No. 15, Yogyakarta", city: "Yogyakarta", source: "Input partner", partnerRole: "PARTNER_PRODUCT", createdAt: "2026-11-06T09:00:00.000Z" },
 ];
 
 export function getCustomerInitials(name: string, singleWordLength = 2): string {
@@ -115,10 +120,15 @@ export function sanitizePhoneForApi(phone: string): string {
   return phone.trim().replace(/\s+/g, "");
 }
 
+/**
+ * Pemeriksaan duplikasi pelanggan di sisi klien sesuai PRD v4.2:
+ * Anti-duplikasi hanya berdasarkan (partner_id, phone). Email opsional & boleh sama.
+ */
 export function checkCustomerDuplicates(
-  email: string,
+  _email: string,
   phone: string,
-  excludeId?: string
+  excludeId?: string,
+  partnerId?: string
 ): { email?: string; phone?: string } {
   if (typeof window === "undefined") return {};
   try {
@@ -133,17 +143,18 @@ export function checkCustomerDuplicates(
       .filter((c) => !deletedList.includes(c.id))
       .map((c) => updatesMap[c.id] || c);
 
-    const normEmail = email.trim().toLowerCase();
     const normPhone = normalizePhoneDigits(phone);
+    const targetPartner = partnerId?.trim().toLowerCase();
     const errors: { email?: string; phone?: string } = {};
 
     for (const c of all) {
       if (excludeId && (c.id === excludeId || c.id === `CUST-${excludeId}` || excludeId.includes(c.id))) continue;
-      if (normEmail && c.email && c.email.trim().toLowerCase() === normEmail) {
-        errors.email = "Alamat email sudah terdaftar untuk pelanggan lain.";
+      if (targetPartner) {
+        const custPartner = (c.partnerId || (c.partnerRole === "PARTNER_SERVICE" ? SEEDED_PARTNER_JASA_ID : SEEDED_PARTNER_PRODUK_ID)).toLowerCase();
+        if (custPartner !== targetPartner) continue;
       }
       if (normPhone && c.phone && normalizePhoneDigits(c.phone) === normPhone) {
-        errors.phone = "Nomor telepon/WhatsApp sudah terdaftar untuk pelanggan lain.";
+        errors.phone = "Nomor WhatsApp sudah terdaftar pada partner ini.";
       }
     }
     return errors;
@@ -197,25 +208,30 @@ export async function syncCustomersFromDatabase(): Promise<Customer[]> {
     const dbItems: Customer[] = json.data
       .map((row: {
         id: string;
+        partner_id?: string | null;
         name: string;
-        email: string;
+        email?: string | null;
         phone: string;
         address?: string | null;
         created_at?: string;
       }) => {
+        const normalizedEmail = (row.email || "").trim().toLowerCase();
+        const partnerRec = partnerService.findVerifiedById(row.partner_id);
         const isRecentlyAdded =
           newKeys.includes(row.id) ||
-          newKeys.includes(row.email.toLowerCase()) ||
+          (Boolean(normalizedEmail) && newKeys.includes(normalizedEmail)) ||
           newKeys.includes(row.name.toLowerCase());
         return {
           id: row.id,
+          partnerId: row.partner_id || undefined,
+          partnerRole: partnerRec?.partnerRole,
           name: row.name,
           initials: getCustomerInitials(row.name),
           avatarBg: getCustomerAvatarBg(row.name),
           phone: row.phone,
-          email: (row.email || "").trim().toLowerCase(),
+          email: normalizedEmail,
           address: row.address || "",
-          city: detectCityFromAddress(row.address || ""),
+          city: detectCityFromAddress(row.address || "", ""),
           source: isRecentlyAdded ? "Input partner" : undefined,
           isNew: isRecentlyAdded,
           createdAt: row.created_at || new Date().toISOString(),
@@ -230,7 +246,8 @@ export async function syncCustomersFromDatabase(): Promise<Customer[]> {
         !dbItems.some(
           (db) =>
             db.id === loc.id ||
-            db.email.toLowerCase() === loc.email.toLowerCase() ||
+            (normalizePhoneDigits(db.phone) === normalizePhoneDigits(loc.phone) &&
+              (db.partnerId || "") === (loc.partnerId || "")) ||
             db.name.toLowerCase() === loc.name.toLowerCase()
         )
     );
@@ -283,9 +300,10 @@ export function saveNewCustomerToStorage(newCust: Customer, skipApiSync = false)
       headers: { "Content-Type": "application/json", Authorization: DEV_AUTH_HEADER },
       body: JSON.stringify({
         name: custWithMeta.name,
-        email: custWithMeta.email,
+        email: custWithMeta.email || null,
         phone: sanitizePhoneForApi(custWithMeta.phone),
-        address: custWithMeta.address,
+        address: custWithMeta.address || null,
+        partner_id: custWithMeta.partnerId,
       }),
     })
       .then(() => syncCustomersFromDatabase())
@@ -297,10 +315,11 @@ export function saveNewCustomerToStorage(newCust: Customer, skipApiSync = false)
 
 export function saveUpdatedCustomerToStorage(rawCustomer: Customer, skipApiSync = false) {
   try {
+    const cleanEmail = rawCustomer.email && rawCustomer.email !== "-" ? rawCustomer.email.trim().toLowerCase() : "";
     const updatedCustomer: Customer = {
       ...rawCustomer,
-      city: detectCityFromAddress(rawCustomer.address || "", rawCustomer.city || "Bandung"),
-      email: (rawCustomer.email || "-").trim().toLowerCase(),
+      city: detectCityFromAddress(rawCustomer.address || "", rawCustomer.city || ""),
+      email: cleanEmail,
     };
     const rawUpdates = sessionStorage.getItem("araya_updated_customers");
     const updatesMap: Record<string, Customer> = rawUpdates ? JSON.parse(rawUpdates) : {};
@@ -329,9 +348,9 @@ export function saveUpdatedCustomerToStorage(rawCustomer: Customer, skipApiSync 
         headers: { "Content-Type": "application/json", Authorization: DEV_AUTH_HEADER },
         body: JSON.stringify({
           name: updatedCustomer.name,
-          email: updatedCustomer.email,
+          email: updatedCustomer.email || null,
           phone: sanitizePhoneForApi(updatedCustomer.phone),
-          address: updatedCustomer.address,
+          address: updatedCustomer.address || null,
         }),
       }).catch(() => {});
     }

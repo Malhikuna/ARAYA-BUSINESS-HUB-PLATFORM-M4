@@ -1,6 +1,7 @@
 export const QUOTATION_TOAST_TYPE_KEY = "araya_show_quotation_toast";
 export const QUOTATION_TOAST_NUMBER_KEY = "araya_show_quotation_toast_number";
-export const DEFAULT_PPN_RATE = 11;
+/** PRD v4.2: PPN dihapus dari UI & perhitungan M4 — selalu 0%. */
+export const DEFAULT_PPN_RATE = 0;
 
 /**
  * Hitung PPN per baris dengan pembulatan Round-Half-Up berbasis integer (BigInt),
@@ -40,27 +41,24 @@ export function calculateQuotationTaxSummary(
   };
 }
 
-export type CanonicalQuotationStatus = "DRAFT" | "SENT" | "APPROVED" | "REJECTED";
+export type CanonicalQuotationStatus = "DRAFT" | "SENT" | "APPROVED";
 
 /**
- * Menormalkan status penawaran (baik enum uppercase backend maupun lowercase SRS)
- * ke 4 status kanonis: DRAFT, SENT, APPROVED, REJECTED.
+ * Menormalkan status penawaran ke 3 status resmi v4.2: DRAFT (Draf), SENT (Terkirim), APPROVED (Disetujui).
  */
 export function normalizeQuotationStatus(status?: string | null): CanonicalQuotationStatus {
   const lower = String(status || "").trim().toLowerCase();
   if (lower === "approved" || lower === "disetujui") return "APPROVED";
   if (lower === "draft" || lower === "draf") return "DRAFT";
-  if (lower === "rejected" || lower === "ditolak") return "REJECTED";
   return "SENT";
 }
 
 export function getQuotationStatusLabel(
   status?: string | null
-): "Draf" | "Terkirim" | "Disetujui" | "Ditolak" {
+): "Draf" | "Terkirim" | "Disetujui" {
   const canonical = normalizeQuotationStatus(status);
   if (canonical === "APPROVED") return "Disetujui";
   if (canonical === "DRAFT") return "Draf";
-  if (canonical === "REJECTED") return "Ditolak";
   return "Terkirim";
 }
 

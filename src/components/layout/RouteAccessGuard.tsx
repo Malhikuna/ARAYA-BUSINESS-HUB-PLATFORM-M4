@@ -28,9 +28,17 @@ function RouteAccessGuardInner({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isBlocked) {
+      try {
+        sessionStorage.setItem(
+          "araya_access_denied_msg",
+          decision.reason || "Anda tidak memiliki akses ke halaman ini"
+        );
+      } catch {
+        /* ignore storage errors */
+      }
       router.replace(decision.redirectTo);
     }
-  }, [isBlocked, decision.redirectTo, router]);
+  }, [isBlocked, decision.redirectTo, decision.reason, router]);
 
   if (isBlocked) {
     return (

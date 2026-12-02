@@ -4,6 +4,7 @@ export type CustomerPartnerRole = "PARTNER_PRODUCT" | "PARTNER_SERVICE";
 
 export interface Customer {
   id: string;
+  partnerId?: string;
   name: string;
   initials: string;
   avatarBg: string;
@@ -18,6 +19,7 @@ export interface Customer {
 }
 
 export interface CustomerForm {
+  partnerId?: string;
   name: string;
   phone: string;
   email: string;
@@ -25,6 +27,7 @@ export interface CustomerForm {
 }
 
 export interface FormErrors {
+  partnerId?: string;
   name?: string;
   phone?: string;
   email?: string;

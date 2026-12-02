@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import { Search, X, Upload, Download } from "lucide-react";
+import { Search, X, Upload, Download, Building2 } from "lucide-react";
 import { ProductItem, BusinessMode } from "@/types/product";
 import { Pagination } from "@/components/common/Pagination";
 import { FilterSelect } from "@/components/common/FilterSelect";
 import { ProductMetricCards, ProductMetrics } from "@/components/produk/ProductMetricCards";
 import { ProductTableRow } from "@/components/produk/ProductTableRow";
 import { useDevRole } from "@/lib/auth/dev-role";
+import { partnerService } from "@/lib/services/partner-directory";
 
 export type { ProductMetrics };
 
@@ -19,6 +20,7 @@ export interface ProductTableCardProps {
   selectedStatus: string;
   selectedStock: string;
   selectedPrice: string;
+  selectedPartnerId?: string;
   currentData: ProductItem[];
   filteredCount: number;
   safeCurrentPage: number;
@@ -31,6 +33,7 @@ export interface ProductTableCardProps {
   onStatusChange: (val: string) => void;
   onStockChange: (val: string) => void;
   onPriceChange: (val: string) => void;
+  onPartnerFilterChange?: (val: string) => void;
   onPageChange: (page: number) => void;
   onOpenImportModal: () => void;
   onOpenExportModal: () => void;
@@ -45,6 +48,7 @@ export function ProductTableCard({
   selectedStatus,
   selectedStock,
   selectedPrice,
+  selectedPartnerId = "Semua partner",
   currentData,
   filteredCount,
   safeCurrentPage,
@@ -57,16 +61,22 @@ export function ProductTableCard({
   onStatusChange,
   onStockChange,
   onPriceChange,
+  onPartnerFilterChange,
   onPageChange,
   onOpenImportModal,
   onOpenExportModal,
   onRequestDelete,
 }: ProductTableCardProps) {
   const { activeRole } = useDevRole();
+  const isAdmin = activeRole === "ADMIN";
   const isProductOnly = businessMode === "Produk";
   const isServiceOnly = businessMode === "Jasa";
   const isServiceCategory = isServiceOnly || (businessMode === "Semua" && selectedCategory === "Jasa");
-  const showSku = !isServiceOnly || activeRole === "ADMIN";
+  const showSku = !isServiceOnly || isAdmin;
+  const totalTableColumns = (isServiceOnly || isProductOnly ? 6 : 7) + (isAdmin ? 1 : 0);
+  const verifiedPartners = partnerService.listVerified(
+    businessMode === "Produk" ? "PRODUCT" : businessMode === "Jasa" ? "SERVICE" : undefined
+  );
 
   return (
     <>
@@ -76,11 +86,11 @@ export function ProductTableCard({
       {/* Filter & Action Toolbar */}
       <div className="flex flex-col gap-3.5 mb-5">
         {/* Business Mode Segmented Switcher */}
-        {activeRole === "ADMIN" && (
+        {isAdmin && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-700">Tipe Usaha Terdaftar:</span>
-              <span className="text-[11px] text-slate-500">Pilih model operasional usaha</span>
+              <span className="text-xs font-semibold text-slate-700">Tampilan Katalog:</span>
+              <span className="text-[11px] text-slate-500">Kelompokkan katalog seluruh partner</span>
             </div>
 
             <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
@@ -141,6 +151,24 @@ export function ProductTableCard({
           {/* Baris Dropdown Filter sejajar dengan Tombol Impor & Ekspor */}
           <div className="flex flex-col @md:flex-row @md:flex-wrap @3xl:flex-nowrap @md:items-center justify-between gap-2 sm:gap-2.5 w-full">
             <div className="grid grid-cols-2 @md:flex @md:flex-wrap @3xl:flex-nowrap @md:items-center gap-2 min-w-0">
+              {activeRole === "ADMIN" && onPartnerFilterChange && (
+                <FilterSelect
+                  ariaLabel="Filter partner pemilik katalog"
+                  value={selectedPartnerId}
+                  onChange={onPartnerFilterChange}
+                  variant="soft"
+                  className="w-full @md:w-auto"
+                  leadingIcon={<Building2 aria-hidden="true" className="w-3.5 h-3.5 text-slate-500" />}
+                  options={[
+                    { value: "Semua partner", label: "Semua partner" },
+                    ...verifiedPartners.map((partner) => ({
+                      value: partner.partner_id,
+                      label: `${partner.nama_usaha} (${partner.tipe_usaha === "PRODUCT" ? "Produk" : "Jasa"})`,
+                    })),
+                  ]}
+                />
+              )}
+
               {businessMode === "Semua" && (
                 <FilterSelect
                   ariaLabel="Filter kategori item katalog"
@@ -220,17 +248,18 @@ export function ProductTableCard({
       {/* Catalog Table */}
       <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
         <div className="w-full overflow-x-auto custom-scrollbar">
-          <table className="w-full min-w-195 lg:min-w-full table-fixed text-left text-xs border-collapse">
+          <table className={`w-full ${isAdmin ? "min-w-230" : "min-w-195"} lg:min-w-full table-fixed text-left text-xs border-collapse`}>
             <thead>
               <tr className="bg-[#eef4ff] text-slate-700 font-semibold border-b border-slate-200/70">
-                <th scope="col" className={`${isProductOnly ? "w-[28%]" : isServiceOnly ? "w-[28%]" : "w-[24%]"} px-3 sm:px-4 py-3.5`}>Nama</th>
-                {!isProductOnly && !isServiceOnly && <th scope="col" className="w-[13%] px-3 sm:px-4 py-3.5">Kategori</th>}
-                {!isServiceOnly && <th scope="col" className={`${isProductOnly ? "w-[14%]" : "w-[13%]"} px-3 sm:px-4 py-3.5 text-center`}>Stok</th>}
-                {isServiceOnly && <th scope="col" className="w-[14%] px-3 sm:px-4 py-3.5">Satuan</th>}
-                <th scope="col" className={`${isProductOnly ? "w-[20%]" : isServiceOnly ? "w-[20%]" : "w-[18%]"} px-3 sm:px-4 py-3.5 text-right`}>Harga</th>
-                <th scope="col" className={`${isProductOnly ? "w-[24%]" : isServiceOnly ? "w-[24%]" : "w-[20%]"} px-3 sm:px-4 py-3.5`}>Deskripsi</th>
-                <th scope="col" className={`${isProductOnly ? "w-[14%]" : isServiceOnly ? "w-[14%]" : "w-[12%]"} px-3 sm:px-4 py-3.5`}>Status</th>
-                <th scope="col" className="w-28 px-2 sm:px-3 py-3.5 text-right">Tindakan</th>
+                <th scope="col" className={`${isAdmin ? "w-[22%]" : isProductOnly || isServiceOnly ? "w-[28%]" : "w-[24%]"} px-3 sm:px-4 py-3.5`}>Nama</th>
+                {isAdmin && <th scope="col" className="w-[17%] px-3 sm:px-4 py-3.5">Partner</th>}
+                {!isProductOnly && !isServiceOnly && <th scope="col" className="w-24 px-3 sm:px-4 py-3.5">Kategori</th>}
+                {!isServiceOnly && <th scope="col" className="w-32 px-3 sm:px-4 py-3.5 text-center">Stok</th>}
+                {isServiceOnly && <th scope="col" className="w-28 px-3 sm:px-4 py-3.5">Satuan</th>}
+                <th scope="col" className="w-36 px-3 sm:px-4 py-3.5 text-right">Harga</th>
+                <th scope="col" className="px-3 sm:px-4 py-3.5">Deskripsi</th>
+                <th scope="col" className="w-28 px-3 sm:px-4 py-3.5">Status</th>
+                <th scope="col" className="w-24 px-2 sm:px-3 py-3.5 text-right">Tindakan</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -241,13 +270,14 @@ export function ProductTableCard({
                     item={item}
                     isProductOnly={isProductOnly}
                     isServiceOnly={isServiceOnly}
+                    showPartnerCol={isAdmin}
                     showSku={showSku}
                     onRequestDelete={onRequestDelete}
                   />
                 ))
               ) : (
                 <tr>
-                  <td colSpan={isServiceOnly || isProductOnly ? 6 : 7} className="px-6 py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={totalTableColumns} className="px-6 py-12 text-center text-slate-400 text-xs">
                     Tidak ada data item katalog yang sesuai dengan filter pencarian.
                   </td>
                 </tr>

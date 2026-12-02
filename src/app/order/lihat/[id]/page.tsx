@@ -8,10 +8,11 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Copy,
   FileText,
   Lock,
   Play,
-  ShieldAlert,
+  QrCode,
 } from "lucide-react";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
@@ -28,6 +29,7 @@ import {
   evaluateOrderProcessGuard,
   formatDateTimeWib,
   getOrderStatusLabel,
+  resolveTrackingCode,
 } from "@/lib/invoice-order-helpers";
 import {
   fetchPartnerOrdersApi,
@@ -177,19 +179,8 @@ function DetailOrderContent() {
               title={guard.reason || undefined}
               className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs font-semibold cursor-not-allowed"
             >
-              <Lock className="w-3.5 h-3.5" />
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Order selesai (Final)</span>
-            </button>
-          ) : guard.blockedByUnpaidInvoice ? (
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              title={guard.reason || undefined}
-              className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs font-semibold cursor-not-allowed opacity-80"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>Proses order (Menunggu lunas)</span>
             </button>
           ) : guard.canProcess ? (
             <button
@@ -197,7 +188,7 @@ function DetailOrderContent() {
               onClick={() => setConfirmNextStatus("diproses")}
               className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#19376d] hover:bg-[#122852] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
             >
-              <Play className="w-3.5 h-3.5" />
+              <Play className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Proses order</span>
             </button>
           ) : guard.canComplete ? (
@@ -206,27 +197,17 @@ function DetailOrderContent() {
               onClick={() => setConfirmNextStatus("selesai")}
               className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#0e7490] hover:bg-[#0c6077] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
             >
-              <CheckCircle2 className="w-4 h-4" />
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
               <span>Selesaikan order</span>
             </button>
           ) : null}
         </div>
       </div>
 
-      {/* Peringatan Guard U-01 / Final BR-09 di UI Partner */}
-      {guard.blockedByUnpaidInvoice && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-950">
-          <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <p className="font-bold">Tombol Proses order dinonaktifkan (Aturan U-01)</p>
-            <p className="text-amber-900 leading-relaxed">{guard.reason}</p>
-          </div>
-        </div>
-      )}
-
+      {/* Keterangan Final BR-09 */}
       {guard.isFinal && (
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-slate-700">
-          <Lock className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+          <Lock className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
           <p>{guard.reason}</p>
         </div>
       )}
@@ -300,6 +281,34 @@ function DetailOrderContent() {
                 <FileText className="w-3.5 h-3.5" />
                 <span>{order.invoice_number}</span>
               </Link>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Kode lacak</span>
+              <button
+                type="button"
+                onClick={() => {
+                  const code = resolveTrackingCode(
+                    order.tracking_code,
+                    order.invoice_number || order.order_number
+                  );
+                  void navigator.clipboard?.writeText(code).catch(() => {});
+                  setToast({
+                    status: "visible",
+                    title: "Kode lacak disalin",
+                    description: `Kode lacak ${code} berhasil disalin ke clipboard.`,
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f0f4fa] hover:bg-[#e2edff] text-[#19376d] font-mono font-bold cursor-pointer transition-colors"
+              >
+                <QrCode className="w-3.5 h-3.5 text-[#0e7490]" aria-hidden="true" />
+                <span>
+                  {resolveTrackingCode(
+                    order.tracking_code,
+                    order.invoice_number || order.order_number
+                  )}
+                </span>
+                <Copy className="w-3 h-3 text-slate-400" aria-hidden="true" />
+              </button>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-500">Partner penyedia</span>

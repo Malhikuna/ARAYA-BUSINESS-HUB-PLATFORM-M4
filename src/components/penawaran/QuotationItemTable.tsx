@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { Wrench, Trash2, ChevronDown, Plus } from "lucide-react";
+import { Wrench, Trash2, Plus } from "lucide-react";
 import { ProductItem } from "@/types/product";
 import { QuotationFormItem } from "@/types/quotation";
-import { formatRupiah } from "@/lib/format";
+import { formatRibuan, formatRupiah } from "@/lib/format";
+import { SelectDropdown } from "@/components/common/SelectDropdown";
 import {
   MAX_QUOTATION_ITEM_QUANTITY,
   parseQuotationQuantityInput,
@@ -24,12 +25,12 @@ export interface QuotationItemTableProps {
   onProductChange: (index: number, productId: string) => void;
   onDescriptionChange: (index: number, description: string) => void;
   onQuantityChange: (index: number, quantity: number) => void;
+  onUnitPriceChange?: (index: number, unitPrice: number) => void;
 }
 
 /**
  * Card Rincian Jasa Penawaran:
- * Tabel interaktif rincian jasa, satuan, kuantitas, harga, dan subtotal.
- * Menghindari teks terpotong (seperti 'Pend' atau 'Pilih ja') dan mendukung indikator error inline yang rapi.
+ * Tabel interaktif rincian jasa, satuan, kuantitas, harga satuan (editable per nego), dan subtotal.
  */
 export function QuotationItemTable({
   items,
@@ -40,6 +41,7 @@ export function QuotationItemTable({
   onProductChange,
   onDescriptionChange,
   onQuantityChange,
+  onUnitPriceChange,
 }: QuotationItemTableProps) {
   // BR-13 & UC-04: Dropdown penawaran hanya menampilkan Jasa berstatus Aktif
   const activeServices = availableProducts.filter(
@@ -141,34 +143,28 @@ export function QuotationItemTable({
                       {/* 1. Kolom Jasa: Dropdown selalu bisa diganti langsung tanpa perlu hapus baris */}
                       <td className="px-4 py-3.5 min-w-70 sm:min-w-85">
                         <div className="space-y-1.5">
-                          <div className="relative">
-                            <select
-                              aria-label={`Pilih jasa baris ${idx + 1}`}
-                              value={row.product_service_id}
-                              onChange={(e) => onProductChange(idx, e.target.value)}
-                              className={`w-full h-9.5 pl-3 pr-8 rounded-xl border text-xs font-medium appearance-none focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] outline-none transition-all cursor-pointer ${
-                                showErrorService
-                                  ? "border-red-500 ring-1 ring-red-500 bg-red-50/20 text-slate-800"
-                                  : row.product_service_id
-                                  ? "border-blue-200 bg-[#eef4ff]/60 text-[#19376d] font-semibold"
-                                  : "border-slate-200 bg-white text-slate-800"
-                              }`}
-                            >
-                              <option value="">Pilih jasa aktif...</option>
-                              {row.product_service_id &&
-                                !activeServices.some((p) => p.id === row.product_service_id) && (
-                                  <option value={row.product_service_id}>
-                                    {row.name || row.product_service_id}
-                                  </option>
-                                )}
-                              {activeServices.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.name}
-                                </option>
-                              ))}
-                            </select>
-                            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          </div>
+                          <SelectDropdown
+                            ariaLabel={`Pilih jasa baris ${idx + 1}`}
+                            value={row.product_service_id}
+                            placeholder="Pilih jasa aktif..."
+                            options={[
+                              { value: "", label: "Pilih jasa aktif..." },
+                              ...(row.product_service_id &&
+                              !activeServices.some((p) => p.id === row.product_service_id)
+                                ? [{ value: row.product_service_id, label: row.name || row.product_service_id }]
+                                : []),
+                              ...activeServices.map((p) => ({ value: p.id, label: p.name })),
+                            ]}
+                            onChange={(nextId) => onProductChange(idx, nextId)}
+                            triggerClassName={`h-9.5 px-3 rounded-xl border text-xs font-medium focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] cursor-pointer ${
+                              showErrorService
+                                ? "border-red-500 ring-1 ring-red-500 bg-red-50/20 text-slate-800"
+                                : row.product_service_id
+                                ? "border-blue-200 bg-[#eef4ff]/60 text-[#19376d] font-semibold"
+                                : "border-slate-200 bg-white text-slate-800"
+                            }`}
+                            chevronClassName="w-4 h-4 text-slate-400"
+                          />
                           {row.product_service_id && (
                             <div className="text-slate-500 hover:shadow-[inset_0_-1px_0_0_#e2e8f0] transition-shadow">
                               <input
@@ -249,9 +245,30 @@ export function QuotationItemTable({
                         )}
                       </td>
 
-                      {/* 4. Kolom Harga Satuan */}
-                      <td className="px-4 py-3.5 text-right font-medium text-slate-700 whitespace-nowrap">
-                        {row.product_service_id ? formatRupiah(row.unit_price) : "Rp 0"}
+                      {/* 4. Kolom Harga Satuan (dapat disesuaikan sesuai hasil negosiasi — UC-04) */}
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        {row.product_service_id && onUnitPriceChange ? (
+                          <div className="inline-flex items-center h-9.5 rounded-xl bg-white border border-slate-200 focus-within:ring-2 focus-within:ring-[#19376d]/20 focus-within:border-[#19376d] overflow-hidden text-slate-800">
+                            <span className="px-2 text-[11px] font-semibold text-slate-500 bg-[#f4f7fb] h-full flex items-center border-r border-slate-200">
+                              Rp
+                            </span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              aria-label={`Harga satuan jasa baris ${idx + 1}`}
+                              value={formatRibuan(String(row.unit_price || 0))}
+                              onChange={(e) => {
+                                const digits = e.target.value.replace(/\D/g, "").slice(0, 12);
+                                onUnitPriceChange(idx, digits ? Number.parseInt(digits, 10) : 0);
+                              }}
+                              className="w-28 h-full px-2.5 text-right text-xs font-semibold tabular-nums bg-transparent outline-none"
+                            />
+                          </div>
+                        ) : (
+                          <span className="font-medium text-slate-700">
+                            {row.product_service_id ? formatRupiah(row.unit_price) : "Rp 0"}
+                          </span>
+                        )}
                       </td>
 
                       {/* 5. Kolom Subtotal */}

@@ -14,29 +14,26 @@ import {
   getStoredQuotations,
   subscribeQuotationStorage,
   formatTanggalIndo,
-  deleteQuotationFromStorage,
-  saveUpdatedQuotationToStorage,
   normalizeQuotationStatus,
   getQuotationStatusLabel,
   QUOTATION_TOAST_TYPE_KEY,
   QUOTATION_TOAST_NUMBER_KEY,
 } from "@/lib/data/mock-quotations";
-import { fetchPartnerQuotationsApi } from "@/lib/data/quotation-workflow-api";
+import {
+  fetchPartnerQuotationsApi,
+  updateQuotationViaApi,
+} from "@/lib/data/quotation-workflow-api";
 import { downloadQuotationListPdf } from "@/lib/export-quotation-pdf";
-import { updatePermintaanStatus } from "@/lib/data/mock-permintaan";
-import { QuotationDeleteModal } from "@/components/penawaran/QuotationDeleteModal";
 import { QuotationEditModal } from "@/components/penawaran/QuotationEditModal";
 import { matchesQuotationQuery } from "@/lib/search-matchers";
 
 const ITEMS_PER_PAGE = 10;
 
 /**
- * Halaman utama Daftar Penawaran.
- * Menampilkan ringkasan metrik (Draf, Terkirim, Disetujui), tab filter status, tabel penawaran, serta modal PDF.
+ * Halaman utama Daftar Penawaran (PRD v4.2: status Draf/Terkirim/Disetujui, tanpa hapus Draf).
  */
 export default function PenawaranPage() {
   const [quotations, setQuotations] = useState<Quotation[]>(initialQuotations);
-  const [quotationToDelete, setQuotationToDelete] = useState<Quotation | null>(null);
   const [quotationToEdit, setQuotationToEdit] = useState<Quotation | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<QuotationFilterStatus>("ALL");
@@ -53,27 +50,24 @@ export default function PenawaranPage() {
     description: "",
   });
 
-  const handleConfirmDelete = () => {
-    if (!quotationToDelete) return;
-    const target = quotationToDelete;
-    deleteQuotationFromStorage(target.id, target.quotation_number);
-    // Penawaran draf dihapus -> permintaan kembali Baru agar dapat ditawar ulang (BR-13: satu permintaan satu penawaran)
-    if (target.permintaan_id) updatePermintaanStatus(target.permintaan_id, "Baru");
-    setQuotationToDelete(null);
-    setToastState({
-      status: "visible",
-      title: "Penawaran Dihapus",
-      description: `Dokumen penawaran ${target.quotation_number} berhasil dihapus.`,
-    });
-  };
-
-  const handleSaveEdit = (updated: Quotation) => {
-    saveUpdatedQuotationToStorage(updated);
+  const handleSaveEdit = async (updated: Quotation, wasSent: boolean) => {
+    const result = await updateQuotationViaApi(updated);
+    if (!result.ok) {
+      setToastState({
+        status: "visible",
+        title: "Gagal Memperbarui Penawaran",
+        description: result.message,
+      });
+      return;
+    }
+    setQuotations((prev) => prev.map((item) => (item.id === result.data.id ? result.data : item)));
     setQuotationToEdit(null);
     setToastState({
       status: "visible",
-      title: "Perubahan Disimpan",
-      description: `Data penawaran ${updated.quotation_number} berhasil diperbarui.`,
+      title: wasSent ? "Penawaran Kembali ke Draf" : "Perubahan Disimpan",
+      description: wasSent
+        ? `Revisi ${result.data.quotation_number} tersimpan. Status kembali ke Draf — unduh PDF terbaru lalu kirim ulang lewat WhatsApp.`
+        : `Data penawaran ${result.data.quotation_number} berhasil diperbarui.`,
     });
   };
 
@@ -219,21 +213,13 @@ export default function PenawaranPage() {
         endIndex={endIndex}
         onPageChange={setCurrentPage}
         onRequestEdit={(item) => setQuotationToEdit(item)}
-        onRequestDelete={(item) => setQuotationToDelete(item)}
       />
 
-      {/* Modal Konfirmasi Hapus */}
-      <QuotationDeleteModal
-        quotation={quotationToDelete}
-        onCancel={() => setQuotationToDelete(null)}
-        onConfirm={handleConfirmDelete}
-      />
-
-      {/* Modal Ubah Penawaran */}
+      {/* Modal Ubah / Revisi Penawaran */}
       <QuotationEditModal
         quotation={quotationToEdit}
         onClose={() => setQuotationToEdit(null)}
-        onSave={handleSaveEdit}
+        onSave={(updated, wasSent) => void handleSaveEdit(updated, wasSent)}
       />
 
       {/* Modal Ekspor PDF */}

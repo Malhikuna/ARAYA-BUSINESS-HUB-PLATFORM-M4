@@ -18,6 +18,7 @@ import { ExportPdfPreviewModal } from "@/components/common/ExportPdfPreviewModal
 import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { CustomerTableCard } from "@/components/pelanggan/CustomerTableCard";
 import { useDevRole, getCustomerPartnerInfo } from "@/lib/auth/dev-role";
+import { partnerService } from "@/lib/services/partner-directory";
 
 const ITEMS_PER_PAGE = 10;
 let cachedClock = 0;
@@ -89,7 +90,7 @@ function DaftarPelangganContent() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCity, setSelectedCity] = useState("Semua kota");
-  const [selectedPartnerType, setSelectedPartnerType] = useState<"Semua partner" | "Produk" | "Jasa">("Semua partner");
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string>("Semua partner");
   const [currentPage, setCurrentPage] = useState(1);
   const [isExportPreviewOpen, setIsExportPreviewOpen] = useState(false);
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
@@ -97,7 +98,7 @@ function DaftarPelangganContent() {
   useEffect(() => {
     if (!isDev) return;
     const onRoleChange = () => {
-      setCustomerToDelete(null); setIsExportPreviewOpen(false); setSelectedCity("Semua kota"); setSelectedPartnerType("Semua partner"); setCurrentPage(1);
+      setCustomerToDelete(null); setIsExportPreviewOpen(false); setSelectedCity("Semua kota"); setSelectedPartnerId("Semua partner"); setCurrentPage(1);
     };
     window.addEventListener("araya-dev-role-change", onRoleChange);
     return () => window.removeEventListener("araya-dev-role-change", onRoleChange);
@@ -116,7 +117,7 @@ function DaftarPelangganContent() {
         saveNewCustomerToStorage({
           id: `CUST-${Date.now()}`, name: newNameParam, initials: getCustomerInitials(newNameParam, 2),
           avatarBg: "bg-blue-100 text-blue-700", phone: phoneParam || "+6281234567890",
-          email: (emailParam || "kontak@majubersama.co.id").trim().toLowerCase(), address: addr,
+          email: (emailParam || "").trim().toLowerCase(), address: addr,
           city: detectCityFromAddress(addr, "Bandung"), createdAt: new Date().toISOString(),
         });
       }
@@ -182,13 +183,13 @@ function DaftarPelangganContent() {
         haystack.includes(term) ||
         (termDigits.length >= 3 && (rawDigits.includes(termDigits) || localDigits.includes(termDigits)));
       const matchCity = selectedCity === "Semua kota" || item.city === selectedCity;
-      const matchPartnerType =
+      const matchPartner =
         activeRole !== "ADMIN" ||
-        selectedPartnerType === "Semua partner" ||
-        pInfo.partnerType === selectedPartnerType;
-      return matchSearch && matchCity && matchPartnerType;
+        selectedPartnerId === "Semua partner" ||
+        pInfo.partnerId === selectedPartnerId;
+      return matchSearch && matchCity && matchPartner;
     });
-  }, [customerList, searchTerm, selectedCity, selectedPartnerType, activeRole]);
+  }, [customerList, searchTerm, selectedCity, selectedPartnerId, activeRole]);
 
   const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE) || 1;
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -240,12 +241,12 @@ function DaftarPelangganContent() {
       <CustomerTableCard
         totalCount={totalCount} recentNewCount={recentNewCount} newThisMonthCount={newThisMonthCount}
         searchTerm={searchTerm} selectedCity={selectedCity} availableCities={availableCities}
-        selectedPartnerType={selectedPartnerType} currentData={currentData}
+        selectedPartnerId={selectedPartnerId} currentData={currentData}
         filteredCount={filteredCustomers.length} safeCurrentPage={safeCurrentPage} totalPages={totalPages}
         startIndex={startIndex} endIndex={endIndex}
         onSearchChange={(val) => { setSearchTerm(val); setCurrentPage(1); }}
         onCityChange={(val) => { setSelectedCity(val); setCurrentPage(1); }}
-        onPartnerTypeChange={(val) => { setSelectedPartnerType(val); setCurrentPage(1); }}
+        onPartnerFilterChange={(val) => { setSelectedPartnerId(val); setCurrentPage(1); }}
         onPageChange={(page) => page >= 1 && page <= totalPages && setCurrentPage(page)}
         onOpenExportPreview={() => setIsExportPreviewOpen(true)}
         onRequestDelete={(cust) => setCustomerToDelete(cust)}
@@ -258,7 +259,13 @@ function DaftarPelangganContent() {
         printedAtLabel={previewDateLabel}
         filters={[
           ...(activeRole === "ADMIN"
-            ? [{ label: "Tipe Partner", value: selectedPartnerType === "Semua partner" ? "Semua" : `Partner ${selectedPartnerType}` }]
+            ? [{
+                label: "Partner",
+                value:
+                  selectedPartnerId === "Semua partner"
+                    ? "Semua"
+                    : partnerService.findVerifiedById(selectedPartnerId)?.nama_usaha || selectedPartnerId,
+              }]
             : []),
           { label: "Filter Kota", value: selectedCity },
           { label: "Cari", value: searchTerm.trim() ? `"${searchTerm.trim()}"` : "Semua" },
@@ -275,7 +282,7 @@ function DaftarPelangganContent() {
           { header: "Email", className: "text-slate-700 break-all" },
           { header: "Alamat Lengkap", className: "text-slate-700" },
         ]}
-        rows={filteredCustomers.map((item, idx) => [idx + 1, item.name, normalizeInitialIndonesianPhone(item.phone), item.email ? item.email.toLowerCase() : "-", item.address])}
+        rows={filteredCustomers.map((item, idx) => [idx + 1, item.name, normalizeInitialIndonesianPhone(item.phone), item.email?.trim() && item.email.trim() !== "-" ? item.email.trim().toLowerCase() : "—", item.address?.trim() || "—"])}
         emptyMessage="Tidak ada data pelanggan yang sesuai dengan filter pencarian."
         totalItems={filteredCustomers.length}
         itemLabel="pelanggan"

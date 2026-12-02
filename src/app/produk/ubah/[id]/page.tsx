@@ -8,9 +8,10 @@ import { findProductById, saveUpdatedProductToStorage, getStoredBusinessMode } f
 import { ProductCategory, ProductItem, BusinessMode } from "@/types/product";
 import { ProductFormView, ProductFormValues } from "@/components/produk/ProductFormView";
 import { useDevRole } from "@/lib/auth/dev-role";
+import { SEEDED_PARTNER_JASA_ID, SEEDED_PARTNER_PRODUK_ID } from "@/lib/services/partner-directory";
 import { useFreshForm } from "@/lib/use-fresh-form";
 
-const MAX_PRICE_DIGITS = 15;
+const MAX_PRICE_DIGITS = 12;
 const emptySubscribe = () => () => {};
 
 function useIsMounted(): boolean {
@@ -111,6 +112,9 @@ function UbahProdukContent() {
       businessMode={businessMode}
       sku={product.sku}
       initialValues={{
+        partnerId:
+          product.partnerId ||
+          (product.category === "Jasa" ? SEEDED_PARTNER_JASA_ID : SEEDED_PARTNER_PRODUK_ID),
         name: product.name,
         category: product.category,
         status: product.status,

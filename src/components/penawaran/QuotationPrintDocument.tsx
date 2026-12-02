@@ -23,8 +23,6 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
       ? "text-emerald-700 font-bold"
       : canonicalStatus === "DRAFT"
       ? "text-slate-700 font-bold"
-      : canonicalStatus === "REJECTED"
-      ? "text-rose-700 font-bold"
       : "text-amber-700 font-bold";
   const validUntilLabel = quotation.valid_until
     ? formatTanggalIndo(quotation.valid_until)
@@ -102,10 +100,7 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
             <strong className="text-slate-900">Mata Uang:</strong> Rupiah Indonesia (IDR)
           </p>
           <p className="text-[11px] text-slate-700">
-            <strong className="text-slate-900">Metode Bayar:</strong> Virtual Account / Transfer Bank
-          </p>
-          <p className="text-[11px] text-slate-700">
-            <strong className="text-slate-900">Kepatuhan Pajak:</strong> Standar PPN 11% (UU HPP)
+            <strong className="text-slate-900">Metode Bayar:</strong> Pembayaran Online Midtrans
           </p>
         </div>
       </div>
@@ -184,11 +179,6 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
               </span>
             </div>
           )}
-
-          <div className="flex justify-between text-slate-600">
-            <span>PPN (11%):</span>
-            <span className="font-mono">{formatRupiah(quotation.tax_amount)}</span>
-          </div>
 
           <div className="pt-2 border-t-2 border-slate-900 flex justify-between items-baseline font-bold text-slate-900 text-sm">
             <span>Grand Total:</span>
