@@ -1,6 +1,6 @@
 # BRD Modul M4 — Penawaran & Tagihan Penjualan
 
-**Araya Business Hub Platform** | Kelompok A4 | 30 November 2026 — *Revisi v4.1 (Final): Pembatasan Akses Admin, Isolasi Pelanggan per Partner, Revisi Penawaran, Customer Tanpa Akun, & Kode Lacak*
+**Araya Business Hub Platform** | Kelompok A4 | 2 Desember 2026 — *Revisi v4.2 (Final): Pembatasan Akses Admin, Isolasi Pelanggan per Partner, Revisi Penawaran, Customer Tanpa Akun, Kode Lacak, & Jatuh Tempo 7 Hari*
 
 ---
 
@@ -138,10 +138,10 @@ Aturan ini berlaku apa pun tampilannya, termasuk bila sistem dipanggil langsung 
 | `BR-01` | Partner memilih satu tipe usaha, produk atau jasa, saat mendaftar | Keputusan tim, M3-US1 |
 | `BR-02` | Setiap item mewarisi tipe usaha partner pemiliknya; item dengan tipe lain ditolak. Saat Administrator menambah katalog, wajib memilih partner pemilik di urutan pertama dan tipe item otomatis mengikuti tipe usaha partner tersebut (tidak dapat diganti pada mode ubah) | Keputusan tim |
 | `BR-03` | Partner hanya melihat menu, form, dan data miliknya (termasuk data pelanggan milik partnernya); Administrator hanya mengelola data produk/jasa dan pelanggan milik semua partner (`UC-01`, `UC-02`) dengan memilih partner pemilik saat input (dan dikunci pada mode ubah), tanpa akses ke permintaan, penawaran, invoice, dan order | Keputusan tim, `NFR-01` |
-| `BR-04` | Data produk, jasa, atau pelanggan yang kolom wajibnya kosong ditolak. Pada impor CSV katalog berlaku mode parsial: baris valid disimpan, baris bermasalah (kolom wajib kosong, tipe tidak sesuai partner, atau SKU duplikat) dilewati dan dilaporkan; bila tidak ada baris valid, impor ditolak | `M4-US1 AC-2` |
+| `BR-04` | Data produk, jasa, atau pelanggan yang kolom wajibnya kosong ditolak. Pada master pelanggan, kolom wajib cukup Nama dan Nomor WhatsApp (email dan alamat bersifat opsional; alamat wajib hanya saat checkout produk). Pada impor CSV katalog berlaku mode parsial: baris valid disimpan, baris bermasalah (kolom wajib kosong, tipe tidak sesuai partner, atau SKU duplikat) dilewati dan dilaporkan; bila tidak ada baris valid, impor ditolak | `M4-US1 AC-2` |
 | `BR-05` | Ganti tipe usaha lewat pengajuan di M3 dan verifikasi admin, ditolak selama ada order Baru atau Diproses; item tipe lama dinonaktifkan, tidak dihapus | Keputusan tim |
-| `BR-06` | Penawaran dibuat dari permintaan customer dan berstatus Draf; menjadi Terkirim saat partner mengunduh PDF dan mengirimnya lewat WhatsApp; penawaran boleh direvisi selama belum Disetujui (revisi saat Terkirim mengembalikannya ke Draf sehingga PDF wajib dikirim ulang); menjadi Disetujui saat partner menandai persetujuan customer lewat WhatsApp dan setelah itu terkunci | `M4-US2 AC-3, AC-4, AC-5` |
-| `BR-07` | Invoice hanya dibuat dari penawaran Disetujui atau dari checkout M5 (setelah jumlah checkout lolos validasi stok), berstatus Belum lunas, dan memuat kode lacak 8 digit acak yang unik; order belum dibuat pada tahap ini | `M4-US2 AC-1, AC-2` |
+| `BR-06` | Penawaran dibuat dari permintaan customer dan berstatus Draf (hanya 3 status: Draf, Terkirim, Disetujui — tanpa status Ditolak dan tanpa fitur hapus Draf); harga satuan terisi default dari katalog namun boleh diubah partner tanpa mengubah harga katalog; menjadi Terkirim saat partner mengunduh PDF dan mengirimnya lewat WhatsApp; penawaran boleh direvisi selama belum Disetujui (revisi saat Terkirim mengembalikannya ke Draf dan mengosongkan `sent_at` sehingga PDF wajib dikirim ulang); menjadi Disetujui saat partner menandai persetujuan customer lewat WhatsApp dan setelah itu terkunci | `M4-US2 AC-3, AC-4, AC-5` |
+| `BR-07` | Invoice hanya dibuat dari penawaran Disetujui atau dari checkout M5 (setelah jumlah checkout lolos validasi stok), berstatus Belum lunas, memiliki jatuh tempo default 7 hari kalender, dan memuat kode lacak 8 digit acak yang unik; order belum dibuat pada tahap ini. Bila melewati jatuh tempo, status tetap Belum lunas (tanpa status Kedaluwarsa), hanya diberi penanda visual merah "Lewat jatuh tempo" dan customer tetap dapat membayar | `M4-US2 AC-1, AC-2` |
 | `BR-08` | Status Lunas hanya diubah oleh notifikasi gateway yang valid, dan saat itu sistem membuat order Baru; pembayaran gagal tidak mengubah status dan tidak membuat order | `M4-US4 AC-1, AC-2` |
 | `BR-09` | Order hanya ada setelah invoice Lunas; statusnya bergerak Baru → Diproses → Selesai; Selesai bersifat final; setiap perubahan dicatat waktunya | `M4-US5 AC-1, AC-2` |
 | `BR-10` | Customer tidak memakai akun; data pesanan hanya dapat dibuka dengan kode lacak pada invoice, dan yang tampil hanya status invoice, status order, dan waktu perubahan terakhir | `M4-US5 AC-3`, keputusan tim |
@@ -237,4 +237,4 @@ Lima usulan sudah dipakai di Dokumen PPL dan Dokumen Teknis sebagai rancangan, t
 | Sistem Analis, Kelompok A4 | Desi Hafita Ashri | | |
 | Scrum Master, Kelompok A4 | Hikmal Maulana | | |
 
-*Acuan: Studi Kasus Capstone Kelas A, Dokumen PPL Modul 4 (revisi 30 November 2026), Panduan UI Bersama v1.0 (5 Okt 2026), dan Dokumen Teknis M4.*
+*Acuan: Studi Kasus Capstone Kelas A, Dokumen PPL Modul 4 (revisi 2 Desember 2026), Panduan UI Bersama v1.0 (5 Okt 2026), dan Dokumen Teknis M4.*
