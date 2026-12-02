@@ -1371,7 +1371,6 @@ export const Service_requestsScalarFieldEnum = {
   id: 'id',
   partner_id: 'partner_id',
   customer_id: 'customer_id',
-  customer_user_id: 'customer_user_id',
   customer_name: 'customer_name',
   customer_email: 'customer_email',
   customer_phone: 'customer_phone',
@@ -1387,7 +1386,7 @@ export type Service_requestsScalarFieldEnum = (typeof Service_requestsScalarFiel
 
 export const CustomersScalarFieldEnum = {
   id: 'id',
-  user_id: 'user_id',
+  partner_id: 'partner_id',
   name: 'name',
   email: 'email',
   phone: 'phone',
@@ -1431,6 +1430,7 @@ export type Invoice_itemsScalarFieldEnum = (typeof Invoice_itemsScalarFieldEnum)
 export const InvoicesScalarFieldEnum = {
   id: 'id',
   invoice_number: 'invoice_number',
+  tracking_code: 'tracking_code',
   quotation_id: 'quotation_id',
   order_id: 'order_id',
   customer_id: 'customer_id',
@@ -1443,8 +1443,12 @@ export const InvoicesScalarFieldEnum = {
   tax_amount: 'tax_amount',
   total_amount: 'total_amount',
   paid_at: 'paid_at',
+  sent_at: 'sent_at',
   payment_method: 'payment_method',
   snap_token: 'snap_token',
+  midtrans_order_id: 'midtrans_order_id',
+  midtrans_payment_url: 'midtrans_payment_url',
+  shipping_address: 'shipping_address',
   created_at: 'created_at',
   updated_at: 'updated_at'
 } as const
@@ -1479,6 +1483,7 @@ export const OrdersScalarFieldEnum = {
   discount_amount: 'discount_amount',
   tax_amount: 'tax_amount',
   total_amount: 'total_amount',
+  shipping_address: 'shipping_address',
   created_at: 'created_at',
   status_updated_at: 'status_updated_at'
 } as const
