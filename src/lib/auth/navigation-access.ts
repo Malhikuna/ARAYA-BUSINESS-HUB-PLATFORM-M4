@@ -76,7 +76,7 @@ export function getDefaultRouteForRole(): string {
  * Daftar menu sidebar adaptif untuk 3 role dashboard M4 (M4-US1-AC3):
  * - Partner Produk (tipe_usaha = produk): Produk, Pelanggan, Invoice, Order (tanpa Permintaan & Penawaran)
  * - Partner Jasa (tipe_usaha = jasa): Jasa, Pelanggan, Permintaan, Penawaran, Invoice, Order
- * - Super Admin: Katalog, Pelanggan
+ * - Administrator Penjualan: Katalog, Pelanggan
  */
 export function getVisibleSidebarMenus(
   role: AppUserRole,
@@ -145,9 +145,8 @@ export function canAccessRoute(
     return {
       allowed: false,
       redirectTo: "/produk",
-      title: "Akses Khusus Partner",
-      reason:
-        "Administrator hanya mengelola Katalog dan Pelanggan (UC-01 & UC-02) sesuai aturan BR-03.",
+      title: "Akses Dibatasi",
+      reason: "Anda tidak memiliki akses ke halaman ini",
     };
   }
 

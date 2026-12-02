@@ -1,11 +1,9 @@
 import { createAuthErrorResponse, createSuccessResponse, generateTraceId } from '@/lib/auth/response';
 import {
   createServiceRequest,
-  isAdminRole,
   isPartnerRole,
   resolveRequestCaller,
   resolveVerifiedServicePartner,
-  SEEDED_CUSTOMER_M1_USER_ID,
   SEEDED_PARTNER_JASA_ID,
   ServiceRequestForbiddenError,
   ServiceRequestValidationError,
@@ -36,10 +34,10 @@ export async function POST(request: Request) {
     if (caller.user && isPartnerRole(caller.user.role)) {
       const partner = await resolveVerifiedServicePartner(caller.user);
       defaultPartnerId = partner.partner_id;
-    } else if (!caller.isServiceCaller && !(caller.user && isAdminRole(caller.user.role))) {
+    } else if (!caller.isServiceCaller) {
       return createAuthErrorResponse(
         'FORBIDDEN',
-        'Simulator M5 hanya dapat dijalankan oleh Admin, Partner Jasa, atau panggilan X-Service-Key.',
+        'Simulator M5 hanya dapat dijalankan oleh Partner Jasa terverifikasi atau panggilan X-Service-Key (BR-03).',
         traceId,
         403
       );
@@ -49,7 +47,6 @@ export async function POST(request: Request) {
     const stamp = Date.now();
     const payload = {
       partner_id: defaultPartnerId,
-      customer_user_id: SEEDED_CUSTOMER_M1_USER_ID,
       customer_name: 'Dudi Santoso (Simulasi M5)',
       customer_email: 'dudi.santoso@gmail.com',
       customer_phone: '+6281711223344',

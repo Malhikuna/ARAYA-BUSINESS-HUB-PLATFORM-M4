@@ -10,13 +10,17 @@ import {
   resolveEffectiveRole,
   resolveRoleFromAuthSession,
 } from "@/lib/auth/navigation-access";
+import { partnerService } from "@/lib/services/partner-directory";
 
 export type DevUserRole = AppUserRole;
 
 export interface DevRoleProfile {
   id: DevUserRole;
   name: string;
+  /** Nama peran lengkap untuk profil & dropdown akun (PRD v4.2) */
   roleLabel: string;
+  /** Nama peran ringkas untuk badge navbar yang ruangnya sempit */
+  navbarBadgeLabel: string;
   catalogMenuName: string;
   businessMode: BusinessMode;
   tipeUsaha: PartnerTipeUsaha | null;
@@ -30,7 +34,8 @@ export const DEV_ROLE_PROFILES: Record<DevUserRole, DevRoleProfile> = {
   ADMIN: {
     id: "ADMIN",
     name: "Rani Kusuma",
-    roleLabel: "Super Admin",
+    roleLabel: "Administrator Penjualan",
+    navbarBadgeLabel: "Admin Penjualan",
     catalogMenuName: "Katalog",
     businessMode: "Semua",
     tipeUsaha: null,
@@ -40,6 +45,7 @@ export const DEV_ROLE_PROFILES: Record<DevUserRole, DevRoleProfile> = {
     id: "PARTNER_PRODUCT",
     name: "Dimas Pratama",
     roleLabel: "Partner Produk",
+    navbarBadgeLabel: "Partner Produk",
     catalogMenuName: "Produk",
     businessMode: "Produk",
     tipeUsaha: "produk",
@@ -49,6 +55,7 @@ export const DEV_ROLE_PROFILES: Record<DevUserRole, DevRoleProfile> = {
     id: "PARTNER_SERVICE",
     name: "Nadia Putri",
     roleLabel: "Partner Jasa",
+    navbarBadgeLabel: "Partner Jasa",
     catalogMenuName: "Jasa",
     businessMode: "Jasa",
     tipeUsaha: "jasa",
@@ -189,6 +196,7 @@ export function useDevRole() {
 }
 
 export interface CustomerPartnerInfo {
+  partnerId: string;
   partnerRole: "PARTNER_PRODUCT" | "PARTNER_SERVICE";
   partnerName: string;
   partnerType: "Produk" | "Jasa";
@@ -196,6 +204,7 @@ export interface CustomerPartnerInfo {
 
 export interface CustomerPartnerLookupInput {
   id?: string;
+  partnerId?: string;
   name: string;
   phone?: string;
   partnerRole?: "PARTNER_PRODUCT" | "PARTNER_SERVICE";
@@ -242,18 +251,14 @@ export function saveCustomerPartnerRole(
   }
 }
 
-function buildPartnerInfo(role: "PARTNER_PRODUCT" | "PARTNER_SERVICE"): CustomerPartnerInfo {
-  if (role === "PARTNER_SERVICE") {
-    return {
-      partnerRole: "PARTNER_SERVICE",
-      partnerName: "Studio Kreasi Mandiri",
-      partnerType: "Jasa",
-    };
-  }
+function buildPartnerInfo(role: "PARTNER_PRODUCT" | "PARTNER_SERVICE", partnerId?: string): CustomerPartnerInfo {
+  const byId = partnerId ? partnerService.findVerifiedById(partnerId) : undefined;
+  const record = byId ?? partnerService.resolveDefaultPartnerForRole(role);
   return {
-    partnerRole: "PARTNER_PRODUCT",
-    partnerName: "Mitra Retail Nusantara",
-    partnerType: "Produk",
+    partnerId: record.partner_id,
+    partnerRole: record.partnerRole,
+    partnerName: record.nama_usaha,
+    partnerType: record.tipe_usaha === "PRODUCT" ? "Produk" : "Jasa",
   };
 }
 
@@ -261,6 +266,12 @@ export function getCustomerPartnerInfo(
   customerOrName: string | CustomerPartnerLookupInput
 ): CustomerPartnerInfo {
   if (typeof customerOrName !== "string") {
+    if (customerOrName.partnerId) {
+      const matched = partnerService.findVerifiedById(customerOrName.partnerId);
+      if (matched) {
+        return buildPartnerInfo(matched.partnerRole, matched.partner_id);
+      }
+    }
     if (customerOrName.partnerRole) {
       return buildPartnerInfo(customerOrName.partnerRole);
     }

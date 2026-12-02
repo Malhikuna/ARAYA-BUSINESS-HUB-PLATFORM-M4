@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAuthUser } from '@/lib/auth/guard';
+import { resolveRequestAuthUser } from '@/lib/auth/guard';
 import { generateTraceId } from '@/lib/auth/response';
 import {
   findQuotationById,
@@ -22,9 +22,9 @@ export async function POST(request: Request, { params }: RouteParams) {
   const traceId = request.headers.get('x-request-id') || generateTraceId();
   const { id } = await params;
 
-  // 1. Verifikasi peran (Admin atau Partner pemilik quotation)
-  const user = getAuthUser(request);
-  if (!user) {
+  // 1. Verifikasi peran (Khusus Partner pemilik quotation — Admin & peran lain ditolak 403 sesuai BR-03)
+  const { user, invalidToken } = await resolveRequestAuthUser(request);
+  if (invalidToken || !user) {
     return NextResponse.json(
       {
         error: {
@@ -39,17 +39,12 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 
   const normalizedRole = user.role.trim().toLowerCase();
-  if (
-    normalizedRole !== 'admin' &&
-    normalizedRole !== 'administrator' &&
-    normalizedRole !== 'super_admin' &&
-    normalizedRole !== 'partner'
-  ) {
+  if (normalizedRole !== 'partner') {
     return NextResponse.json(
       {
         error: {
           code: 'FORBIDDEN',
-          message: 'Hanya Admin atau Partner yang dapat mengonversi quotation menjadi invoice.',
+          message: 'Hanya Partner Jasa pemilik penawaran yang dapat mengonversi quotation menjadi invoice (BR-03).',
           details: [],
           trace_id: traceId,
         },
