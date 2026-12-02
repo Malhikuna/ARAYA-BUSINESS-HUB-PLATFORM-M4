@@ -1,4 +1,5 @@
 import { PermintaanItem, PermintaanStatus } from "@/types/permintaan";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface DbServiceRequestQuotation {
   id: string;
@@ -11,9 +12,8 @@ export interface DbServiceRequestRow {
   id: string;
   partner_id: string;
   customer_id?: string | null;
-  customer_user_id?: string | null;
   customer_name: string;
-  customer_email: string;
+  customer_email?: string | null;
   customer_phone: string;
   title: string;
   description?: string | null;
@@ -102,7 +102,7 @@ export function mapDbServiceRequestToPermintaan(row: DbServiceRequestRow): Permi
     customerAvatarBg: "bg-blue-100 text-blue-700",
     customerId: row.customer_id || row.customers?.id || undefined,
     customerEmail,
-    whatsapp: customerPhone,
+    whatsapp: normalizeInitialIndonesianPhone(customerPhone),
     serviceName: "Permintaan Jasa M5",
     serviceCode: shortCode,
     date,
@@ -112,7 +112,7 @@ export function mapDbServiceRequestToPermintaan(row: DbServiceRequestRow): Permi
     source: "Katalog Jasa (Etalase M5)",
     scope: "Sesuai kebutuhan permintaan customer",
     contactPerson: customerName,
-    contactRole: customerEmail || "Akun Customer M1",
+    contactRole: customerEmail || "Pelanggan Etalase M5",
     industry: customerEmail ? `Email: ${customerEmail}` : "Terdaftar melalui integrasi M5",
     createdAt: row.created_at,
     quotationId: row.quotations?.id,
@@ -329,13 +329,10 @@ export async function fetchServiceRequestByIdFromApi(id: string): Promise<Permin
 export async function submitM5ServiceRequest(
   input: SubmitM5ServiceRequestInput
 ): Promise<SubmitM5ServiceRequestResult> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (input.serviceKey && input.serviceKey.trim()) {
-    headers["X-Service-Key"] = input.serviceKey.trim();
-  } else {
-    const authHeader = resolveBearerHeader("mock-customer-token");
-    if (authHeader) headers["Authorization"] = authHeader;
-  }
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-Service-Key": input.serviceKey?.trim() || "araya-m4-service-key-2026",
+  };
 
   try {
     const res = await fetch("/api/m4/v1/service-requests", {

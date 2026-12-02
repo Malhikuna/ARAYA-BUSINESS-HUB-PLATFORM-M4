@@ -12,6 +12,7 @@ import {
 } from "@/lib/data/mock-products";
 import { resolveCatalogBusinessMode } from "@/lib/product-filter";
 import { useDevRole } from "@/lib/auth/dev-role";
+import { partnerService } from "@/lib/services/partner-directory";
 import { ProductCategory, ProductItem, BusinessMode } from "@/types/product";
 import { ProductFormView, ProductFormValues } from "@/components/produk/ProductFormView";
 
@@ -40,8 +41,15 @@ function TambahProdukContent() {
     const cleanPrice = form.price.trim();
     const isProduct = validCategory === "Produk";
 
+    const resolvedPartnerId =
+      form.partnerId ||
+      (activeRole === "PARTNER_PRODUCT" || activeRole === "PARTNER_SERVICE"
+        ? partnerService.resolveDefaultPartnerForRole(activeRole).partner_id
+        : partnerService.resolveDefaultPartnerForRole(isProduct ? "PARTNER_PRODUCT" : "PARTNER_SERVICE").partner_id);
+
     const newItem: ProductItem = {
       id: `ITEM-${Date.now()}`,
+      partnerId: resolvedPartnerId,
       sku: generateProductSku(cleanName, validCategory),
       name: cleanName,
       category: validCategory,

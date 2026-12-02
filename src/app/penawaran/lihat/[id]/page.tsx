@@ -7,6 +7,7 @@ import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
 import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { FormAlertBanner } from "@/components/common/FormAlertBanner";
+import { ConfirmationModal } from "@/components/common/ConfirmationModal";
 import { ExportPdfPreviewModal } from "@/components/common/ExportPdfPreviewModal";
 import { QuotationDetailHeader } from "@/components/penawaran/QuotationDetailHeader";
 import { QuotationDetailInfoCard } from "@/components/penawaran/QuotationDetailInfoCard";
@@ -20,15 +21,18 @@ import { Quotation } from "@/types/quotation";
 import { formatRupiah } from "@/lib/format";
 import {
   findQuotationById,
-  saveUpdatedQuotationToStorage,
   formatWaktuPembaruan,
   formatTanggalIndo,
   normalizeQuotationStatus,
 } from "@/lib/data/mock-quotations";
 import {
+  approveQuotationByPartnerApi,
   fetchPartnerQuotationDetailApi,
+  isUuid,
   sendQuotationViaWhatsAppApi,
+  updateQuotationViaApi,
 } from "@/lib/data/quotation-workflow-api";
+import { convertQuotationToInvoiceApi } from "@/lib/data/invoice-order-api";
 
 function LihatPenawaranContent() {
   const router = useRouter();
@@ -41,7 +45,9 @@ function LihatPenawaranContent() {
   );
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isApproveConfirmOpen, setIsApproveConfirmOpen] = useState(false);
   const [isSendingWa, setIsSendingWa] = useState(false);
+  const [isApproving, setIsApproving] = useState(false);
   const [previewDateLabel] = useState<string>(() =>
     typeof window === "undefined"
       ? ""
@@ -116,24 +122,72 @@ function LihatPenawaranContent() {
     }
   };
 
+  const handleConfirmApprove = async () => {
+    if (isApproving) return;
+    setIsApproveConfirmOpen(false);
+    setIsApproving(true);
+    try {
+      const result = await approveQuotationByPartnerApi(quotation);
+      if (!result.ok) {
+        setToastState({
+          status: "visible",
+          title: "Gagal Menandai Disetujui",
+          description: result.message,
+        });
+        return;
+      }
+      setQuotation(result.data);
+      setToastState({
+        status: "visible",
+        title: "Penawaran Disetujui",
+        description: `${quotation.quotation_number} telah ditandai disetujui. Invoice sekarang dapat diterbitkan.`,
+      });
+    } finally {
+      setIsApproving(false);
+    }
+  };
+
   // Aksi Buat Invoice (UC-06: Hanya aktif jika status DISETUJUI)
-  const handleCreateInvoice = () => {
+  const handleCreateInvoice = async () => {
     if (!isApproved) {
       setShowInvoiceAlert(true);
       setAlertKey((prev) => prev + 1);
       return;
     }
+    if (isUuid(quotation.id)) {
+      const result = await convertQuotationToInvoiceApi(quotation.id);
+      if (!result.ok) {
+        setToastState({
+          status: "visible",
+          title: "Gagal Menerbitkan Invoice",
+          description: result.message,
+        });
+        return;
+      }
+      router.push(`/invoice/lihat/${encodeURIComponent(result.invoice.id)}`);
+      return;
+    }
     router.push(`/invoice?quotation_id=${quotation.id}`);
   };
 
-  const handleSaveEdit = (updated: Quotation) => {
-    saveUpdatedQuotationToStorage(updated);
-    setQuotation(updated);
+  const handleSaveEdit = async (updated: Quotation, wasSent: boolean) => {
+    const result = await updateQuotationViaApi(updated);
+    if (!result.ok) {
+      setToastState({
+        status: "visible",
+        title: "Gagal Menyimpan Perubahan",
+        description: result.message,
+      });
+      return;
+    }
+    setQuotation(result.data);
     setIsEditOpen(false);
     setToastState({
       status: "visible",
-      title: "Perubahan Disimpan",
-      description: `Dokumen penawaran ${updated.quotation_number} berhasil diperbarui.`,
+      title: wasSent ? "Penawaran Kembali ke Draf" : "Perubahan Disimpan",
+      description: wasSent
+        ? `Revisi ${result.data.quotation_number} tersimpan sebagai Draf. Unduh PDF baru dan kirim ulang via WhatsApp.`
+        : `Dokumen penawaran ${result.data.quotation_number} berhasil diperbarui.`,
     });
   };
 
@@ -184,8 +238,10 @@ function LihatPenawaranContent() {
           quotationNumber={quotation.quotation_number}
           canonicalStatus={canonicalStatus}
           isSendingWa={isSendingWa}
+          isApproving={isApproving}
           onEdit={() => setIsEditOpen(true)}
-          onCreateInvoice={handleCreateInvoice}
+          onMarkApproved={() => setIsApproveConfirmOpen(true)}
+          onCreateInvoice={() => void handleCreateInvoice()}
           onSendWhatsApp={() => void handleSendToWhatsApp()}
         />
 
@@ -194,7 +250,7 @@ function LihatPenawaranContent() {
           <QuotationPartnerApprovedBanner
             customerName={quotation.customer_name}
             approvedAtLabel={approvedAtLabel}
-            onCreateInvoice={handleCreateInvoice}
+            onCreateInvoice={() => void handleCreateInvoice()}
           />
         )}
 
@@ -219,18 +275,30 @@ function LihatPenawaranContent() {
               quotation={quotation}
               isSendingWa={isSendingWa}
               onSendToWhatsApp={() => void handleSendToWhatsApp()}
-              onCreateInvoice={handleCreateInvoice}
+              onCreateInvoice={() => void handleCreateInvoice()}
               onDownloadPdf={() => setIsExportOpen(true)}
               onPrint={() => window.print()}
             />
           </div>
         </div>
 
-        {/* Modal Ubah Penawaran */}
+        {/* Modal Ubah / Revisi Penawaran */}
         <QuotationEditModal
           quotation={isEditOpen ? quotation : null}
           onClose={() => setIsEditOpen(false)}
-          onSave={handleSaveEdit}
+          onSave={(updated, wasSent) => void handleSaveEdit(updated, wasSent)}
+        />
+
+        {/* Modal Konfirmasi Tandai Disetujui (Partner mencatat persetujuan WA customer) */}
+        <ConfirmationModal
+          open={isApproveConfirmOpen}
+          title="Tandai penawaran disetujui?"
+          subtitle={`Konfirmasi persetujuan customer untuk ${quotation.quotation_number}`}
+          description="Pastikan customer telah menyatakan setuju melalui WhatsApp. Setelah disetujui, penawaran akan terkunci dan siap dibuatkan invoice."
+          confirmLabel="Ya, tandai disetujui"
+          variant="success"
+          onConfirm={() => void handleConfirmApprove()}
+          onCancel={() => setIsApproveConfirmOpen(false)}
         />
 
         {/* Modal Ekspor PDF */}

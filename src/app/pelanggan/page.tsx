@@ -4,11 +4,12 @@ import React, { useState, useMemo, useEffect, useCallback, useSyncExternalStore,
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  initialCustomers, getCustomerInitials, detectCityFromAddress, subscribeCustomerStorage,
+  initialCustomers, getCustomerInitials, detectCityFromAddress, normalizePhoneDigits, subscribeCustomerStorage,
   getStoredCustomers, getServerStoredCustomers, getStoredCustomerUpdates, getServerStoredCustomerUpdates,
   getStoredDeletedCustomers, getServerStoredDeletedCustomers, saveNewCustomerToStorage, deleteCustomerFromStorage,
   syncCustomersFromDatabase,
 } from "@/lib/data/mock-customers";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { Customer } from "@/types/customer";
 import { downloadCustomerReportPdf } from "@/lib/export-customer-pdf";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
@@ -17,6 +18,7 @@ import { ExportPdfPreviewModal } from "@/components/common/ExportPdfPreviewModal
 import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { CustomerTableCard } from "@/components/pelanggan/CustomerTableCard";
 import { useDevRole, getCustomerPartnerInfo } from "@/lib/auth/dev-role";
+import { partnerService } from "@/lib/services/partner-directory";
 
 const ITEMS_PER_PAGE = 10;
 let cachedClock = 0;
@@ -88,7 +90,7 @@ function DaftarPelangganContent() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCity, setSelectedCity] = useState("Semua kota");
-  const [selectedPartnerType, setSelectedPartnerType] = useState<"Semua partner" | "Produk" | "Jasa">("Semua partner");
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string>("Semua partner");
   const [currentPage, setCurrentPage] = useState(1);
   const [isExportPreviewOpen, setIsExportPreviewOpen] = useState(false);
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
@@ -96,7 +98,7 @@ function DaftarPelangganContent() {
   useEffect(() => {
     if (!isDev) return;
     const onRoleChange = () => {
-      setCustomerToDelete(null); setIsExportPreviewOpen(false); setSelectedCity("Semua kota"); setSelectedPartnerType("Semua partner"); setCurrentPage(1);
+      setCustomerToDelete(null); setIsExportPreviewOpen(false); setSelectedCity("Semua kota"); setSelectedPartnerId("Semua partner"); setCurrentPage(1);
     };
     window.addEventListener("araya-dev-role-change", onRoleChange);
     return () => window.removeEventListener("araya-dev-role-change", onRoleChange);
@@ -114,8 +116,8 @@ function DaftarPelangganContent() {
         const addr = addressParam || "Jl. Asia Afrika No. 45, Bandung";
         saveNewCustomerToStorage({
           id: `CUST-${Date.now()}`, name: newNameParam, initials: getCustomerInitials(newNameParam, 2),
-          avatarBg: "bg-blue-100 text-blue-700", phone: phoneParam || "0812 3456 7890",
-          email: (emailParam || "kontak@majubersama.co.id").trim().toLowerCase(), address: addr,
+          avatarBg: "bg-blue-100 text-blue-700", phone: phoneParam || "+6281234567890",
+          email: (emailParam || "").trim().toLowerCase(), address: addr,
           city: detectCityFromAddress(addr, "Bandung"), createdAt: new Date().toISOString(),
         });
       }
@@ -137,8 +139,8 @@ function DaftarPelangganContent() {
       : baseList;
     const allActive = deletedCustomerIds.length > 0 ? afterUpdates.filter((item) => !deletedCustomerIds.includes(item.id)) : afterUpdates;
     const roleFiltered =
-      isDev && (activeRole === "PARTNER_PRODUCT" || activeRole === "PARTNER_SERVICE")
-        ? allActive.filter((item) => getCustomerPartnerInfo(item.name).partnerRole === activeRole)
+      activeRole === "PARTNER_PRODUCT" || activeRole === "PARTNER_SERVICE"
+        ? allActive.filter((item) => getCustomerPartnerInfo(item).partnerRole === activeRole)
         : allActive;
     return [...roleFiltered]
       .map((item) => {
@@ -154,7 +156,7 @@ function DaftarPelangganContent() {
         const timeB = Number.isFinite(rawB) ? rawB : 0;
         return timeB - timeA;
       });
-  }, [savedCustomers, updatedCustomers, deletedCustomerIds, isDev, activeRole]);
+  }, [savedCustomers, updatedCustomers, deletedCustomerIds, activeRole]);
 
   const availableCities = useMemo(() => {
     const set = new Set<string>();
@@ -170,18 +172,24 @@ function DaftarPelangganContent() {
     const termDigits = term.replace(/\D/g, "");
 
     return customerList.filter((item) => {
-      const pInfo = getCustomerPartnerInfo(item.name);
-      const partnerText = isDev && activeRole === "ADMIN" ? `${pInfo.partnerName} ${pInfo.partnerType} partner ${pInfo.partnerType}` : "";
-      const haystack = `${item.name} ${item.initials || ""} ${item.phone || ""} ${item.email || ""} ${item.address || ""} ${item.city || ""} ${partnerText}`.toLowerCase();
-      const matchSearch = !term || haystack.includes(term) || (termDigits.length >= 3 && (item.phone || "").replace(/\D/g, "").includes(termDigits));
+      const pInfo = getCustomerPartnerInfo(item);
+      const partnerText = activeRole === "ADMIN" ? `${pInfo.partnerName} ${pInfo.partnerType} partner ${pInfo.partnerType}` : "";
+      const formattedPhone = normalizeInitialIndonesianPhone(item.phone || "");
+      const haystack = `${item.name} ${item.initials || ""} ${item.phone || ""} ${formattedPhone} ${item.email || ""} ${item.address || ""} ${item.city || ""} ${partnerText}`.toLowerCase();
+      const rawDigits = (item.phone || "").replace(/\D/g, "");
+      const localDigits = normalizePhoneDigits(item.phone || "");
+      const matchSearch =
+        !term ||
+        haystack.includes(term) ||
+        (termDigits.length >= 3 && (rawDigits.includes(termDigits) || localDigits.includes(termDigits)));
       const matchCity = selectedCity === "Semua kota" || item.city === selectedCity;
-      const matchPartnerType =
-        !(isDev && activeRole === "ADMIN") ||
-        selectedPartnerType === "Semua partner" ||
-        pInfo.partnerType === selectedPartnerType;
-      return matchSearch && matchCity && matchPartnerType;
+      const matchPartner =
+        activeRole !== "ADMIN" ||
+        selectedPartnerId === "Semua partner" ||
+        pInfo.partnerId === selectedPartnerId;
+      return matchSearch && matchCity && matchPartner;
     });
-  }, [customerList, searchTerm, selectedCity, selectedPartnerType, isDev, activeRole]);
+  }, [customerList, searchTerm, selectedCity, selectedPartnerId, activeRole]);
 
   const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE) || 1;
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -233,12 +241,12 @@ function DaftarPelangganContent() {
       <CustomerTableCard
         totalCount={totalCount} recentNewCount={recentNewCount} newThisMonthCount={newThisMonthCount}
         searchTerm={searchTerm} selectedCity={selectedCity} availableCities={availableCities}
-        selectedPartnerType={selectedPartnerType} currentData={currentData}
+        selectedPartnerId={selectedPartnerId} currentData={currentData}
         filteredCount={filteredCustomers.length} safeCurrentPage={safeCurrentPage} totalPages={totalPages}
         startIndex={startIndex} endIndex={endIndex}
         onSearchChange={(val) => { setSearchTerm(val); setCurrentPage(1); }}
         onCityChange={(val) => { setSelectedCity(val); setCurrentPage(1); }}
-        onPartnerTypeChange={(val) => { setSelectedPartnerType(val); setCurrentPage(1); }}
+        onPartnerFilterChange={(val) => { setSelectedPartnerId(val); setCurrentPage(1); }}
         onPageChange={(page) => page >= 1 && page <= totalPages && setCurrentPage(page)}
         onOpenExportPreview={() => setIsExportPreviewOpen(true)}
         onRequestDelete={(cust) => setCustomerToDelete(cust)}
@@ -250,8 +258,14 @@ function DaftarPelangganContent() {
         documentSubtitle="Laporan Daftar Pelanggan — Modul Penawaran & Tagihan Penjualan"
         printedAtLabel={previewDateLabel}
         filters={[
-          ...(isDev && activeRole === "ADMIN"
-            ? [{ label: "Tipe Partner", value: selectedPartnerType === "Semua partner" ? "Semua" : `Partner ${selectedPartnerType}` }]
+          ...(activeRole === "ADMIN"
+            ? [{
+                label: "Partner",
+                value:
+                  selectedPartnerId === "Semua partner"
+                    ? "Semua"
+                    : partnerService.findVerifiedById(selectedPartnerId)?.nama_usaha || selectedPartnerId,
+              }]
             : []),
           { label: "Filter Kota", value: selectedCity },
           { label: "Cari", value: searchTerm.trim() ? `"${searchTerm.trim()}"` : "Semua" },
@@ -264,11 +278,11 @@ function DaftarPelangganContent() {
         columns={[
           { header: "No", className: "w-9 text-slate-500" },
           { header: "Nama Pelanggan", className: "font-bold text-slate-900" },
-          { header: "Telepon", className: "font-mono text-slate-700 whitespace-nowrap" },
+          { header: "Nomor WhatsApp", className: "font-mono text-slate-700 whitespace-nowrap" },
           { header: "Email", className: "text-slate-700 break-all" },
           { header: "Alamat Lengkap", className: "text-slate-700" },
         ]}
-        rows={filteredCustomers.map((item, idx) => [idx + 1, item.name, item.phone, item.email ? item.email.toLowerCase() : "-", item.address])}
+        rows={filteredCustomers.map((item, idx) => [idx + 1, item.name, normalizeInitialIndonesianPhone(item.phone), item.email?.trim() && item.email.trim() !== "-" ? item.email.trim().toLowerCase() : "—", item.address?.trim() || "—"])}
         emptyMessage="Tidak ada data pelanggan yang sesuai dengan filter pencarian."
         totalItems={filteredCustomers.length}
         itemLabel="pelanggan"
@@ -294,7 +308,7 @@ function DaftarPelangganContent() {
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-bold text-slate-900 truncate">{customerToDelete.name}</div>
-                <div className="text-[11px] font-mono text-slate-500">{customerToDelete.id} | {customerToDelete.phone}</div>
+                <div className="text-[11px] font-mono text-slate-500">{customerToDelete.id} | {normalizeInitialIndonesianPhone(customerToDelete.phone)}</div>
               </div>
             </div>
             <div className="pt-2 border-t border-slate-200/80 text-xs text-slate-600">{customerToDelete.address}</div>

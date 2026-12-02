@@ -1,51 +1,153 @@
 import React from "react";
-import { Info, AlertTriangle } from "lucide-react";
+import { AlertTriangle, Eye, Package } from "lucide-react";
 
 export interface ProductCatalogSidebarProps {
   mode: "create" | "edit" | "detail";
   categoryLabel: string;
+  isProduct?: boolean;
   displayName: string;
   isNameFilled: boolean;
   descriptionText: string;
   previewPrice: string;
+  unit?: string;
+  stock?: string;
   hasSubmittedError?: boolean;
   hasPriceError?: boolean;
-  sku?: string;
 }
 
+function getPreviewPriceClass(priceText: string, compact = false): string {
+  const len = priceText.length;
+  if (len > 19) return "text-sm sm:text-base";
+  if (len > 15) return "text-base sm:text-lg";
+  if (len > 12) return "text-lg sm:text-xl";
+  return compact ? "text-lg sm:text-xl" : "text-xl sm:text-2xl";
+}
+
+/**
+ * Kartu pratinjau langsung (live preview) untuk formulir & detail Produk maupun Jasa.
+ */
 export function ProductCatalogSidebar({
-  mode,
   categoryLabel,
+  isProduct = false,
   displayName,
   isNameFilled,
   descriptionText,
   previewPrice,
+  unit,
+  stock,
   hasSubmittedError = false,
   hasPriceError = false,
-  sku,
 }: ProductCatalogSidebarProps) {
+  const cleanUnit = unit?.trim() || "";
+  const unitLower = (cleanUnit || (isProduct ? "unit" : "paket")).toLowerCase();
+  const displayStock = stock?.trim() || "0";
+  const productPriceClass = getPreviewPriceClass(previewPrice, false);
+  const servicePriceClass = getPreviewPriceClass(previewPrice, true);
+
+  if (isProduct) {
+    return (
+      <div className="lg:col-span-5 min-w-0">
+        <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/90 space-y-4 overflow-hidden">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              <Eye className="w-3.5 h-3.5 text-[#19376d]" aria-hidden="true" />
+              <span>Pratinjau produk</span>
+            </div>
+            {hasSubmittedError ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
+                <AlertTriangle className="w-3 h-3 text-red-600 shrink-0" aria-hidden="true" />
+                <span>Data belum lengkap</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#d5f0f6] text-[#0f5368]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0e7490]" aria-hidden="true" />
+                <span>Stok fisik</span>
+              </span>
+            )}
+          </div>
+
+          <div className="bg-[#f7f9fc] border border-slate-100 rounded-xl p-4 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <span className="text-[11px] font-semibold text-[#0e7490] block">
+                  {categoryLabel || "Produk"}
+                </span>
+                <h2
+                  className={`text-base sm:text-lg font-heading font-bold wrap-break-word ${
+                    isNameFilled ? "text-slate-900" : "text-slate-500"
+                  }`}
+                >
+                  {displayName}
+                </h2>
+              </div>
+              <div className="w-9 h-9 rounded-xl bg-[#eef4ff] text-[#19376d] flex items-center justify-center shrink-0">
+                <Package className="w-4 h-4" aria-hidden="true" />
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-500 italic leading-relaxed wrap-break-word">
+              {descriptionText}
+            </p>
+
+            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/70 text-xs">
+              <div>
+                <span className="text-[11px] text-slate-500 block">Satuan kuantitas</span>
+                <span className="font-semibold text-slate-800 mt-0.5 block">
+                  {cleanUnit || "-"}
+                </span>
+              </div>
+              <div className="text-right">
+                <span className="text-[11px] text-slate-500 block">Estimasi stok awal</span>
+                <span className="font-bold text-slate-900 mt-0.5 block">
+                  {displayStock} {unitLower}
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-[#eef4ff] rounded-xl p-3.5 space-y-1 min-w-0 overflow-hidden">
+              <span className="text-[11px] text-slate-500 block">Harga acuan penjualan</span>
+              <div className="flex items-baseline gap-1.5 flex-wrap min-w-0">
+                <span
+                  className={`${productPriceClass} font-heading font-bold tabular-nums break-all leading-tight ${
+                    hasPriceError ? "text-red-700" : "text-[#19376d]"
+                  }`}
+                >
+                  {previewPrice}
+                </span>
+                <span className="text-xs text-slate-500 font-medium shrink-0">/ {unitLower}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="lg:col-span-5 space-y-4">
-      {/* Card 1: Pratinjau Tampilan Katalog */}
-      <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-300/90">
-        <div className="flex items-center justify-between gap-2 pb-2.5">
-          <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-            Pratinjau tampilan katalog
+    <div className="lg:col-span-5 min-w-0">
+      <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/90 space-y-3.5 overflow-hidden">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+            {categoryLabel === "Jasa" ? "Pratinjau jasa" : "Pratinjau katalog"}
           </span>
           {hasSubmittedError ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
-              <AlertTriangle className="w-3 h-3 text-red-600 shrink-0" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
+              <AlertTriangle className="w-3 h-3 text-red-600 shrink-0" aria-hidden="true" />
               <span>Data belum lengkap</span>
             </span>
           ) : (
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-[#e6eef8] text-[#19376d]">
-              {categoryLabel}
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-[#eef4ff] text-[#19376d]">
+              per {unitLower}
             </span>
           )}
         </div>
 
-        <div className="py-3 border-y border-slate-300 space-y-1">
-          <h2 className={`text-base sm:text-lg font-heading font-bold wrap-break-word ${isNameFilled ? "text-slate-900" : "text-slate-500"}`}>
+        <div className="py-3.5 border-y border-slate-200/80 space-y-1.5 min-w-0">
+          <h2
+            className={`text-base sm:text-lg font-heading font-bold wrap-break-word ${
+              isNameFilled ? "text-slate-900" : "text-slate-500"
+            }`}
+          >
             {displayName}
           </h2>
           <p className="text-xs text-slate-500 italic leading-relaxed wrap-break-word">
@@ -53,36 +155,20 @@ export function ProductCatalogSidebar({
           </p>
         </div>
 
-        <div className="pt-3 flex items-center justify-between gap-4">
-          <span className="text-xs text-slate-500 font-medium">Tarif acuan</span>
-          <span className={`text-lg sm:text-xl font-heading font-bold ${hasPriceError ? "text-red-700" : "text-[#19376d]"}`}>
-            {previewPrice}
-          </span>
-        </div>
-      </div>
-
-      {/* Card 2: Ketentuan Integrasi Buku Besar */}
-      <div className="bg-[#e6eef8] rounded-2xl p-5 border border-[#c5d5ea] flex items-start gap-3.5">
-        <Info aria-hidden="true" className="w-5 h-5 text-[#0e7490] shrink-0 mt-0.5" />
-        <div className="space-y-1">
-          <h3 className="text-xs font-heading font-bold text-slate-900">
-            Ketentuan integrasi buku besar
-          </h3>
-          {mode === "detail" && sku ? (
-            <p className="text-[11px] text-slate-600 leading-relaxed">
-              Entri ini terhubung ke kode akun pendapatan (Akun 4-4000) dengan kode referensi{" "}
-              <span className="font-mono font-semibold text-slate-800">{sku}</span>.
-            </p>
-          ) : (
-            <p className="text-[11px] text-slate-600 leading-relaxed">
-              {mode === "edit"
-                ? "Setiap pembaruan entri akan otomatis disinkronkan ke kode akun pendapatan (Akun 4-4000). Anda dapat menyesuaikan pemetaan akun khusus melalui menu Pengaturan Finansial."
-                : "Setiap penambahan entri akan otomatis terhubung ke kode akun pendapatan (Akun 4-4000). Anda dapat menyesuaikan pemetaan akun khusus melalui menu Pengaturan Finansial."}
-            </p>
-          )}
+        <div className="pt-1 flex flex-wrap items-baseline justify-between gap-2 min-w-0">
+          <span className="text-xs text-slate-500 font-medium shrink-0">Tarif acuan</span>
+          <div className="flex items-baseline justify-end gap-1 flex-wrap min-w-0 max-w-full">
+            <span
+              className={`${servicePriceClass} font-heading font-bold tabular-nums break-all leading-tight ${
+                hasPriceError ? "text-red-700" : "text-[#19376d]"
+              }`}
+            >
+              {previewPrice}
+            </span>
+            <span className="text-xs text-slate-500 font-medium shrink-0">/ {unitLower}</span>
+          </div>
         </div>
       </div>
     </div>
   );
 }
-

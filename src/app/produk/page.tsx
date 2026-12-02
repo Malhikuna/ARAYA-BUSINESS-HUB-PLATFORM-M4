@@ -85,6 +85,7 @@ export default function ProdukPage() {
   const [selectedStatus, setSelectedStatus] = useState("Semua status");
   const [selectedStock, setSelectedStock] = useState("Semua stok");
   const [selectedPrice, setSelectedPrice] = useState("Semua harga");
+  const [selectedPartnerId, setSelectedPartnerId] = useState("Semua partner");
   const [currentPage, setCurrentPage] = useState(1);
 
   const [productToDelete, setProductToDelete] = useState<ProductItem | null>(null);
@@ -104,6 +105,7 @@ export default function ProdukPage() {
     setSelectedStatus("Semua status");
     setSelectedStock("Semua stok");
     setSelectedPrice("Semua harga");
+    setSelectedPartnerId("Semua partner");
     setProductToDelete(null);
     setIsExportPreviewOpen(false);
     setIsImportModalOpen(false);
@@ -117,6 +119,7 @@ export default function ProdukPage() {
       setSelectedStatus("Semua status");
       setSelectedStock("Semua stok");
       setSelectedPrice("Semua harga");
+      setSelectedPartnerId("Semua partner");
       setProductToDelete(null);
       setIsExportPreviewOpen(false);
       setIsImportModalOpen(false);
@@ -138,6 +141,12 @@ export default function ProdukPage() {
   useEffect(() => {
     const consumeFlashToast = () => {
       try {
+        const deniedMsg = sessionStorage.getItem("araya_access_denied_msg");
+        if (deniedMsg) {
+          sessionStorage.removeItem("araya_access_denied_msg");
+          showToast("Akses Dibatasi", deniedMsg);
+          return;
+        }
         const flag = sessionStorage.getItem("araya_product_toast");
         if (!flag) return;
         const toastName = sessionStorage.getItem("araya_product_toast_name") || "Item katalog";
@@ -199,8 +208,9 @@ export default function ProdukPage() {
       selectedStock,
       selectedUnit: "Semua satuan",
       selectedPrice,
+      selectedPartnerId: activeRole === "ADMIN" ? selectedPartnerId : undefined,
     });
-  }, [products, businessMode, searchTerm, selectedCategory, selectedStatus, selectedStock, selectedPrice]);
+  }, [products, businessMode, searchTerm, selectedCategory, selectedStatus, selectedStock, selectedPrice, activeRole, selectedPartnerId]);
 
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE) || 1;
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -226,6 +236,13 @@ export default function ProdukPage() {
     }));
     const result = await saveImportedProductsToStorage(newItems);
     if (!result.ok) {
+      return result;
+    }
+    if (result.failed && result.failed.length > 0) {
+      showToast(
+        "Impor parsial selesai",
+        `${result.insertedCount} item disimpan, ${result.failed.length} baris dilewati karena tidak valid.`
+      );
       return result;
     }
     setIsImportModalOpen(false);
@@ -266,6 +283,7 @@ export default function ProdukPage() {
         selectedStatus={selectedStatus}
         selectedStock={selectedStock}
         selectedPrice={selectedPrice}
+        selectedPartnerId={selectedPartnerId}
         currentData={currentData}
         filteredCount={filteredProducts.length}
         safeCurrentPage={safeCurrentPage}
@@ -292,6 +310,10 @@ export default function ProdukPage() {
         }}
         onPriceChange={(val) => {
           setSelectedPrice(val);
+          setCurrentPage(1);
+        }}
+        onPartnerFilterChange={(val) => {
+          setSelectedPartnerId(val);
           setCurrentPage(1);
         }}
         onPageChange={(page) => page >= 1 && page <= totalPages && setCurrentPage(page)}
