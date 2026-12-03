@@ -7,18 +7,14 @@ import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
 import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { FormAlertBanner } from "@/components/common/FormAlertBanner";
-import { ConfirmationModal } from "@/components/common/ConfirmationModal";
-import { ExportPdfPreviewModal } from "@/components/common/ExportPdfPreviewModal";
 import { QuotationDetailHeader } from "@/components/penawaran/QuotationDetailHeader";
 import { QuotationDetailInfoCard } from "@/components/penawaran/QuotationDetailInfoCard";
 import { QuotationDetailSidebar } from "@/components/penawaran/QuotationDetailSidebar";
+import { QuotationDetailModals } from "@/components/penawaran/QuotationDetailModals";
 import { QuotationPrintDocument } from "@/components/penawaran/QuotationPrintDocument";
-import { QuotationEditModal } from "@/components/penawaran/QuotationEditModal";
 import { QuotationPartnerApprovedBanner } from "@/components/penawaran/QuotationPartnerApprovedBanner";
 import { useDevRole } from "@/lib/auth/dev-role";
-import { downloadQuotationDetailPdf } from "@/lib/export-quotation-pdf";
 import { Quotation } from "@/types/quotation";
-import { formatRupiah } from "@/lib/format";
 import {
   findQuotationById,
   formatWaktuPembaruan,
@@ -59,11 +55,7 @@ function LihatPenawaranContent() {
     status: ToastStatus;
     title: string;
     description: string;
-  }>({
-    status: "hidden",
-    title: "",
-    description: "",
-  });
+  }>({ status: "hidden", title: "", description: "" });
 
   useEffect(() => {
     if (quotationId) {
@@ -78,9 +70,7 @@ function LihatPenawaranContent() {
       <div className="space-y-6 pb-12">
         <Breadcrumb items={[{ label: "Penawaran", href: "/penawaran" }, { label: "Tidak Ditemukan" }]} />
         <div className="p-12 text-center bg-white rounded-2xl border border-slate-100">
-          <p className="text-sm font-semibold text-slate-600">
-            Penawaran harga tidak ditemukan.
-          </p>
+          <p className="text-sm font-semibold text-slate-600">Penawaran harga tidak ditemukan.</p>
         </div>
       </div>
     );
@@ -90,19 +80,14 @@ function LihatPenawaranContent() {
   const isDraft = canonicalStatus === "DRAFT";
   const isApproved = canonicalStatus === "APPROVED";
 
-  // Aksi Kirim / Kirim Ulang ke WhatsApp (UC-04 / M4-US2-AC5):
-  // Selalu memanggil POST /send-whatsapp (idempotent 200 saat sudah Terkirim tanpa menimpa sent_at).
+  // Aksi Kirim / Kirim Ulang ke WhatsApp (UC-04 / M4-US2-AC5): idempotent 200 tanpa menimpa sent_at
   const handleSendToWhatsApp = async () => {
     if (isSendingWa) return;
     setIsSendingWa(true);
     try {
       const result = await sendQuotationViaWhatsAppApi(quotation, profile.name);
       if (!result.ok) {
-        setToastState({
-          status: "visible",
-          title: "Gagal mengirim ke WhatsApp",
-          description: result.message,
-        });
+        setToastState({ status: "visible", title: "Gagal mengirim ke WhatsApp", description: result.message });
         return;
       }
 
@@ -129,11 +114,7 @@ function LihatPenawaranContent() {
     try {
       const result = await approveQuotationByPartnerApi(quotation);
       if (!result.ok) {
-        setToastState({
-          status: "visible",
-          title: "Gagal Menandai Disetujui",
-          description: result.message,
-        });
+        setToastState({ status: "visible", title: "Gagal Menandai Disetujui", description: result.message });
         return;
       }
       setQuotation(result.data);
@@ -157,11 +138,7 @@ function LihatPenawaranContent() {
     if (isUuid(quotation.id)) {
       const result = await convertQuotationToInvoiceApi(quotation.id);
       if (!result.ok) {
-        setToastState({
-          status: "visible",
-          title: "Gagal Menerbitkan Invoice",
-          description: result.message,
-        });
+        setToastState({ status: "visible", title: "Gagal Menerbitkan Invoice", description: result.message });
         return;
       }
       router.push(`/invoice/lihat/${encodeURIComponent(result.invoice.id)}`);
@@ -173,11 +150,7 @@ function LihatPenawaranContent() {
   const handleSaveEdit = async (updated: Quotation, wasSent: boolean) => {
     const result = await updateQuotationViaApi(updated);
     if (!result.ok) {
-      setToastState({
-        status: "visible",
-        title: "Gagal Menyimpan Perubahan",
-        description: result.message,
-      });
+      setToastState({ status: "visible", title: "Gagal Menyimpan Perubahan", description: result.message });
       return;
     }
     setQuotation(result.data);
@@ -193,9 +166,10 @@ function LihatPenawaranContent() {
 
   const createdTimestamp = quotation.created_at || quotation.createdAt;
   const updatedTimestamp = quotation.updated_at || createdTimestamp;
-  const approvedAtLabel = quotation.approved_at || quotation.updated_at
-    ? formatWaktuPembaruan(quotation.approved_at || quotation.updated_at)
-    : undefined;
+  const approvedAtLabel =
+    quotation.approved_at || quotation.updated_at
+      ? formatWaktuPembaruan(quotation.approved_at || quotation.updated_at)
+      : undefined;
 
   return (
     <>
@@ -207,7 +181,6 @@ function LihatPenawaranContent() {
           onDismiss={() => setToastState((prev) => ({ ...prev, status: "hidden" }))}
         />
 
-        {/* Top Bar: Breadcrumb di kiri, Waktu dibuat di kanan */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <Breadcrumb
             items={[
@@ -233,7 +206,6 @@ function LihatPenawaranContent() {
 
         <BackLink href="/penawaran" label="Kembali ke daftar penawaran" />
 
-        {/* Header Halaman & Tombol Aksi Partner Jasa */}
         <QuotationDetailHeader
           quotationNumber={quotation.quotation_number}
           canonicalStatus={canonicalStatus}
@@ -245,7 +217,6 @@ function LihatPenawaranContent() {
           onSendWhatsApp={() => void handleSendToWhatsApp()}
         />
 
-        {/* Banner Hijau Partner Jasa saat Customer telah menyetujui penawaran (UC-05 -> UC-06) */}
         {isApproved && (
           <QuotationPartnerApprovedBanner
             customerName={quotation.customer_name}
@@ -254,7 +225,6 @@ function LihatPenawaranContent() {
           />
         )}
 
-        {/* Banner Peringatan: Invoice Belum Dapat Dibuat */}
         <FormAlertBanner
           key={alertKey}
           visible={showInvoiceAlert}
@@ -264,7 +234,6 @@ function LihatPenawaranContent() {
           onClose={() => setShowInvoiceAlert(false)}
         />
 
-        {/* Grid Layout Detail 2 Kolom (8 vs 4) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-6">
             <QuotationDetailInfoCard quotation={quotation} />
@@ -282,58 +251,17 @@ function LihatPenawaranContent() {
           </div>
         </div>
 
-        {/* Modal Ubah / Revisi Penawaran */}
-        <QuotationEditModal
-          quotation={isEditOpen ? quotation : null}
-          onClose={() => setIsEditOpen(false)}
-          onSave={(updated, wasSent) => void handleSaveEdit(updated, wasSent)}
-        />
-
-        {/* Modal Konfirmasi Tandai Disetujui (Partner mencatat persetujuan WA customer) */}
-        <ConfirmationModal
-          open={isApproveConfirmOpen}
-          title="Tandai penawaran disetujui?"
-          subtitle={`Konfirmasi persetujuan customer untuk ${quotation.quotation_number}`}
-          description="Pastikan customer telah menyatakan setuju melalui WhatsApp. Setelah disetujui, penawaran akan terkunci dan siap dibuatkan invoice."
-          confirmLabel="Ya, tandai disetujui"
-          variant="success"
-          onConfirm={() => void handleConfirmApprove()}
-          onCancel={() => setIsApproveConfirmOpen(false)}
-        />
-
-        {/* Modal Ekspor PDF */}
-        <ExportPdfPreviewModal
-          open={isExportOpen}
-          title="Pratinjau dokumen PDF penawaran harga"
-          documentSubtitle={`Penawaran Resmi ${quotation.quotation_number} — Araya Business Hub`}
-          printedAtLabel={previewDateLabel}
-          filters={[
-            { label: "Nomor Dokumen", value: quotation.quotation_number },
-            { label: "Pelanggan", value: quotation.customer_name },
-          ]}
-          summaryCards={[
-            { label: "Total Entri Item", value: `${quotation.items.length} Item`, accent: "navy" },
-            { label: "Estimasi Total", value: formatRupiah(quotation.total_amount), accent: "teal", highlightValue: true },
-          ]}
-          columns={[
-            { header: "Item" },
-            { header: "Jumlah", align: "right" },
-            { header: "Harga Satuan", align: "right" },
-            { header: "Subtotal", align: "right" },
-          ]}
-          rows={quotation.items.map((i) => [
-            i.name,
-            `${i.quantity} ${i.unit || "Unit"}`,
-            formatRupiah(i.unit_price),
-            formatRupiah(i.subtotal),
-          ])}
-          totalItems={quotation.items.length}
-          itemLabel="Item"
-          onClose={() => setIsExportOpen(false)}
-          onConfirmDownload={() => {
-            downloadQuotationDetailPdf(quotation);
-            setIsExportOpen(false);
-          }}
+        <QuotationDetailModals
+          quotation={quotation}
+          isEditOpen={isEditOpen}
+          isApproveConfirmOpen={isApproveConfirmOpen}
+          isExportOpen={isExportOpen}
+          previewDateLabel={previewDateLabel}
+          onCloseEdit={() => setIsEditOpen(false)}
+          onSaveEdit={(updated, wasSent) => void handleSaveEdit(updated, wasSent)}
+          onConfirmApprove={() => void handleConfirmApprove()}
+          onCancelApprove={() => setIsApproveConfirmOpen(false)}
+          onCloseExport={() => setIsExportOpen(false)}
         />
       </div>
 
