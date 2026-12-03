@@ -51,6 +51,7 @@ export type OrdersMinAggregateOutputType = {
   discount_amount: runtime.Decimal | null
   tax_amount: runtime.Decimal | null
   total_amount: runtime.Decimal | null
+  shipping_address: string | null
   created_at: Date | null
   status_updated_at: Date | null
 }
@@ -65,6 +66,7 @@ export type OrdersMaxAggregateOutputType = {
   discount_amount: runtime.Decimal | null
   tax_amount: runtime.Decimal | null
   total_amount: runtime.Decimal | null
+  shipping_address: string | null
   created_at: Date | null
   status_updated_at: Date | null
 }
@@ -79,6 +81,7 @@ export type OrdersCountAggregateOutputType = {
   discount_amount: number
   tax_amount: number
   total_amount: number
+  shipping_address: number
   created_at: number
   status_updated_at: number
   _all: number
@@ -109,6 +112,7 @@ export type OrdersMinAggregateInputType = {
   discount_amount?: true
   tax_amount?: true
   total_amount?: true
+  shipping_address?: true
   created_at?: true
   status_updated_at?: true
 }
@@ -123,6 +127,7 @@ export type OrdersMaxAggregateInputType = {
   discount_amount?: true
   tax_amount?: true
   total_amount?: true
+  shipping_address?: true
   created_at?: true
   status_updated_at?: true
 }
@@ -137,6 +142,7 @@ export type OrdersCountAggregateInputType = {
   discount_amount?: true
   tax_amount?: true
   total_amount?: true
+  shipping_address?: true
   created_at?: true
   status_updated_at?: true
   _all?: true
@@ -238,6 +244,7 @@ export type OrdersGroupByOutputType = {
   discount_amount: runtime.Decimal
   tax_amount: runtime.Decimal
   total_amount: runtime.Decimal
+  shipping_address: string | null
   created_at: Date
   status_updated_at: Date
   _count: OrdersCountAggregateOutputType | null
@@ -275,6 +282,7 @@ export type ordersWhereInput = {
   discount_amount?: Prisma.DecimalFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.StringNullableFilter<"orders"> | string | null
   created_at?: Prisma.DateTimeFilter<"orders"> | Date | string
   status_updated_at?: Prisma.DateTimeFilter<"orders"> | Date | string
   invoices?: Prisma.XOR<Prisma.InvoicesNullableScalarRelationFilter, Prisma.invoicesWhereInput> | null
@@ -293,6 +301,7 @@ export type ordersOrderByWithRelationInput = {
   discount_amount?: Prisma.SortOrder
   tax_amount?: Prisma.SortOrder
   total_amount?: Prisma.SortOrder
+  shipping_address?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   status_updated_at?: Prisma.SortOrder
   invoices?: Prisma.invoicesOrderByWithRelationInput
@@ -314,6 +323,7 @@ export type ordersWhereUniqueInput = Prisma.AtLeast<{
   discount_amount?: Prisma.DecimalFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.StringNullableFilter<"orders"> | string | null
   created_at?: Prisma.DateTimeFilter<"orders"> | Date | string
   status_updated_at?: Prisma.DateTimeFilter<"orders"> | Date | string
   invoices?: Prisma.XOR<Prisma.InvoicesNullableScalarRelationFilter, Prisma.invoicesWhereInput> | null
@@ -332,6 +342,7 @@ export type ordersOrderByWithAggregationInput = {
   discount_amount?: Prisma.SortOrder
   tax_amount?: Prisma.SortOrder
   total_amount?: Prisma.SortOrder
+  shipping_address?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   status_updated_at?: Prisma.SortOrder
   _count?: Prisma.ordersCountOrderByAggregateInput
@@ -354,6 +365,7 @@ export type ordersScalarWhereWithAggregatesInput = {
   discount_amount?: Prisma.DecimalWithAggregatesFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalWithAggregatesFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalWithAggregatesFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.StringNullableWithAggregatesFilter<"orders"> | string | null
   created_at?: Prisma.DateTimeWithAggregatesFilter<"orders"> | Date | string
   status_updated_at?: Prisma.DateTimeWithAggregatesFilter<"orders"> | Date | string
 }
@@ -366,6 +378,7 @@ export type ordersCreateInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
   invoices?: Prisma.invoicesCreateNestedOneWithoutOrdersInput
@@ -384,6 +397,7 @@ export type ordersUncheckedCreateInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
   invoices?: Prisma.invoicesUncheckedCreateNestedOneWithoutOrdersInput
@@ -398,6 +412,7 @@ export type ordersUpdateInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoices?: Prisma.invoicesUpdateOneWithoutOrdersNestedInput
@@ -416,6 +431,7 @@ export type ordersUncheckedUpdateInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoices?: Prisma.invoicesUncheckedUpdateOneWithoutOrdersNestedInput
@@ -432,6 +448,7 @@ export type ordersCreateManyInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
 }
@@ -444,6 +461,7 @@ export type ordersUpdateManyMutationInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -458,6 +476,7 @@ export type ordersUncheckedUpdateManyInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -492,6 +511,7 @@ export type ordersCountOrderByAggregateInput = {
   discount_amount?: Prisma.SortOrder
   tax_amount?: Prisma.SortOrder
   total_amount?: Prisma.SortOrder
+  shipping_address?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   status_updated_at?: Prisma.SortOrder
 }
@@ -513,6 +533,7 @@ export type ordersMaxOrderByAggregateInput = {
   discount_amount?: Prisma.SortOrder
   tax_amount?: Prisma.SortOrder
   total_amount?: Prisma.SortOrder
+  shipping_address?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   status_updated_at?: Prisma.SortOrder
 }
@@ -527,6 +548,7 @@ export type ordersMinOrderByAggregateInput = {
   discount_amount?: Prisma.SortOrder
   tax_amount?: Prisma.SortOrder
   total_amount?: Prisma.SortOrder
+  shipping_address?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   status_updated_at?: Prisma.SortOrder
 }
@@ -660,6 +682,7 @@ export type ordersCreateWithoutPartner_profilesInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
   invoices?: Prisma.invoicesCreateNestedOneWithoutOrdersInput
@@ -676,6 +699,7 @@ export type ordersUncheckedCreateWithoutPartner_profilesInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
   invoices?: Prisma.invoicesUncheckedCreateNestedOneWithoutOrdersInput
@@ -721,6 +745,7 @@ export type ordersScalarWhereInput = {
   discount_amount?: Prisma.DecimalFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFilter<"orders"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.StringNullableFilter<"orders"> | string | null
   created_at?: Prisma.DateTimeFilter<"orders"> | Date | string
   status_updated_at?: Prisma.DateTimeFilter<"orders"> | Date | string
 }
@@ -733,6 +758,7 @@ export type ordersCreateWithoutCustomersInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
   invoices?: Prisma.invoicesCreateNestedOneWithoutOrdersInput
@@ -749,6 +775,7 @@ export type ordersUncheckedCreateWithoutCustomersInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
   invoices?: Prisma.invoicesUncheckedCreateNestedOneWithoutOrdersInput
@@ -789,6 +816,7 @@ export type ordersCreateWithoutInvoicesInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
   order_items?: Prisma.order_itemsCreateNestedManyWithoutOrdersInput
@@ -806,6 +834,7 @@ export type ordersUncheckedCreateWithoutInvoicesInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
   order_items?: Prisma.order_itemsUncheckedCreateNestedManyWithoutOrdersInput
@@ -835,6 +864,7 @@ export type ordersUpdateWithoutInvoicesInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   order_items?: Prisma.order_itemsUpdateManyWithoutOrdersNestedInput
@@ -852,6 +882,7 @@ export type ordersUncheckedUpdateWithoutInvoicesInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   order_items?: Prisma.order_itemsUncheckedUpdateManyWithoutOrdersNestedInput
@@ -865,6 +896,7 @@ export type ordersCreateWithoutOrder_itemsInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
   invoices?: Prisma.invoicesCreateNestedOneWithoutOrdersInput
@@ -882,6 +914,7 @@ export type ordersUncheckedCreateWithoutOrder_itemsInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
   invoices?: Prisma.invoicesUncheckedCreateNestedOneWithoutOrdersInput
@@ -911,6 +944,7 @@ export type ordersUpdateWithoutOrder_itemsInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoices?: Prisma.invoicesUpdateOneWithoutOrdersNestedInput
@@ -928,6 +962,7 @@ export type ordersUncheckedUpdateWithoutOrder_itemsInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoices?: Prisma.invoicesUncheckedUpdateOneWithoutOrdersNestedInput
@@ -942,6 +977,7 @@ export type ordersCreateManyPartner_profilesInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
 }
@@ -954,6 +990,7 @@ export type ordersUpdateWithoutPartner_profilesInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoices?: Prisma.invoicesUpdateOneWithoutOrdersNestedInput
@@ -970,6 +1007,7 @@ export type ordersUncheckedUpdateWithoutPartner_profilesInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoices?: Prisma.invoicesUncheckedUpdateOneWithoutOrdersNestedInput
@@ -985,6 +1023,7 @@ export type ordersUncheckedUpdateManyWithoutPartner_profilesInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -998,6 +1037,7 @@ export type ordersCreateManyCustomersInput = {
   discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: string | null
   created_at?: Date | string
   status_updated_at?: Date | string
 }
@@ -1010,6 +1050,7 @@ export type ordersUpdateWithoutCustomersInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoices?: Prisma.invoicesUpdateOneWithoutOrdersNestedInput
@@ -1026,6 +1067,7 @@ export type ordersUncheckedUpdateWithoutCustomersInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoices?: Prisma.invoicesUncheckedUpdateOneWithoutOrdersNestedInput
@@ -1041,6 +1083,7 @@ export type ordersUncheckedUpdateManyWithoutCustomersInput = {
   discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status_updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1086,6 +1129,7 @@ export type ordersSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   discount_amount?: boolean
   tax_amount?: boolean
   total_amount?: boolean
+  shipping_address?: boolean
   created_at?: boolean
   status_updated_at?: boolean
   invoices?: boolean | Prisma.orders$invoicesArgs<ExtArgs>
@@ -1105,6 +1149,7 @@ export type ordersSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   discount_amount?: boolean
   tax_amount?: boolean
   total_amount?: boolean
+  shipping_address?: boolean
   created_at?: boolean
   status_updated_at?: boolean
   customers?: boolean | Prisma.customersDefaultArgs<ExtArgs>
@@ -1121,6 +1166,7 @@ export type ordersSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   discount_amount?: boolean
   tax_amount?: boolean
   total_amount?: boolean
+  shipping_address?: boolean
   created_at?: boolean
   status_updated_at?: boolean
   customers?: boolean | Prisma.customersDefaultArgs<ExtArgs>
@@ -1137,11 +1183,12 @@ export type ordersSelectScalar = {
   discount_amount?: boolean
   tax_amount?: boolean
   total_amount?: boolean
+  shipping_address?: boolean
   created_at?: boolean
   status_updated_at?: boolean
 }
 
-export type ordersOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "order_number" | "customer_id" | "partner_id" | "status" | "subtotal" | "discount_amount" | "tax_amount" | "total_amount" | "created_at" | "status_updated_at", ExtArgs["result"]["orders"]>
+export type ordersOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "order_number" | "customer_id" | "partner_id" | "status" | "subtotal" | "discount_amount" | "tax_amount" | "total_amount" | "shipping_address" | "created_at" | "status_updated_at", ExtArgs["result"]["orders"]>
 export type ordersInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   invoices?: boolean | Prisma.orders$invoicesArgs<ExtArgs>
   order_items?: boolean | Prisma.orders$order_itemsArgs<ExtArgs>
@@ -1176,6 +1223,7 @@ export type $ordersPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     discount_amount: runtime.Decimal
     tax_amount: runtime.Decimal
     total_amount: runtime.Decimal
+    shipping_address: string | null
     created_at: Date
     status_updated_at: Date
   }, ExtArgs["result"]["orders"]>
@@ -1614,6 +1662,7 @@ export interface ordersFieldRefs {
   readonly discount_amount: Prisma.FieldRef<"orders", 'Decimal'>
   readonly tax_amount: Prisma.FieldRef<"orders", 'Decimal'>
   readonly total_amount: Prisma.FieldRef<"orders", 'Decimal'>
+  readonly shipping_address: Prisma.FieldRef<"orders", 'String'>
   readonly created_at: Prisma.FieldRef<"orders", 'DateTime'>
   readonly status_updated_at: Prisma.FieldRef<"orders", 'DateTime'>
 }

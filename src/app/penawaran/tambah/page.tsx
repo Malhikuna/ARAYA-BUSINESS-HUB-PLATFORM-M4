@@ -27,7 +27,6 @@ import {
   generateQuotationNumberForPermintaan,
   getTodayDateStr,
   calculateValidUntil,
-  DEFAULT_PPN_RATE,
 } from "@/lib/data/mock-quotations";
 import {
   loadInitialActiveServices,
@@ -81,7 +80,6 @@ function TambahPenawaranForm({
   const [quotationDate, setQuotationDate] = useState<string>(() => getTodayDateStr());
   const [validUntil, setValidUntil] = useState<string>(() => calculateValidUntil(getTodayDateStr(), 14));
   const [notes, setNotes] = useState<string>("");
-  const [taxRate, setTaxRate] = useState<number>(DEFAULT_PPN_RATE);
 
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState<boolean>(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState<boolean>(false);
@@ -100,10 +98,10 @@ function TambahPenawaranForm({
     handleProductChange,
     handleDescriptionChange,
     handleQuantityChange,
+    handleUnitPriceChange,
     subtotal,
-    taxAmount,
     totalAmount,
-  } = useQuotationItems(permintaanData, products, clearError, taxRate);
+  } = useQuotationItems(permintaanData, products, clearError, 0);
 
   // Peringatan otomatis jika permintaan sudah pernah dibuatkan penawaran (BR-13)
   const isAlreadyOffered = permintaanData.status === "Sudah ditawarkan";
@@ -200,8 +198,8 @@ function TambahPenawaranForm({
         notes,
         items,
         subtotal,
-        taxRate,
-        taxAmount,
+        taxRate: 0,
+        taxAmount: 0,
         totalAmount,
       });
 
@@ -277,16 +275,14 @@ function TambahPenawaranForm({
               onProductChange={handleProductChange}
               onDescriptionChange={handleDescriptionChange}
               onQuantityChange={handleQuantityChange}
+              onUnitPriceChange={handleUnitPriceChange}
             />
 
             <QuotationNotesAndTotalCard
               notes={notes}
               subtotal={subtotal}
-              taxRate={taxRate}
-              taxAmount={taxAmount}
               totalAmount={totalAmount}
               onNotesChange={setNotes}
-              onTaxRateChange={setTaxRate}
             />
 
             <div className="flex items-center justify-end gap-3 pt-2">
@@ -317,8 +313,6 @@ function TambahPenawaranForm({
               customerName={currentCustomerName}
               itemsCount={items.length}
               subtotal={subtotal}
-              taxRate={taxRate}
-              taxAmount={taxAmount}
               totalAmount={totalAmount}
             />
           </div>

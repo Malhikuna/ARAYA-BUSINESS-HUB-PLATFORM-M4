@@ -21,6 +21,7 @@ export interface InvoiceLineItem {
 export interface InvoiceRecord {
   id: string;
   invoice_number: string;
+  tracking_code?: string;
   order_id?: string;
   order_number?: string;
   quotation_id?: string;
@@ -34,6 +35,7 @@ export interface InvoiceRecord {
   partner_name: string;
   partner_category: string;
   title: string;
+  notes?: string;
   invoice_date: string;
   due_date: string;
   status: InvoiceStatus;
@@ -61,9 +63,11 @@ export interface OrderTimelineEntry {
 export interface OrderRecord {
   id: string;
   order_number: string;
+  tracking_code?: string;
   invoice_id: string;
   invoice_number: string;
   invoice_status: InvoiceStatus;
+  invoice_paid_at?: string;
   quotation_number?: string;
   customer_id: string;
   customer_user_id: string;

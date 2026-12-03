@@ -70,14 +70,6 @@ export function getQuotationActivities(quotation: Quotation) {
       description: "",
       status: "completed" as const,
     });
-  } else if (canonical === "REJECTED") {
-    list.push({
-      id: "ACT-REJECT",
-      title: "Penawaran ditolak",
-      time: updatedTime,
-      description: "",
-      status: "completed" as const,
-    });
   }
 
   if (canonical !== "DRAFT") {
@@ -163,7 +155,6 @@ export function mapDatabaseRowToQuotation(row: DbQuotationRow): Quotation {
     customer_phone: row.customers?.phone,
     customer_email: row.customers?.email,
     customer_address: row.customers?.address,
-    customer_user_id: row.customers?.user_id || row.service_requests?.customer_user_id || undefined,
     partner_name: row.partner?.name || row.partner_name || undefined,
     partner_phone: row.partner?.whatsapp || row.partner?.phone || row.partner_phone || undefined,
     quotation_date: row.quotation_date ? String(row.quotation_date).split("T")[0] : "",

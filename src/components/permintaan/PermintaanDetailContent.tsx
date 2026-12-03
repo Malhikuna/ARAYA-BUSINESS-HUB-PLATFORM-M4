@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { PermintaanItem } from "@/types/permintaan";
 import { buildWhatsAppUrl } from "@/components/permintaan/whatsapp-url";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface PermintaanDetailContentProps {
   item: PermintaanItem;
@@ -21,6 +22,7 @@ export interface PermintaanDetailContentProps {
 
 export function PermintaanDetailContent({ item }: PermintaanDetailContentProps) {
   const waUrl = buildWhatsAppUrl(item.whatsapp);
+  const formattedWhatsApp = normalizeInitialIndonesianPhone(item.whatsapp);
 
   return (
     <div className="space-y-6">
@@ -168,12 +170,12 @@ export function PermintaanDetailContent({ item }: PermintaanDetailContentProps) 
                 rel="noopener noreferrer"
                 className="text-xs sm:text-sm font-mono font-bold text-slate-900 hover:text-emerald-700 transition-colors inline-flex items-center gap-1.5"
               >
-                <span>{item.whatsapp}</span>
+                <span>{formattedWhatsApp}</span>
                 <ExternalLink className="w-3 h-3 text-slate-400" />
               </a>
             ) : (
               <span className="text-xs sm:text-sm font-mono font-bold text-slate-500">
-                {item.whatsapp || "-"}
+                {formattedWhatsApp || "-"}
               </span>
             )}
             <div className="text-[11px] text-slate-500">

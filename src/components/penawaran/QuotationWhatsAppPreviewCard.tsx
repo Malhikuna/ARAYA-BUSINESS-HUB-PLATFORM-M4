@@ -1,16 +1,11 @@
 "use client";
 
-import React, { useSyncExternalStore } from "react";
+import React from "react";
 import { MessageCircle, ShieldCheck, CheckCheck } from "lucide-react";
 import { Quotation } from "@/types/quotation";
 import { formatRupiah } from "@/lib/format";
 import { useDevRole } from "@/lib/auth/dev-role";
 import { formatTanggalIndo, formatJamSingkat } from "@/lib/data/mock-quotations";
-
-const emptySubscribe = () => () => {};
-const getClientHost = () =>
-  typeof window !== "undefined" ? window.location.host : "";
-const getServerHost = () => "";
 
 export interface QuotationWhatsAppPreviewCardProps {
   quotation: Quotation;
@@ -19,7 +14,7 @@ export interface QuotationWhatsAppPreviewCardProps {
 }
 
 /**
- * Card Pratinjau pesan WhatsApp pada halaman detail penawaran Draf.
+ * Card Pratinjau pesan WhatsApp pada halaman detail penawaran Draf (PRD v4.2 tanpa login Customer).
  */
 export function QuotationWhatsAppPreviewCard({
   quotation,
@@ -27,7 +22,6 @@ export function QuotationWhatsAppPreviewCard({
   onSendToWhatsApp,
 }: QuotationWhatsAppPreviewCardProps) {
   const { profile } = useDevRole();
-  const host = useSyncExternalStore(emptySubscribe, getClientHost, getServerHost);
 
   const contactName =
     quotation.customer_name.replace(/^(PT|CV|UD)\s+/i, "").split(" ")[0] ||
@@ -36,10 +30,6 @@ export function QuotationWhatsAppPreviewCard({
   const pmtTitle = quotation.permintaan_title || quotation.items[0]?.name || "layanan jasa";
   const validUntilStr = quotation.valid_until ? formatTanggalIndo(quotation.valid_until) : "-";
   const formattedTotal = formatRupiah(quotation.total_amount);
-  const previewBase = process.env.NEXT_PUBLIC_APP_URL || host;
-  const previewLink = previewBase
-    ? `${previewBase}/penawaran/lihat/${quotation.id}`
-    : `/penawaran/lihat/${quotation.id}`;
   const timeLabel = formatJamSingkat(
     quotation.updated_at || quotation.created_at || quotation.createdAt
   );
@@ -59,10 +49,7 @@ export function QuotationWhatsAppPreviewCard({
           Halo <strong>{contactName}</strong>, berikut penawaran <strong>{quotation.quotation_number}</strong> dari {profile.name} untuk <strong>{pmtTitle}</strong>.
         </p>
         <p>
-          Total <strong>{formattedTotal}</strong>, berlaku sampai {validUntilStr}. Lihat dan setujui di:
-        </p>
-        <p className="text-emerald-700 font-semibold underline break-all">
-          {previewLink}
+          Total <strong>{formattedTotal}</strong>, berlaku sampai {validUntilStr}. Silakan tinjau PDF penawaran terlampir dan balas pesan ini jika setuju agar kami dapat menerbitkan invoice.
         </p>
         <div className="flex items-center justify-end gap-1 text-[10px] text-slate-400 pt-1">
           {timeLabel && <span>{timeLabel}</span>}
@@ -72,7 +59,7 @@ export function QuotationWhatsAppPreviewCard({
 
       <div className="flex items-start gap-2 text-[11px] text-slate-500">
         <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-        <span>Dokumen resmi dan tautan persetujuan daring otomatis disertakan.</span>
+        <span>Unduh PDF penawaran lalu lampirkan di WhatsApp; setelah customer menyetujui, klik &quot;Tandai disetujui&quot;.</span>
       </div>
 
       <button

@@ -5,6 +5,10 @@ import {
   PartnerTipeUsaha,
   resolveEffectiveRole,
 } from "@/lib/auth/navigation-access";
+import {
+  SEEDED_PARTNER_JASA_ID,
+  SEEDED_PARTNER_PRODUK_ID,
+} from "@/lib/services/partner-directory";
 
 /**
  * Menentukan mode tampilan katalog berdasarkan role & tipe usaha aktif (BR-02, TB-06).
@@ -29,6 +33,7 @@ export interface ProductFilterOptions {
   selectedStock: string;
   selectedUnit: string;
   selectedPrice: string;
+  selectedPartnerId?: string;
 }
 
 /**
@@ -38,13 +43,30 @@ export function filterAndSortProducts(
   products: ProductItem[],
   options: ProductFilterOptions
 ): ProductItem[] {
-  const { businessMode, searchTerm, selectedCategory, selectedStatus, selectedStock, selectedUnit, selectedPrice } = options;
+  const {
+    businessMode,
+    searchTerm,
+    selectedCategory,
+    selectedStatus,
+    selectedStock,
+    selectedUnit,
+    selectedPrice,
+    selectedPartnerId,
+  } = options;
   const query = searchTerm.trim().toLowerCase();
   const isServiceContext = businessMode === "Jasa" || (businessMode === "Semua" && selectedCategory === "Jasa");
 
   const matched = products.filter((item) => {
     if (businessMode === "Produk" && item.category !== "Produk") return false;
     if (businessMode === "Jasa" && item.category !== "Jasa") return false;
+
+    if (selectedPartnerId && selectedPartnerId !== "Semua partner") {
+      const effectiveItemPartner = (
+        item.partnerId ||
+        (item.category === "Jasa" ? SEEDED_PARTNER_JASA_ID : SEEDED_PARTNER_PRODUK_ID)
+      ).toLowerCase();
+      if (effectiveItemPartner !== selectedPartnerId.toLowerCase()) return false;
+    }
 
     const matchSearch =
       !query ||
@@ -82,12 +104,6 @@ export function filterAndSortProducts(
       const target = selectedUnit.replace(/^per\s+/i, "").toLowerCase();
       if (!itemUnit.includes(target)) return false;
     }
-
-    // Filter rentang nominal harga
-    const priceNum = parseFloat(item.price) || 0;
-    if (selectedPrice === "Di bawah Rp 1 Jt" && priceNum >= 1000000) return false;
-    if (selectedPrice === "Rp 1 Jt - Rp 5 Jt" && (priceNum < 1000000 || priceNum > 5000000)) return false;
-    if (selectedPrice === "Di atas Rp 5 Jt" && priceNum <= 5000000) return false;
 
     return true;
   });

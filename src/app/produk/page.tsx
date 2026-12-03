@@ -10,7 +10,6 @@ import {
   getServerStoredUpdatedProducts,
   getStoredDeletedProducts,
   getServerStoredDeletedProducts,
-  saveImportedProductsToStorage,
   deleteProductFromStorage,
   getStoredBusinessMode,
   getServerStoredBusinessMode,
@@ -23,7 +22,6 @@ import { filterAndSortProducts, computeProductMetrics, resolveCatalogBusinessMod
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { ProductTableCard } from "@/components/produk/ProductTableCard";
-import { ProductImportCsvModal } from "@/components/produk/ProductImportCsvModal";
 import { ProductPageHeader } from "@/components/produk/ProductPageHeader";
 import { ProductDeleteModal } from "@/components/produk/ProductDeleteModal";
 import { ProductExportPdfModal } from "@/components/produk/ProductExportPdfModal";
@@ -85,11 +83,11 @@ export default function ProdukPage() {
   const [selectedStatus, setSelectedStatus] = useState("Semua status");
   const [selectedStock, setSelectedStock] = useState("Semua stok");
   const [selectedPrice, setSelectedPrice] = useState("Semua harga");
+  const [selectedPartnerId, setSelectedPartnerId] = useState("Semua partner");
   const [currentPage, setCurrentPage] = useState(1);
 
   const [productToDelete, setProductToDelete] = useState<ProductItem | null>(null);
   const [isExportPreviewOpen, setIsExportPreviewOpen] = useState(false);
-  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const [toastConfig, setToastConfig] = useState({
     title: "Jasa tersimpan",
@@ -104,9 +102,9 @@ export default function ProdukPage() {
     setSelectedStatus("Semua status");
     setSelectedStock("Semua stok");
     setSelectedPrice("Semua harga");
+    setSelectedPartnerId("Semua partner");
     setProductToDelete(null);
     setIsExportPreviewOpen(false);
-    setIsImportModalOpen(false);
   }, []);
 
   useEffect(() => {
@@ -117,9 +115,9 @@ export default function ProdukPage() {
       setSelectedStatus("Semua status");
       setSelectedStock("Semua stok");
       setSelectedPrice("Semua harga");
+      setSelectedPartnerId("Semua partner");
       setProductToDelete(null);
       setIsExportPreviewOpen(false);
-      setIsImportModalOpen(false);
     };
     window.addEventListener("araya-dev-role-change", onRoleChange);
     return () => window.removeEventListener("araya-dev-role-change", onRoleChange);
@@ -138,6 +136,12 @@ export default function ProdukPage() {
   useEffect(() => {
     const consumeFlashToast = () => {
       try {
+        const deniedMsg = sessionStorage.getItem("araya_access_denied_msg");
+        if (deniedMsg) {
+          sessionStorage.removeItem("araya_access_denied_msg");
+          showToast("Akses Dibatasi", deniedMsg);
+          return;
+        }
         const flag = sessionStorage.getItem("araya_product_toast");
         if (!flag) return;
         const toastName = sessionStorage.getItem("araya_product_toast_name") || "Item katalog";
@@ -199,8 +203,9 @@ export default function ProdukPage() {
       selectedStock,
       selectedUnit: "Semua satuan",
       selectedPrice,
+      selectedPartnerId: activeRole === "ADMIN" ? selectedPartnerId : undefined,
     });
-  }, [products, businessMode, searchTerm, selectedCategory, selectedStatus, selectedStock, selectedPrice]);
+  }, [products, businessMode, searchTerm, selectedCategory, selectedStatus, selectedStock, selectedPrice, activeRole, selectedPartnerId]);
 
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE) || 1;
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -214,23 +219,6 @@ export default function ProdukPage() {
     deleteProductFromStorage(target.id);
     setProductToDelete(null);
     showToast("Item berhasil dihapus", `Data "${target.name}" telah dihapus dari katalog.`);
-  };
-
-  const handleImportItems = async (parsedItems: Omit<ProductItem, "id" | "createdAt">[]) => {
-    const nowIso = new Date().toISOString();
-    const baseTimestamp = Date.now();
-    const newItems: ProductItem[] = parsedItems.map((item, idx) => ({
-      ...item,
-      id: `ITEM-${baseTimestamp}-${idx}`,
-      createdAt: nowIso,
-    }));
-    const result = await saveImportedProductsToStorage(newItems);
-    if (!result.ok) {
-      return result;
-    }
-    setIsImportModalOpen(false);
-    showToast("Data katalog berhasil diimpor", `${result.insertedCount} item baru telah disimpan ke katalog.`);
-    return result;
   };
 
   const handleConfirmExportProductPdf = () => {
@@ -266,6 +254,7 @@ export default function ProdukPage() {
         selectedStatus={selectedStatus}
         selectedStock={selectedStock}
         selectedPrice={selectedPrice}
+        selectedPartnerId={selectedPartnerId}
         currentData={currentData}
         filteredCount={filteredProducts.length}
         safeCurrentPage={safeCurrentPage}
@@ -294,8 +283,11 @@ export default function ProdukPage() {
           setSelectedPrice(val);
           setCurrentPage(1);
         }}
+        onPartnerFilterChange={(val) => {
+          setSelectedPartnerId(val);
+          setCurrentPage(1);
+        }}
         onPageChange={(page) => page >= 1 && page <= totalPages && setCurrentPage(page)}
-        onOpenImportModal={() => setIsImportModalOpen(true)}
         onOpenExportModal={() => setIsExportPreviewOpen(true)}
         onRequestDelete={(item) => setProductToDelete(item)}
       />
@@ -314,8 +306,6 @@ export default function ProdukPage() {
       />
 
       <ProductDeleteModal product={productToDelete} onCancel={() => setProductToDelete(null)} onConfirm={handleConfirmDeleteProduct} />
-
-      <ProductImportCsvModal key={`csv-import-${businessMode}`} open={isImportModalOpen} businessMode={businessMode} onClose={() => setIsImportModalOpen(false)} onImportItems={handleImportItems} />
     </>
   );
 }

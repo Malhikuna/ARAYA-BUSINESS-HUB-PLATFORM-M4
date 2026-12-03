@@ -1,7 +1,6 @@
 import { createAuthErrorResponse, createSuccessResponse, generateTraceId } from '@/lib/auth/response';
 import {
   getServiceRequestById,
-  isAdminRole,
   isPartnerRole,
   resolveRequestCaller,
   resolveVerifiedServicePartner,
@@ -26,10 +25,10 @@ export async function GET(request: Request, { params }: RouteParams) {
     if (caller.user && isPartnerRole(caller.user.role)) {
       const partner = await resolveVerifiedServicePartner(caller.user);
       scopedPartnerId = partner.partner_id;
-    } else if (!caller.isServiceCaller && !(caller.user && isAdminRole(caller.user.role))) {
+    } else if (!caller.isServiceCaller) {
       return createAuthErrorResponse(
         'FORBIDDEN',
-        'Akses ditolak. Detail permintaan jasa hanya dapat diakses oleh Partner Jasa atau Admin.',
+        'Akses ditolak. Detail permintaan jasa hanya dapat diakses oleh Partner Jasa terverifikasi (BR-03).',
         traceId,
         403
       );

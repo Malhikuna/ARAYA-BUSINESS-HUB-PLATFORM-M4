@@ -3,13 +3,11 @@ export type QuotationStatus =
   | 'SENT'
   | 'PENDING_APPROVAL'
   | 'APPROVED'
-  | 'REJECTED'
   | 'draf'
   | 'terkirim'
-  | 'disetujui'
-  | 'ditolak';
+  | 'disetujui';
 
-export type QuotationFilterStatus = 'ALL' | 'DRAFT' | 'SENT' | 'APPROVED' | 'REJECTED' | 'PENDING_APPROVAL';
+export type QuotationFilterStatus = 'ALL' | 'DRAFT' | 'SENT' | 'APPROVED' | 'PENDING_APPROVAL';
 
 export interface QuotationLineItem {
   id: string;
@@ -54,7 +52,6 @@ export interface Quotation {
   service_request_id?: string;
   permintaan_id?: string;
   permintaan_title?: string;
-  customer_user_id?: string;
   items: QuotationLineItem[];
   activities?: QuotationActivity[];
   updated_at?: string;
@@ -111,10 +108,10 @@ export interface DbQuotationRow {
   approved_at?: string | null;
   created_at?: string;
   updated_at?: string;
-  customers?: { id?: string; user_id?: string | null; name?: string; phone?: string; email?: string; address?: string } | null;
+  customers?: { id?: string; name?: string; phone?: string; email?: string; address?: string } | null;
   partner?: { name?: string; phone?: string; whatsapp?: string } | null;
   partner_name?: string | null;
   partner_phone?: string | null;
-  service_requests?: { id?: string; title?: string; status?: string; customer_user_id?: string | null } | null;
+  service_requests?: { id?: string; title?: string; status?: string } | null;
   quotation_items?: DbQuotationItemRow[] | null;
 }
