@@ -10,7 +10,6 @@ import {
   getServerStoredUpdatedProducts,
   getStoredDeletedProducts,
   getServerStoredDeletedProducts,
-  saveImportedProductsToStorage,
   deleteProductFromStorage,
   getStoredBusinessMode,
   getServerStoredBusinessMode,
@@ -23,7 +22,6 @@ import { filterAndSortProducts, computeProductMetrics, resolveCatalogBusinessMod
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { ProductTableCard } from "@/components/produk/ProductTableCard";
-import { ProductImportCsvModal } from "@/components/produk/ProductImportCsvModal";
 import { ProductPageHeader } from "@/components/produk/ProductPageHeader";
 import { ProductDeleteModal } from "@/components/produk/ProductDeleteModal";
 import { ProductExportPdfModal } from "@/components/produk/ProductExportPdfModal";
@@ -90,7 +88,6 @@ export default function ProdukPage() {
 
   const [productToDelete, setProductToDelete] = useState<ProductItem | null>(null);
   const [isExportPreviewOpen, setIsExportPreviewOpen] = useState(false);
-  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const [toastConfig, setToastConfig] = useState({
     title: "Jasa tersimpan",
@@ -108,7 +105,6 @@ export default function ProdukPage() {
     setSelectedPartnerId("Semua partner");
     setProductToDelete(null);
     setIsExportPreviewOpen(false);
-    setIsImportModalOpen(false);
   }, []);
 
   useEffect(() => {
@@ -122,7 +118,6 @@ export default function ProdukPage() {
       setSelectedPartnerId("Semua partner");
       setProductToDelete(null);
       setIsExportPreviewOpen(false);
-      setIsImportModalOpen(false);
     };
     window.addEventListener("araya-dev-role-change", onRoleChange);
     return () => window.removeEventListener("araya-dev-role-change", onRoleChange);
@@ -226,30 +221,6 @@ export default function ProdukPage() {
     showToast("Item berhasil dihapus", `Data "${target.name}" telah dihapus dari katalog.`);
   };
 
-  const handleImportItems = async (parsedItems: Omit<ProductItem, "id" | "createdAt">[]) => {
-    const nowIso = new Date().toISOString();
-    const baseTimestamp = Date.now();
-    const newItems: ProductItem[] = parsedItems.map((item, idx) => ({
-      ...item,
-      id: `ITEM-${baseTimestamp}-${idx}`,
-      createdAt: nowIso,
-    }));
-    const result = await saveImportedProductsToStorage(newItems);
-    if (!result.ok) {
-      return result;
-    }
-    if (result.failed && result.failed.length > 0) {
-      showToast(
-        "Impor parsial selesai",
-        `${result.insertedCount} item disimpan, ${result.failed.length} baris dilewati karena tidak valid.`
-      );
-      return result;
-    }
-    setIsImportModalOpen(false);
-    showToast("Data katalog berhasil diimpor", `${result.insertedCount} item baru telah disimpan ke katalog.`);
-    return result;
-  };
-
   const handleConfirmExportProductPdf = () => {
     downloadProductReportPdf({
       products: filteredProducts,
@@ -317,7 +288,6 @@ export default function ProdukPage() {
           setCurrentPage(1);
         }}
         onPageChange={(page) => page >= 1 && page <= totalPages && setCurrentPage(page)}
-        onOpenImportModal={() => setIsImportModalOpen(true)}
         onOpenExportModal={() => setIsExportPreviewOpen(true)}
         onRequestDelete={(item) => setProductToDelete(item)}
       />
@@ -336,8 +306,6 @@ export default function ProdukPage() {
       />
 
       <ProductDeleteModal product={productToDelete} onCancel={() => setProductToDelete(null)} onConfirm={handleConfirmDeleteProduct} />
-
-      <ProductImportCsvModal key={`csv-import-${businessMode}`} open={isImportModalOpen} businessMode={businessMode} onClose={() => setIsImportModalOpen(false)} onImportItems={handleImportItems} />
     </>
   );
 }

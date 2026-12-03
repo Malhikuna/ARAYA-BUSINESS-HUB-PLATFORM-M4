@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { verifyJwt, createJwtToken } from '../../src/lib/auth/jwt';
 import { isPublicPath, getAllowedRolesForPath, isRoleAuthorized } from '../../src/lib/auth/rbac';
+import { createAuthErrorResponse, sanitizeServerErrorMessage } from '../../src/lib/auth/response';
 import { proxy } from '../../src/proxy';
 
 describe('Auth & RBAC Test Suite (Task T-05 / PRO-44 - Panduan Integrasi v1.0)', () => {
@@ -246,6 +247,28 @@ describe('Auth & RBAC Test Suite (Task T-05 / PRO-44 - Panduan Integrasi v1.0)',
 
       assert.equal(res.status, 200);
       assert.ok(res.headers.get('x-request-id'));
+    });
+  });
+
+  describe('4. Sanitasi Error 500 & Panduan Docker Lokal', () => {
+    it('mengubah raw Prisma/Turbopack 5433 menjadi pesan Docker belum menyala di dev dan pesan generik aman di production', async () => {
+      const rawPrismaErr =
+        "Invalid `__TURBOPACK__imported__module__` invocation in D:\\Proyek\\chunks\\route.js\nCan't reach database server at 127.0.0.1:5433";
+
+      const devMsg = sanitizeServerErrorMessage(rawPrismaErr, false);
+      assert.match(devMsg, /Docker \(port 5433\) belum menyala/i);
+      assert.equal(devMsg.includes('TURBOPACK'), false);
+      assert.equal(devMsg.includes('D:\\Proyek'), false);
+
+      const prodMsg = sanitizeServerErrorMessage(rawPrismaErr, true);
+      assert.match(prodMsg, /Layanan sedang mengalami gangguan sementara/i);
+      assert.equal(prodMsg.includes('5433'), false);
+      assert.equal(prodMsg.includes('Docker'), false);
+      assert.equal(/database/i.test(prodMsg), false);
+
+      const res = createAuthErrorResponse('INTERNAL_SERVER_ERROR', rawPrismaErr, 'req_test123', 500);
+      const json = await res.json();
+      assert.equal(json.error.message.includes('TURBOPACK'), false);
     });
   });
 });

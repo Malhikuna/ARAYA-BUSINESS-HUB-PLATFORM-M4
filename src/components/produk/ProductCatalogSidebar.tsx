@@ -8,6 +8,7 @@ export interface ProductCatalogSidebarProps {
   displayName: string;
   isNameFilled: boolean;
   descriptionText: string;
+  isDescriptionError?: boolean;
   previewPrice: string;
   unit?: string;
   stock?: string;
@@ -32,6 +33,7 @@ export function ProductCatalogSidebar({
   displayName,
   isNameFilled,
   descriptionText,
+  isDescriptionError = false,
   previewPrice,
   unit,
   stock,
@@ -85,7 +87,11 @@ export function ProductCatalogSidebar({
               </div>
             </div>
 
-            <p className="text-xs text-slate-500 italic leading-relaxed wrap-break-word">
+            <p
+              className={`text-xs italic leading-relaxed wrap-break-word ${
+                isDescriptionError ? "text-red-700" : "text-slate-500"
+              }`}
+            >
               {descriptionText}
             </p>
 
@@ -150,7 +156,11 @@ export function ProductCatalogSidebar({
           >
             {displayName}
           </h2>
-          <p className="text-xs text-slate-500 italic leading-relaxed wrap-break-word">
+          <p
+            className={`text-xs italic leading-relaxed wrap-break-word ${
+              isDescriptionError ? "text-red-700" : "text-slate-500"
+            }`}
+          >
             {descriptionText}
           </p>
         </div>

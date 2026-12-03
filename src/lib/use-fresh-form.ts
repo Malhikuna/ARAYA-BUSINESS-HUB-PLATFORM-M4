@@ -1,16 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 /**
- * Cache Components menyimpan state halaman yang ditinggalkan, sehingga form "Tambah"
- * masih berisi isian lama saat dibuka lagi. Pasang `formKey` pada form, lalu keluar
- * lewat `leaveForm` (simpan berhasil atau batal) agar form berikutnya selalu kosong.
+ * Cache Components (Next.js 16 `<Activity>`) menyimpan state halaman yang ditinggalkan,
+ * sehingga form "Tambah"/"Ubah" masih menyimpan isian dan pesan error lama saat dibuka kembali
+ * lewat BackLink, sidebar, tombol Back browser, maupun router.push.
+ * Cleanup `useLayoutEffect` otomatis terpanggil sinkron saat route disembunyikan oleh Activity,
+ * sehingga `formKey` naik dan form selalu ter-reset bersih pada kunjungan berikutnya.
  */
 export function useFreshForm() {
   const router = useRouter();
   const [formKey, setFormKey] = useState(0);
+
+  useIsomorphicLayoutEffect(() => {
+    return () => {
+      setFormKey((key) => key + 1);
+    };
+  }, []);
 
   const leaveForm = (href: string) => {
     router.push(href);
@@ -19,4 +30,3 @@ export function useFreshForm() {
 
   return { formKey, leaveForm };
 }
-

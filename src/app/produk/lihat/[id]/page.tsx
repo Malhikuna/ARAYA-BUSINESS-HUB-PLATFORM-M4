@@ -179,7 +179,7 @@ function LihatProdukDetailView({
             <p className="text-[11px] text-slate-500 mt-1.5">
               {isProduct
                 ? "Harga jual acuan per satuan barang."
-                : "Harga acuan; dapat disesuaikan saat membuat penawaran."}
+                : "Tarif acuan layanan yang dapat disesuaikan kembali saat menyusun penawaran."}
             </p>
           </div>
 

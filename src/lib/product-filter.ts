@@ -105,12 +105,6 @@ export function filterAndSortProducts(
       if (!itemUnit.includes(target)) return false;
     }
 
-    // Filter rentang nominal harga
-    const priceNum = parseFloat(item.price) || 0;
-    if (selectedPrice === "Di bawah Rp 1 Jt" && priceNum >= 1000000) return false;
-    if (selectedPrice === "Rp 1 Jt - Rp 5 Jt" && (priceNum < 1000000 || priceNum > 5000000)) return false;
-    if (selectedPrice === "Di atas Rp 5 Jt" && priceNum <= 5000000) return false;
-
     return true;
   });
 
