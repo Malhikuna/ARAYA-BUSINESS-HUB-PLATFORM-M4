@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
-import { IdCard, Phone, Mail, AlertCircle, Building2 } from "lucide-react";
 import { getCustomerInitials, checkCustomerDuplicates } from "@/lib/data/mock-customers";
 import {
-  MIN_PHONE_DIGITS, MAX_PHONE_DIGITS, countPhoneDigits, formatIndonesianPhoneInput,
-  normalizeInitialIndonesianPhone, validateIndonesianPhone,
+  countPhoneDigits,
+  formatIndonesianPhoneInput,
+  normalizeInitialIndonesianPhone,
+  validateIndonesianPhone,
 } from "@/lib/phone-format";
 import { CustomerForm, FormErrors } from "@/types/customer";
 import { useDevRole } from "@/lib/auth/dev-role";
@@ -15,12 +15,8 @@ import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
 import { FormAlertBanner } from "@/components/common/FormAlertBanner";
 import { ConfirmationModal } from "@/components/common/ConfirmationModal";
-import { SelectDropdown } from "@/components/common/SelectDropdown";
+import { CustomerFormFields } from "@/components/pelanggan/CustomerFormFields";
 import { CustomerProfileSidebar } from "@/components/pelanggan/CustomerProfileSidebar";
-
-const MAX_NAME_LENGTH = 100;
-const MAX_EMAIL_LENGTH = 150;
-const MAX_ADDRESS_LENGTH = 250;
 
 export interface CustomerFormViewProps {
   mode: "create" | "edit";
@@ -54,6 +50,7 @@ export function CustomerFormView({
   const [errors, setErrors] = useState<FormErrors>({});
   const [phoneHint, setPhoneHint] = useState<string | null>(null);
   const [hasSubmittedError, setHasSubmittedError] = useState(false);
+  const [isAlertDismissed, setIsAlertDismissed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
@@ -99,17 +96,42 @@ export function CustomerFormView({
   };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatIndonesianPhoneInput(e.target.value, form.phone);
+    const raw = e.target.value;
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      setForm((prev) => ({ ...prev, phone: "" }));
+      setPhoneHint(null);
+      clearFieldError("phone");
+      return;
+    }
+    const isFullPaste = trimmed.startsWith("+") || trimmed.startsWith("0") || trimmed.startsWith("62");
+    const formatted = isFullPaste
+      ? formatIndonesianPhoneInput(raw, "")
+      : formatIndonesianPhoneInput(`+62 ${raw}`, form.phone);
     setForm((prev) => ({ ...prev, phone: formatted.value }));
     setPhoneHint(formatted.hint);
     clearFieldError("phone");
   };
 
   const handleReset = () => {
+    const changedFields = (["partnerId", "name", "phone", "email", "address"] as const).filter(
+      (field) => (form[field] || "") !== (normalizedInitialValues[field] || "")
+    );
     setForm(normalizedInitialValues);
     setErrors({});
     setPhoneHint(null);
     setHasSubmittedError(false);
+    setIsAlertDismissed(false);
+    if (typeof window !== "undefined") {
+      if (changedFields.length === 1) {
+        const targetEl = document.getElementById(changedFields[0]);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -118,11 +140,13 @@ export function CustomerFormView({
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       setHasSubmittedError(true);
+      setIsAlertDismissed(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     setErrors({});
     setHasSubmittedError(false);
+    setIsAlertDismissed(false);
     setIsConfirmOpen(true);
   };
 
@@ -134,6 +158,7 @@ export function CustomerFormView({
       if (res && res.error) {
         setErrors((prev) => ({ ...prev, [res.field || "name"]: res.error }));
         setHasSubmittedError(true);
+        setIsAlertDismissed(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } finally {
@@ -143,6 +168,11 @@ export function CustomerFormView({
 
   const initials = getCustomerInitials(isEdit ? form.name || fallbackName || "Pelanggan" : form.name, isEdit ? 2 : 1);
   const formattedPhone = form.phone.trim() || "Belum diisi";
+  const phoneDisplayValue = form.phone.startsWith("+62 ")
+    ? form.phone.slice(4)
+    : form.phone.startsWith("+62")
+    ? form.phone.slice(3).trimStart()
+    : form.phone;
   const phoneDigitCount = countPhoneDigits(form.phone);
 
   return (
@@ -161,157 +191,32 @@ export function CustomerFormView({
         </p>
       </div>
 
-      <FormAlertBanner visible={hasSubmittedError} />
+      <FormAlertBanner
+        visible={hasSubmittedError && !isAlertDismissed}
+        onClose={() => setIsAlertDismissed(true)}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 bg-white rounded-2xl p-6 sm:p-7 shadow-xs border border-slate-100">
-          <div className="bg-[#f0f4fa] rounded-xl px-4 py-3 flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2.5 text-slate-900 font-semibold text-sm">
-              <IdCard className="w-4 h-4 text-[#19376d]" />
-              <span>Informasi identitas pelanggan</span>
-            </div>
-            {isEdit && (
-              <span className="text-xs text-slate-500 font-mono font-medium">ID: {customerId}</span>
-            )}
-          </div>
-
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
-            {isAdmin && (
-              <div>
-                <label htmlFor="partnerId" className="block text-xs font-semibold text-slate-800 mb-1.5">
-                  Partner pemilik <span className="text-red-500">*</span>
-                </label>
-                <SelectDropdown
-                  id="partnerId"
-                  name="partnerId"
-                  ariaLabel="Partner pemilik"
-                  disabled={isEdit}
-                  value={form.partnerId || ""}
-                  placeholder="Pilih partner pemilik terverifikasi"
-                  options={[
-                    { value: "", label: "Pilih partner pemilik terverifikasi" },
-                    ...verifiedPartners.map((partner) => ({
-                      value: partner.partner_id,
-                      label: `${partner.nama_usaha} (${partner.tipe_usaha === "PRODUCT" ? "Produk" : "Jasa"})`,
-                    })),
-                  ]}
-                  onChange={(nextPartnerId) => {
-                    setForm((prev) => ({ ...prev, partnerId: nextPartnerId }));
-                    clearFieldError("partnerId");
-                  }}
-                  leadingIcon={<Building2 aria-hidden="true" className="w-3.5 h-3.5 text-slate-400" />}
-                  triggerClassName={`h-11 px-3.5 rounded-xl text-xs text-slate-800 ${
-                    isEdit
-                      ? "bg-slate-100 border border-slate-200 text-slate-500 cursor-not-allowed"
-                      : errors.partnerId
-                      ? "bg-white border-2 border-red-500 ring-2 ring-red-500/10 cursor-pointer"
-                      : "bg-[#f0f4fa] border border-transparent focus:ring-1 focus:ring-[#19376d] cursor-pointer"
-                  }`}
-                  chevronClassName="w-4 h-4 text-slate-400"
-                />
-                {errors.partnerId && (
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-red-600 mt-1.5">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{errors.partnerId}</span>
-                  </div>
-                )}
-                <p className="text-[11px] text-slate-400 mt-1">
-                  {isEdit
-                    ? "Partner pemilik dikunci dan tidak dapat dipindahkan setelah pelanggan tersimpan."
-                    : "Hanya menampilkan partner berstatus terverifikasi."}
-                </p>
-              </div>
-            )}
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="name" className="block text-xs font-semibold text-slate-800">Nama pelanggan <span className="text-red-500">*</span></label>
-                <span className="text-[11px] text-slate-400">{form.name.length > 0 ? `${form.name.length}/${MAX_NAME_LENGTH} karakter` : `Maks. ${MAX_NAME_LENGTH} karakter`}</span>
-              </div>
-              <div className="relative text-slate-800">
-                <input
-                  id="name" name="name" type="text" maxLength={MAX_NAME_LENGTH} value={form.name} onChange={handleChange} placeholder="Contoh: PT Maju Bersama"
-                  className={`w-full h-11 px-4 rounded-xl text-xs placeholder:text-slate-400 outline-none transition-all ${errors.name ? "bg-white border-2 border-red-500 pr-10 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus:ring-1 focus:ring-[#19376d]"}`}
-                />
-                {errors.name && <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none"><AlertCircle className="w-4 h-4 text-red-500" /></div>}
-              </div>
-              {errors.name && <div className="flex items-center gap-1.5 text-xs font-semibold text-red-600 mt-1.5"><AlertCircle className="w-3.5 h-3.5 shrink-0" /><span>{errors.name}</span></div>}
-              <p className="text-[11px] text-slate-400 mt-1">Gunakan nama resmi perusahaan atau perorangan sesuai dokumen identitas perpajakan.</p>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="phone" className="block text-xs font-semibold text-slate-800">Nomor telepon / WhatsApp <span className="text-red-500">*</span></label>
-                <span className="text-[11px] text-slate-400">
-                  {phoneDigitCount > 0 ? `${phoneDigitCount}/${MAX_PHONE_DIGITS} digit` : `${MIN_PHONE_DIGITS}–${MAX_PHONE_DIGITS} digit`}
-                </span>
-              </div>
-              <div className={`flex items-center h-11 px-4 rounded-xl transition-all relative text-slate-800 ${errors.phone ? "bg-white border-2 border-red-500 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus-within:ring-1 focus-within:ring-[#19376d]"}`}>
-                <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-3" />
-                <input
-                  id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={handlePhoneChange} placeholder="Contoh: +62 812 3456 7890"
-                  className="w-full bg-transparent border-0 outline-none pr-8 text-xs placeholder:text-slate-400"
-                />
-                {errors.phone && <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none"><AlertCircle className="w-4 h-4 text-red-500" /></div>}
-              </div>
-              {errors.phone && <div className="flex items-center gap-1.5 text-xs font-semibold text-red-600 mt-1.5"><AlertCircle className="w-3.5 h-3.5 shrink-0" /><span>{errors.phone}</span></div>}
-              {!errors.phone && phoneHint && <p className="text-[11px] font-medium text-amber-600 mt-1.5">{phoneHint}</p>}
-              <p className="text-[11px] text-slate-400 mt-1">Format baku +62 otomatis muncul saat mengetik angka 8 ({MIN_PHONE_DIGITS}–{MAX_PHONE_DIGITS} digit termasuk 62).</p>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="email" className="block text-xs font-semibold text-slate-800">Email <span className="text-slate-400 font-normal">(opsional)</span></label>
-                <span className="text-[11px] text-slate-400">{form.email.length > 0 ? `${form.email.length}/${MAX_EMAIL_LENGTH} karakter` : `Maks. ${MAX_EMAIL_LENGTH} karakter`}</span>
-              </div>
-              <div className={`flex items-center h-11 px-4 rounded-xl transition-all relative text-slate-800 ${errors.email ? "bg-white border-2 border-red-500 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus-within:ring-1 focus-within:ring-[#19376d]"}`}>
-                <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-3" />
-                <input
-                  id="email" name="email" type="email" maxLength={MAX_EMAIL_LENGTH} value={form.email} onChange={handleChange} placeholder="nama@perusahaan.co.id (opsional)"
-                  className="w-full bg-transparent border-0 outline-none text-xs placeholder:text-slate-400 pr-8"
-                />
-                {errors.email && <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none"><AlertCircle className="w-4 h-4 text-red-500" /></div>}
-              </div>
-              {errors.email && <div className="flex items-center gap-1.5 text-xs font-semibold text-red-600 mt-1.5"><AlertCircle className="w-3.5 h-3.5 shrink-0" /><span>{errors.email}</span></div>}
-              <p className="text-[11px] text-slate-400 mt-1">Opsional; jika diisi format email tetap divalidasi (tidak harus unik).</p>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="address" className="block text-xs font-semibold text-slate-800">Alamat <span className="text-slate-400 font-normal">(opsional)</span></label>
-                <span className="text-[11px] text-slate-400">{form.address.length > 0 ? `${form.address.length}/${MAX_ADDRESS_LENGTH} karakter` : `Maks. ${MAX_ADDRESS_LENGTH} karakter`}</span>
-              </div>
-              <div className="relative text-slate-800">
-                <textarea
-                  id="address" name="address" rows={4} maxLength={MAX_ADDRESS_LENGTH} value={form.address} onChange={handleChange} placeholder="Tulis alamat lengkap penagihan atau pengiriman (opsional)..."
-                  className={`w-full p-4 rounded-xl text-xs placeholder:text-slate-400 outline-none resize-none transition-all ${errors.address ? "bg-white border-2 border-red-500 pr-10 ring-2 ring-red-500/10" : "bg-[#f0f4fa] border border-transparent focus:ring-1 focus:ring-[#19376d]"}`}
-                />
-                {errors.address && <div className="absolute top-3.5 right-3.5 pointer-events-none"><AlertCircle className="w-4 h-4 text-red-500" /></div>}
-              </div>
-              {errors.address && <div className="flex items-center gap-1.5 text-xs font-semibold text-red-600 mt-1.5"><AlertCircle className="w-3.5 h-3.5 shrink-0" /><span>{errors.address}</span></div>}
-              <p className="text-[11px] text-slate-400 mt-1">Opsional di master pelanggan; alamat wajib diisi saat checkout produk (BR-11).</p>
-            </div>
-
-            <div className="pt-4 flex items-center justify-end gap-3">
-              {isEdit ? (
-                <>
-                  <button type="button" onClick={handleReset} className="px-5 h-10 rounded-xl bg-[#f0f4fa] hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">Reset perubahan</button>
-                  <Link href="/pelanggan" className="px-5 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center transition-colors">Batal</Link>
-                  <button type="submit" disabled={isSubmitting} className="px-6 h-10 rounded-xl bg-[#19376d] hover:bg-[#122852] text-white text-xs font-semibold transition-all shadow-xs disabled:opacity-50">
-                    {isSubmitting ? "Menyimpan perubahan..." : "Simpan perubahan"}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button type="button" onClick={handleReset} className="px-6 h-10 rounded-xl bg-[#f0f4fa] hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">Batal</button>
-                  <button type="submit" disabled={isSubmitting} className="px-6 h-10 rounded-xl bg-[#19376d] hover:bg-[#122852] text-white text-xs font-semibold transition-all shadow-xs disabled:opacity-50">
-                    {isSubmitting ? "Menyimpan..." : "Simpan"}
-                  </button>
-                </>
-              )}
-            </div>
-          </form>
-        </div>
+        <CustomerFormFields
+          form={form}
+          errors={errors}
+          isEdit={isEdit}
+          isAdmin={isAdmin}
+          customerId={customerId}
+          verifiedPartners={verifiedPartners}
+          phoneDisplayValue={phoneDisplayValue}
+          phoneDigitCount={phoneDigitCount}
+          phoneHint={phoneHint}
+          isSubmitting={isSubmitting}
+          onPartnerChange={(nextPartnerId) => {
+            setForm((prev) => ({ ...prev, partnerId: nextPartnerId }));
+            clearFieldError("partnerId");
+          }}
+          onTextChange={handleChange}
+          onPhoneChange={handlePhoneChange}
+          onReset={handleReset}
+          onSubmit={handleSubmit}
+        />
 
         <CustomerProfileSidebar
           statusVariant={hasSubmittedError ? "error" : isEdit ? "active" : "draft"}

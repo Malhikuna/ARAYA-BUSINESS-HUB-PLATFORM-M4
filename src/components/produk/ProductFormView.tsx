@@ -13,6 +13,7 @@ import { ProductCatalogSidebar } from "@/components/produk/ProductCatalogSidebar
 
 const MAX_NAME_LENGTH = 50;
 const MAX_PRICE_DIGITS = 12;
+const MIN_DESCRIPTION_LENGTH = 10;
 
 export interface ProductFormValues {
   partnerId?: string;
@@ -76,6 +77,7 @@ export function ProductFormView({
 
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [hasSubmittedError, setHasSubmittedError] = useState(false);
+  const [isAlertDismissed, setIsAlertDismissed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
@@ -98,7 +100,9 @@ export function ProductFormView({
       nextErrors.partnerId = "Pilih partner pemilik item katalog terlebih dahulu.";
     }
     if (!form.name.trim()) {
-      nextErrors.name = `Isi nama ${isProduct ? "produk" : isService ? "jasa" : "item katalog"}.`;
+      nextErrors.name = isService
+        ? "Isi nama jasa, misalnya Paket konsultasi bisnis."
+        : `Isi nama ${isProduct ? "produk" : "item katalog"}.`;
     } else if (form.name.trim().length > MAX_NAME_LENGTH) {
       nextErrors.name = `Nama ${isProduct ? "produk" : isService ? "jasa" : "item katalog"} maksimal ${MAX_NAME_LENGTH} karakter.`;
     }
@@ -106,12 +110,17 @@ export function ProductFormView({
       nextErrors.category = "Pilih kategori produk atau jasa terlebih dahulu.";
     }
     if (!form.price.trim() || BigInt(form.price.trim()) <= BigInt(0)) {
-      nextErrors.price = "Isi harga satuan acuan, misalnya 1.500.000.";
+      nextErrors.price = isService
+        ? "Isi harga dengan angka, misalnya 1500000."
+        : "Isi harga satuan acuan, misalnya 1.500.000.";
     }
     if (!form.unit?.trim()) {
       nextErrors.unit = isService
         ? "Pilih atau ketik satuan jasa, misalnya Paket, Jam, atau Sesi."
         : "Pilih atau ketik satuan barang, misalnya Unit, Pcs, atau Box.";
+    }
+    if (form.description.trim().length < MIN_DESCRIPTION_LENGTH) {
+      nextErrors.description = `Deskripsi wajib diisi (minimal ${MIN_DESCRIPTION_LENGTH} karakter).`;
     }
     return nextErrors;
   };
@@ -162,11 +171,13 @@ export function ProductFormView({
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       setHasSubmittedError(true);
+      setIsAlertDismissed(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     setErrors({});
     setHasSubmittedError(false);
+    setIsAlertDismissed(false);
     setIsConfirmOpen(true);
   };
 
@@ -214,7 +225,8 @@ export function ProductFormView({
         isEdit={isEdit}
         pageTitle={pageTitle}
         pageSubtitle={pageSubtitle}
-        hasSubmittedError={hasSubmittedError}
+        hasSubmittedError={hasSubmittedError && !isAlertDismissed}
+        onDismissAlert={() => setIsAlertDismissed(true)}
         breadcrumbParentLabel={breadcrumbParentLabel}
         backLabel={backLabel}
       />
@@ -253,15 +265,34 @@ export function ProductFormView({
           categoryLabel={form.category || "Katalog"}
           displayName={
             form.name.trim() ||
-            (isProduct ? "[Nama produk]" : isService ? "[Nama jasa]" : "[Nama item katalog]")
+            (isProduct
+              ? hasSubmittedError
+                ? "[Nama produk belum diisi]"
+                : "[Nama produk]"
+              : isService
+              ? hasSubmittedError
+                ? "[Nama jasa belum diisi]"
+                : "[Nama jasa]"
+              : hasSubmittedError
+              ? "[Nama item katalog belum diisi]"
+              : "[Nama item katalog]")
           }
           isNameFilled={Boolean(form.name.trim())}
           descriptionText={
-            form.description.trim() ||
-            (isProduct
-              ? "Spesifikasi dan rincian produk fisik akan tampil pada invoice dan daftar pesanan."
-              : "Deskripsi lingkup jasa akan muncul di sini pada formulir penawaran dan invoice.")
+            hasSubmittedError && (!form.name.trim() || Boolean(errors.price))
+              ? isProduct
+                ? "Pratinjau belum lengkap. Lengkapi nama produk dan harga terlebih dahulu agar pratinjau katalog siap ditampilkan."
+                : isService
+                ? "Pratinjau belum lengkap. Lengkapi nama jasa dan harga terlebih dahulu agar pratinjau penawaran siap ditampilkan."
+                : "Pratinjau belum lengkap. Lengkapi nama item dan harga terlebih dahulu agar pratinjau katalog siap ditampilkan."
+              : form.description.trim() ||
+                (isProduct
+                  ? "Spesifikasi dan rincian produk fisik akan tampil pada invoice dan daftar pesanan."
+                  : "Deskripsi lingkup jasa akan muncul di sini pada formulir penawaran dan invoice.")
           }
+          isDescriptionError={Boolean(
+            hasSubmittedError && (!form.name.trim() || Boolean(errors.price))
+          )}
           previewPrice={previewPrice}
           unit={form.unit}
           stock={form.stock}

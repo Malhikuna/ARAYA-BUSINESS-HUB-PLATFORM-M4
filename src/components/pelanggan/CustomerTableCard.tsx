@@ -200,7 +200,7 @@ export function CustomerTableCard({
           <table className="w-full min-w-230 lg:min-w-full table-fixed text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#eef4ff] text-slate-700 font-semibold border-b border-slate-200/70">
-                <th scope="col" className={`${showPartnerCol ? "w-[18%]" : showSourceCol ? "w-[19%]" : "w-[23%]"} px-4 sm:px-5 py-3.5`}>Nama</th>
+                <th scope="col" className={`${showPartnerCol ? "w-[18%]" : showSourceCol ? "w-[19%]" : "w-[23%]"} px-4 sm:px-5 py-3.5`}>Nama Pelanggan</th>
                 {showPartnerCol && <th scope="col" className="w-[16%] px-3 sm:px-4 py-3.5">Partner</th>}
                 <th scope="col" className="w-[21%] px-3 sm:px-4 py-3.5">Nomor WhatsApp</th>
                 <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[20%]" : "w-[24%]"} px-3 sm:px-4 py-3.5`}>Email</th>

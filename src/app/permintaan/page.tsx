@@ -266,9 +266,9 @@ export default function PermintaanPage() {
           role="alert"
           className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
-          <div className="flex items-start gap-2.5 text-rose-800">
+          <div className="flex items-start gap-2.5 text-rose-800 min-w-0 flex-1">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-            <div className="text-xs leading-relaxed">
+            <div className="text-xs leading-relaxed min-w-0 wrap-break-word">
               <span className="font-semibold">Gagal memuat permintaan jasa:</span> {apiError}
             </div>
           </div>

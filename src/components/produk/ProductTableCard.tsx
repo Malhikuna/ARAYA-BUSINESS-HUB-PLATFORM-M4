@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Search, X, Upload, Download, Building2 } from "lucide-react";
+import { Search, X, Download, Building2 } from "lucide-react";
 import { ProductItem, BusinessMode } from "@/types/product";
 import { Pagination } from "@/components/common/Pagination";
 import { FilterSelect } from "@/components/common/FilterSelect";
@@ -35,7 +35,6 @@ export interface ProductTableCardProps {
   onPriceChange: (val: string) => void;
   onPartnerFilterChange?: (val: string) => void;
   onPageChange: (page: number) => void;
-  onOpenImportModal: () => void;
   onOpenExportModal: () => void;
   onRequestDelete: (item: ProductItem) => void;
 }
@@ -63,7 +62,6 @@ export function ProductTableCard({
   onPriceChange,
   onPartnerFilterChange,
   onPageChange,
-  onOpenImportModal,
   onOpenExportModal,
   onRequestDelete,
 }: ProductTableCardProps) {
@@ -190,18 +188,15 @@ export function ProductTableCard({
                 />
               )}
 
-              {/* Dropdown Rentang & Urutan Harga */}
+              {/* Dropdown Urutan Harga */}
               <FilterSelect
-                ariaLabel="Filter dan urutan harga item katalog"
+                ariaLabel="Urutan harga item katalog"
                 value={selectedPrice}
                 onChange={onPriceChange}
                 options={[
                   "Semua harga",
-                  "Di bawah Rp 1 Jt",
-                  "Rp 1 Jt - Rp 5 Jt",
-                  "Di atas Rp 5 Jt",
-                  "Harga: Terendah",
                   "Harga: Tertinggi",
+                  "Harga: Terendah",
                 ]}
                 variant="soft"
               />
@@ -217,24 +212,14 @@ export function ProductTableCard({
               />
             </div>
 
-            {/* Tombol Impor & Ekspor sejajar dengan dropdown */}
-            <div className="grid grid-cols-2 @md:flex @md:items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={onOpenImportModal}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs font-semibold text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
-                suppressHydrationWarning
-              >
-                <Upload aria-hidden="true" className="w-3.5 h-3.5 text-slate-500" />
-                <span>Impor data</span>
-              </button>
-
+            {/* Tombol Ekspor sejajar dengan dropdown */}
+            <div className="flex items-center shrink-0">
               <button
                 type="button"
                 onClick={onOpenExportModal}
                 aria-label="Ekspor data katalog ke PDF"
                 title="Pratinjau & ekspor katalog ke PDF"
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-xl bg-[#f0f4fa] hover:bg-slate-200/80 text-xs font-semibold text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full @md:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-xl bg-[#f0f4fa] hover:bg-slate-200/80 text-xs font-semibold text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
                 suppressHydrationWarning
               >
                 <Download aria-hidden="true" className="w-3.5 h-3.5 text-slate-500" />
@@ -251,7 +236,9 @@ export function ProductTableCard({
           <table className={`w-full ${isAdmin ? "min-w-230" : "min-w-195"} lg:min-w-full table-fixed text-left text-xs border-collapse`}>
             <thead>
               <tr className="bg-[#eef4ff] text-slate-700 font-semibold border-b border-slate-200/70">
-                <th scope="col" className={`${isAdmin ? "w-[22%]" : isProductOnly || isServiceOnly ? "w-[28%]" : "w-[24%]"} px-3 sm:px-4 py-3.5`}>Nama</th>
+                <th scope="col" className={`${isAdmin ? "w-[22%]" : isProductOnly || isServiceOnly ? "w-[28%]" : "w-[24%]"} px-3 sm:px-4 py-3.5`}>
+                  {isProductOnly ? "Nama Produk" : isServiceOnly ? "Nama Jasa" : "Nama"}
+                </th>
                 {isAdmin && <th scope="col" className="w-[17%] px-3 sm:px-4 py-3.5">Partner</th>}
                 {!isProductOnly && !isServiceOnly && <th scope="col" className="w-24 px-3 sm:px-4 py-3.5">Kategori</th>}
                 {!isServiceOnly && <th scope="col" className="w-32 px-3 sm:px-4 py-3.5 text-center">Stok</th>}
@@ -259,7 +246,7 @@ export function ProductTableCard({
                 <th scope="col" className="w-36 px-3 sm:px-4 py-3.5 text-right">Harga</th>
                 <th scope="col" className="px-3 sm:px-4 py-3.5">Deskripsi</th>
                 <th scope="col" className="w-28 px-3 sm:px-4 py-3.5">Status</th>
-                <th scope="col" className="w-24 px-2 sm:px-3 py-3.5 text-right">Tindakan</th>
+                <th scope="col" className="w-24 px-2 sm:px-3 py-3.5 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
