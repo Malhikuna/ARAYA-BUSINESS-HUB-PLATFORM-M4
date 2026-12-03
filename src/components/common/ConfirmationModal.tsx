@@ -11,6 +11,7 @@ export interface ConfirmationModalProps {
   subtitle?: string;
   description: string;
   confirmLabel: string;
+  confirmDisabled?: boolean;
   cancelLabel?: string;
   variant?: ConfirmationModalVariant;
   onConfirm: () => void;
@@ -24,6 +25,7 @@ export function ConfirmationModal({
   subtitle = "Konfirmasi tindakan sebelum melanjutkan",
   description,
   confirmLabel,
+  confirmDisabled = false,
   cancelLabel = "Batal",
   variant = "primary",
   onConfirm,
@@ -129,8 +131,9 @@ export function ConfirmationModal({
           </button>
           <button
             type="button"
+            disabled={confirmDisabled}
             onClick={onConfirm}
-            className={`px-5 h-10 rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer ${confirmButtonStyle}`}
+            className={`px-5 h-10 rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${confirmButtonStyle}`}
           >
             {confirmLabel}
           </button>

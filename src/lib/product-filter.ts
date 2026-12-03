@@ -1,5 +1,29 @@
 import { ProductItem, BusinessMode } from "@/types/product";
 import { ProductMetrics } from "@/components/produk/ProductMetricCards";
+import {
+  AppUserRole,
+  PartnerTipeUsaha,
+  resolveEffectiveRole,
+} from "@/lib/auth/navigation-access";
+import {
+  SEEDED_PARTNER_JASA_ID,
+  SEEDED_PARTNER_PRODUK_ID,
+} from "@/lib/services/partner-directory";
+
+/**
+ * Menentukan mode tampilan katalog berdasarkan role & tipe usaha aktif (BR-02, TB-06).
+ * Partner Produk/Jasa selalu dikunci ke tipe usahanya; Admin dapat memilih mode tampilan.
+ */
+export function resolveCatalogBusinessMode(
+  activeRole: AppUserRole,
+  tipeUsaha?: PartnerTipeUsaha | null,
+  adminMode: BusinessMode = "Semua"
+): BusinessMode {
+  const effectiveRole = resolveEffectiveRole(activeRole, tipeUsaha);
+  if (effectiveRole === "PARTNER_PRODUCT") return "Produk";
+  if (effectiveRole === "PARTNER_SERVICE") return "Jasa";
+  return adminMode;
+}
 
 export interface ProductFilterOptions {
   businessMode: BusinessMode;
@@ -9,6 +33,7 @@ export interface ProductFilterOptions {
   selectedStock: string;
   selectedUnit: string;
   selectedPrice: string;
+  selectedPartnerId?: string;
 }
 
 /**
@@ -18,13 +43,30 @@ export function filterAndSortProducts(
   products: ProductItem[],
   options: ProductFilterOptions
 ): ProductItem[] {
-  const { businessMode, searchTerm, selectedCategory, selectedStatus, selectedStock, selectedUnit, selectedPrice } = options;
+  const {
+    businessMode,
+    searchTerm,
+    selectedCategory,
+    selectedStatus,
+    selectedStock,
+    selectedUnit,
+    selectedPrice,
+    selectedPartnerId,
+  } = options;
   const query = searchTerm.trim().toLowerCase();
   const isServiceContext = businessMode === "Jasa" || (businessMode === "Semua" && selectedCategory === "Jasa");
 
   const matched = products.filter((item) => {
     if (businessMode === "Produk" && item.category !== "Produk") return false;
     if (businessMode === "Jasa" && item.category !== "Jasa") return false;
+
+    if (selectedPartnerId && selectedPartnerId !== "Semua partner") {
+      const effectiveItemPartner = (
+        item.partnerId ||
+        (item.category === "Jasa" ? SEEDED_PARTNER_JASA_ID : SEEDED_PARTNER_PRODUK_ID)
+      ).toLowerCase();
+      if (effectiveItemPartner !== selectedPartnerId.toLowerCase()) return false;
+    }
 
     const matchSearch =
       !query ||
@@ -79,12 +121,21 @@ export function filterAndSortProducts(
     if (aIsActive && !bIsActive) return -1;
     if (!aIsActive && bIsActive) return 1;
 
-    // Jika status sama, terapkan urutan harga jika dipilih
+    // Jika urutan harga dipilih secara eksplisit
     if (selectedPrice === "Harga: Terendah") {
       return (parseFloat(a.price) || 0) - (parseFloat(b.price) || 0);
     }
     if (selectedPrice === "Harga: Tertinggi") {
       return (parseFloat(b.price) || 0) - (parseFloat(a.price) || 0);
+    }
+
+    // Pastikan item yang baru ditambahkan (createdAt terbaru) selalu berada di paling atas dengan guard NaN
+    const rawTimeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const rawTimeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    const timeA = Number.isFinite(rawTimeA) ? rawTimeA : 0;
+    const timeB = Number.isFinite(rawTimeB) ? rawTimeB : 0;
+    if (timeA !== timeB) {
+      return timeB - timeA;
     }
 
     return 0;

@@ -28,7 +28,6 @@ export type Service_requestsMinAggregateOutputType = {
   id: string | null
   partner_id: string | null
   customer_id: string | null
-  customer_user_id: string | null
   customer_name: string | null
   customer_email: string | null
   customer_phone: string | null
@@ -43,7 +42,6 @@ export type Service_requestsMaxAggregateOutputType = {
   id: string | null
   partner_id: string | null
   customer_id: string | null
-  customer_user_id: string | null
   customer_name: string | null
   customer_email: string | null
   customer_phone: string | null
@@ -58,7 +56,6 @@ export type Service_requestsCountAggregateOutputType = {
   id: number
   partner_id: number
   customer_id: number
-  customer_user_id: number
   customer_name: number
   customer_email: number
   customer_phone: number
@@ -75,7 +72,6 @@ export type Service_requestsMinAggregateInputType = {
   id?: true
   partner_id?: true
   customer_id?: true
-  customer_user_id?: true
   customer_name?: true
   customer_email?: true
   customer_phone?: true
@@ -90,7 +86,6 @@ export type Service_requestsMaxAggregateInputType = {
   id?: true
   partner_id?: true
   customer_id?: true
-  customer_user_id?: true
   customer_name?: true
   customer_email?: true
   customer_phone?: true
@@ -105,7 +100,6 @@ export type Service_requestsCountAggregateInputType = {
   id?: true
   partner_id?: true
   customer_id?: true
-  customer_user_id?: true
   customer_name?: true
   customer_email?: true
   customer_phone?: true
@@ -193,9 +187,8 @@ export type Service_requestsGroupByOutputType = {
   id: string
   partner_id: string
   customer_id: string | null
-  customer_user_id: string | null
   customer_name: string
-  customer_email: string
+  customer_email: string | null
   customer_phone: string
   title: string
   description: string | null
@@ -229,9 +222,8 @@ export type service_requestsWhereInput = {
   id?: Prisma.UuidFilter<"service_requests"> | string
   partner_id?: Prisma.UuidFilter<"service_requests"> | string
   customer_id?: Prisma.UuidNullableFilter<"service_requests"> | string | null
-  customer_user_id?: Prisma.UuidNullableFilter<"service_requests"> | string | null
   customer_name?: Prisma.StringFilter<"service_requests"> | string
-  customer_email?: Prisma.StringFilter<"service_requests"> | string
+  customer_email?: Prisma.StringNullableFilter<"service_requests"> | string | null
   customer_phone?: Prisma.StringFilter<"service_requests"> | string
   title?: Prisma.StringFilter<"service_requests"> | string
   description?: Prisma.StringNullableFilter<"service_requests"> | string | null
@@ -247,9 +239,8 @@ export type service_requestsOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   partner_id?: Prisma.SortOrder
   customer_id?: Prisma.SortOrderInput | Prisma.SortOrder
-  customer_user_id?: Prisma.SortOrderInput | Prisma.SortOrder
   customer_name?: Prisma.SortOrder
-  customer_email?: Prisma.SortOrder
+  customer_email?: Prisma.SortOrderInput | Prisma.SortOrder
   customer_phone?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -268,9 +259,8 @@ export type service_requestsWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.service_requestsWhereInput | Prisma.service_requestsWhereInput[]
   partner_id?: Prisma.UuidFilter<"service_requests"> | string
   customer_id?: Prisma.UuidNullableFilter<"service_requests"> | string | null
-  customer_user_id?: Prisma.UuidNullableFilter<"service_requests"> | string | null
   customer_name?: Prisma.StringFilter<"service_requests"> | string
-  customer_email?: Prisma.StringFilter<"service_requests"> | string
+  customer_email?: Prisma.StringNullableFilter<"service_requests"> | string | null
   customer_phone?: Prisma.StringFilter<"service_requests"> | string
   title?: Prisma.StringFilter<"service_requests"> | string
   description?: Prisma.StringNullableFilter<"service_requests"> | string | null
@@ -286,9 +276,8 @@ export type service_requestsOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   partner_id?: Prisma.SortOrder
   customer_id?: Prisma.SortOrderInput | Prisma.SortOrder
-  customer_user_id?: Prisma.SortOrderInput | Prisma.SortOrder
   customer_name?: Prisma.SortOrder
-  customer_email?: Prisma.SortOrder
+  customer_email?: Prisma.SortOrderInput | Prisma.SortOrder
   customer_phone?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -307,9 +296,8 @@ export type service_requestsScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"service_requests"> | string
   partner_id?: Prisma.UuidWithAggregatesFilter<"service_requests"> | string
   customer_id?: Prisma.UuidNullableWithAggregatesFilter<"service_requests"> | string | null
-  customer_user_id?: Prisma.UuidNullableWithAggregatesFilter<"service_requests"> | string | null
   customer_name?: Prisma.StringWithAggregatesFilter<"service_requests"> | string
-  customer_email?: Prisma.StringWithAggregatesFilter<"service_requests"> | string
+  customer_email?: Prisma.StringNullableWithAggregatesFilter<"service_requests"> | string | null
   customer_phone?: Prisma.StringWithAggregatesFilter<"service_requests"> | string
   title?: Prisma.StringWithAggregatesFilter<"service_requests"> | string
   description?: Prisma.StringNullableWithAggregatesFilter<"service_requests"> | string | null
@@ -320,9 +308,8 @@ export type service_requestsScalarWhereWithAggregatesInput = {
 
 export type service_requestsCreateInput = {
   id?: string
-  customer_user_id?: string | null
   customer_name: string
-  customer_email: string
+  customer_email?: string | null
   customer_phone: string
   title: string
   description?: string | null
@@ -338,9 +325,8 @@ export type service_requestsUncheckedCreateInput = {
   id?: string
   partner_id: string
   customer_id?: string | null
-  customer_user_id?: string | null
   customer_name: string
-  customer_email: string
+  customer_email?: string | null
   customer_phone: string
   title: string
   description?: string | null
@@ -352,9 +338,8 @@ export type service_requestsUncheckedCreateInput = {
 
 export type service_requestsUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -370,9 +355,8 @@ export type service_requestsUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   customer_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -386,9 +370,8 @@ export type service_requestsCreateManyInput = {
   id?: string
   partner_id: string
   customer_id?: string | null
-  customer_user_id?: string | null
   customer_name: string
-  customer_email: string
+  customer_email?: string | null
   customer_phone: string
   title: string
   description?: string | null
@@ -399,9 +382,8 @@ export type service_requestsCreateManyInput = {
 
 export type service_requestsUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -414,9 +396,8 @@ export type service_requestsUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   customer_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -439,7 +420,6 @@ export type service_requestsCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   partner_id?: Prisma.SortOrder
   customer_id?: Prisma.SortOrder
-  customer_user_id?: Prisma.SortOrder
   customer_name?: Prisma.SortOrder
   customer_email?: Prisma.SortOrder
   customer_phone?: Prisma.SortOrder
@@ -454,7 +434,6 @@ export type service_requestsMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   partner_id?: Prisma.SortOrder
   customer_id?: Prisma.SortOrder
-  customer_user_id?: Prisma.SortOrder
   customer_name?: Prisma.SortOrder
   customer_email?: Prisma.SortOrder
   customer_phone?: Prisma.SortOrder
@@ -469,7 +448,6 @@ export type service_requestsMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   partner_id?: Prisma.SortOrder
   customer_id?: Prisma.SortOrder
-  customer_user_id?: Prisma.SortOrder
   customer_name?: Prisma.SortOrder
   customer_email?: Prisma.SortOrder
   customer_phone?: Prisma.SortOrder
@@ -591,9 +569,8 @@ export type service_requestsUpdateOneWithoutQuotationsNestedInput = {
 
 export type service_requestsCreateWithoutPartner_profilesInput = {
   id?: string
-  customer_user_id?: string | null
   customer_name: string
-  customer_email: string
+  customer_email?: string | null
   customer_phone: string
   title: string
   description?: string | null
@@ -607,9 +584,8 @@ export type service_requestsCreateWithoutPartner_profilesInput = {
 export type service_requestsUncheckedCreateWithoutPartner_profilesInput = {
   id?: string
   customer_id?: string | null
-  customer_user_id?: string | null
   customer_name: string
-  customer_email: string
+  customer_email?: string | null
   customer_phone: string
   title: string
   description?: string | null
@@ -652,9 +628,8 @@ export type service_requestsScalarWhereInput = {
   id?: Prisma.UuidFilter<"service_requests"> | string
   partner_id?: Prisma.UuidFilter<"service_requests"> | string
   customer_id?: Prisma.UuidNullableFilter<"service_requests"> | string | null
-  customer_user_id?: Prisma.UuidNullableFilter<"service_requests"> | string | null
   customer_name?: Prisma.StringFilter<"service_requests"> | string
-  customer_email?: Prisma.StringFilter<"service_requests"> | string
+  customer_email?: Prisma.StringNullableFilter<"service_requests"> | string | null
   customer_phone?: Prisma.StringFilter<"service_requests"> | string
   title?: Prisma.StringFilter<"service_requests"> | string
   description?: Prisma.StringNullableFilter<"service_requests"> | string | null
@@ -665,9 +640,8 @@ export type service_requestsScalarWhereInput = {
 
 export type service_requestsCreateWithoutCustomersInput = {
   id?: string
-  customer_user_id?: string | null
   customer_name: string
-  customer_email: string
+  customer_email?: string | null
   customer_phone: string
   title: string
   description?: string | null
@@ -681,9 +655,8 @@ export type service_requestsCreateWithoutCustomersInput = {
 export type service_requestsUncheckedCreateWithoutCustomersInput = {
   id?: string
   partner_id: string
-  customer_user_id?: string | null
   customer_name: string
-  customer_email: string
+  customer_email?: string | null
   customer_phone: string
   title: string
   description?: string | null
@@ -721,9 +694,8 @@ export type service_requestsUpdateManyWithWhereWithoutCustomersInput = {
 
 export type service_requestsCreateWithoutQuotationsInput = {
   id?: string
-  customer_user_id?: string | null
   customer_name: string
-  customer_email: string
+  customer_email?: string | null
   customer_phone: string
   title: string
   description?: string | null
@@ -738,9 +710,8 @@ export type service_requestsUncheckedCreateWithoutQuotationsInput = {
   id?: string
   partner_id: string
   customer_id?: string | null
-  customer_user_id?: string | null
   customer_name: string
-  customer_email: string
+  customer_email?: string | null
   customer_phone: string
   title: string
   description?: string | null
@@ -767,9 +738,8 @@ export type service_requestsUpdateToOneWithWhereWithoutQuotationsInput = {
 
 export type service_requestsUpdateWithoutQuotationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -784,9 +754,8 @@ export type service_requestsUncheckedUpdateWithoutQuotationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   customer_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -798,9 +767,8 @@ export type service_requestsUncheckedUpdateWithoutQuotationsInput = {
 export type service_requestsCreateManyPartner_profilesInput = {
   id?: string
   customer_id?: string | null
-  customer_user_id?: string | null
   customer_name: string
-  customer_email: string
+  customer_email?: string | null
   customer_phone: string
   title: string
   description?: string | null
@@ -811,9 +779,8 @@ export type service_requestsCreateManyPartner_profilesInput = {
 
 export type service_requestsUpdateWithoutPartner_profilesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -827,9 +794,8 @@ export type service_requestsUpdateWithoutPartner_profilesInput = {
 export type service_requestsUncheckedUpdateWithoutPartner_profilesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   customer_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -842,9 +808,8 @@ export type service_requestsUncheckedUpdateWithoutPartner_profilesInput = {
 export type service_requestsUncheckedUpdateManyWithoutPartner_profilesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   customer_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -856,9 +821,8 @@ export type service_requestsUncheckedUpdateManyWithoutPartner_profilesInput = {
 export type service_requestsCreateManyCustomersInput = {
   id?: string
   partner_id: string
-  customer_user_id?: string | null
   customer_name: string
-  customer_email: string
+  customer_email?: string | null
   customer_phone: string
   title: string
   description?: string | null
@@ -869,9 +833,8 @@ export type service_requestsCreateManyCustomersInput = {
 
 export type service_requestsUpdateWithoutCustomersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -885,9 +848,8 @@ export type service_requestsUpdateWithoutCustomersInput = {
 export type service_requestsUncheckedUpdateWithoutCustomersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -900,9 +862,8 @@ export type service_requestsUncheckedUpdateWithoutCustomersInput = {
 export type service_requestsUncheckedUpdateManyWithoutCustomersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_name?: Prisma.StringFieldUpdateOperationsInput | string
-  customer_email?: Prisma.StringFieldUpdateOperationsInput | string
+  customer_email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_phone?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -917,7 +878,6 @@ export type service_requestsSelect<ExtArgs extends runtime.Types.Extensions.Inte
   id?: boolean
   partner_id?: boolean
   customer_id?: boolean
-  customer_user_id?: boolean
   customer_name?: boolean
   customer_email?: boolean
   customer_phone?: boolean
@@ -935,7 +895,6 @@ export type service_requestsSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   id?: boolean
   partner_id?: boolean
   customer_id?: boolean
-  customer_user_id?: boolean
   customer_name?: boolean
   customer_email?: boolean
   customer_phone?: boolean
@@ -952,7 +911,6 @@ export type service_requestsSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   id?: boolean
   partner_id?: boolean
   customer_id?: boolean
-  customer_user_id?: boolean
   customer_name?: boolean
   customer_email?: boolean
   customer_phone?: boolean
@@ -969,7 +927,6 @@ export type service_requestsSelectScalar = {
   id?: boolean
   partner_id?: boolean
   customer_id?: boolean
-  customer_user_id?: boolean
   customer_name?: boolean
   customer_email?: boolean
   customer_phone?: boolean
@@ -980,7 +937,7 @@ export type service_requestsSelectScalar = {
   updated_at?: boolean
 }
 
-export type service_requestsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "partner_id" | "customer_id" | "customer_user_id" | "customer_name" | "customer_email" | "customer_phone" | "title" | "description" | "status" | "created_at" | "updated_at", ExtArgs["result"]["service_requests"]>
+export type service_requestsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "partner_id" | "customer_id" | "customer_name" | "customer_email" | "customer_phone" | "title" | "description" | "status" | "created_at" | "updated_at", ExtArgs["result"]["service_requests"]>
 export type service_requestsInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   partner_profiles?: boolean | Prisma.partner_profilesDefaultArgs<ExtArgs>
   customers?: boolean | Prisma.service_requests$customersArgs<ExtArgs>
@@ -1006,9 +963,8 @@ export type $service_requestsPayload<ExtArgs extends runtime.Types.Extensions.In
     id: string
     partner_id: string
     customer_id: string | null
-    customer_user_id: string | null
     customer_name: string
-    customer_email: string
+    customer_email: string | null
     customer_phone: string
     title: string
     description: string | null
@@ -1444,7 +1400,6 @@ export interface service_requestsFieldRefs {
   readonly id: Prisma.FieldRef<"service_requests", 'String'>
   readonly partner_id: Prisma.FieldRef<"service_requests", 'String'>
   readonly customer_id: Prisma.FieldRef<"service_requests", 'String'>
-  readonly customer_user_id: Prisma.FieldRef<"service_requests", 'String'>
   readonly customer_name: Prisma.FieldRef<"service_requests", 'String'>
   readonly customer_email: Prisma.FieldRef<"service_requests", 'String'>
   readonly customer_phone: Prisma.FieldRef<"service_requests", 'String'>

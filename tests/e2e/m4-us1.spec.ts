@@ -1,24 +1,29 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Modul 4 - US1: Input Data Produk/Jasa & Pelanggan', () => {
-
   // Skenario 1: TC-M4-01 (M4-US1-AC1)
   test('TC-M4-01: Input data produk/pelanggan valid (Berhasil Disimpan)', async ({ page }) => {
-    // 1. Buka halaman form tambah produk/pelanggan
-    await page.goto('/produk/tambah');
+    // 0. Set role Partner Jasa agar kategori Jasa & partner_id terisi otomatis (v4.2)
+    await page.addInitScript(() => {
+      localStorage.setItem('araya_dev_active_role', 'PARTNER_SERVICE');
+      localStorage.setItem('araya_partner_tipe_usaha', 'jasa');
+    });
+
+    // 1. Buka halaman form tambah jasa dan tunggu sampai siap
+    await page.goto('/produk/tambah?mode=Jasa', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('heading', { name: /tambah jasa/i })).toBeVisible();
 
     // 2. Isi form dengan data valid
+    await page.locator('#unit').click();
+    await page.getByRole('option', { name: 'Paket', exact: true }).click();
     await page.fill('input[name="name"]', 'Produk Layanan IT Test');
-    await page.selectOption('select[name="category"]', 'Jasa');
-    await page.fill('input[name="unit"]', 'Paket');
     await page.fill('input[name="price"]', '150000');
 
-    // 3. Klik tombol simpan
+    // 3. Klik tombol simpan & konfirmasi modal
     await page.click('button[type="submit"]');
     await page.getByRole('dialog').getByRole('button', { name: 'Ya, simpan' }).click();
 
-    // 4. Verifikasi Hasil yang Diharapkan (AC1)
-    // - Muncul notifikasi sukses atau redirect ke halaman tabel produk
+    // 4. Verifikasi redirect ke /produk dan data muncul di tabel
     await expect(page).toHaveURL(/\/produk$/);
     await expect(page.locator('table')).toContainText('Produk Layanan IT Test');
   });
@@ -36,5 +41,4 @@ test.describe('Modul 4 - US1: Input Data Produk/Jasa & Pelanggan', () => {
     const errorMessage = page.locator('.text-red-500, .error-message, [role="alert"]');
     await expect(errorMessage.first()).toBeVisible();
   });
-
 });

@@ -1,0 +1,285 @@
+/*
+ * Gaya Dark Mode KHUSUS LOKAL (branch test/* + .env.local).
+ * Aktif hanya ketika <html class="local-dark"> dipasang oleh LocalThemeToggle.tsx
+ * dan hanya berlaku pada layar (@media screen) agar cetak/PDF tetap terang.
+ */
+@media screen {
+  html.local-dark {
+    color-scheme: dark;
+    --background: #0b1120;
+    --foreground: #e2e8f0;
+    --surface: #111827;
+    --surface-muted: #182235;
+    --border: #25324a;
+    --muted-foreground: #94a3b8;
+  }
+
+  /* Permukaan utama & kanvas */
+  html.local-dark body,
+  html.local-dark [class~="bg-[#f3f6fa]"] {
+    background-color: #0b1120;
+    color: #e2e8f0;
+  }
+
+  html.local-dark .bg-white,
+  html.local-dark [class~="bg-white/95"],
+  html.local-dark [class~="bg-white/90"],
+  html.local-dark [class~="bg-white/80"] {
+    background-color: #111827;
+  }
+
+  html.local-dark [class~="bg-[#f0f4fa]"],
+  html.local-dark [class~="bg-[#f8fafc]"],
+  html.local-dark [class~="bg-[#f7f9fc]"],
+  html.local-dark [class~="bg-[#f0f5fa]"],
+  html.local-dark [class~="bg-[#f4f7fb]"],
+  html.local-dark .bg-slate-50 {
+    background-color: #182235;
+  }
+
+  html.local-dark [class~="bg-[#eef4ff]"],
+  html.local-dark [class~="bg-[#eef4ff]/60"],
+  html.local-dark [class~="bg-[#edf3fc]"],
+  html.local-dark [class~="bg-[#f5f8ff]"],
+  html.local-dark [class~="bg-[#e6eef8]"],
+  html.local-dark [class~="bg-[#d8e5f5]"],
+  html.local-dark [class~="bg-[#e2edff]"],
+  html.local-dark [class~="bg-[#dbeafe]"],
+  html.local-dark .bg-slate-100,
+  html.local-dark .bg-slate-200,
+  html.local-dark [class~="bg-slate-200/80"] {
+    background-color: #1e293b;
+  }
+
+  html.local-dark [class~="bg-[#d5f0f6]"],
+  html.local-dark [class~="bg-[#e0f2fe]"] {
+    background-color: rgba(14, 116, 144, 0.24);
+  }
+
+  html.local-dark [class~="bg-[#e7fce3]"] {
+    background-color: rgba(16, 185, 129, 0.2);
+  }
+
+  html.local-dark [class~="bg-[#fef2f2]"] {
+    background-color: rgba(244, 63, 94, 0.18);
+  }
+
+  /* Status hover & interaksi */
+  html.local-dark [class~="hover:bg-slate-50"]:hover,
+  html.local-dark [class~="hover:bg-[#f5f8ff]"]:hover,
+  html.local-dark [class~="hover:bg-[#eef4ff]"]:hover,
+  html.local-dark [class~="hover:bg-slate-100"]:hover,
+  html.local-dark [class~="hover:bg-slate-100/90"]:hover,
+  html.local-dark [class~="hover:bg-slate-200/80"]:hover,
+  html.local-dark [class~="hover:bg-blue-50"]:hover {
+    background-color: #243249;
+  }
+
+  html.local-dark [class~="hover:bg-rose-50"]:hover {
+    background-color: rgba(225, 29, 72, 0.18);
+  }
+
+  html.local-dark [class~="focus:bg-[#f5f8ff]"]:focus {
+    background-color: #1e293b;
+  }
+
+  /* Hierarki tipografi */
+  html.local-dark .text-slate-950,
+  html.local-dark .text-slate-900 {
+    color: #f8fafc;
+  }
+
+  html.local-dark .text-slate-800 {
+    color: #e2e8f0;
+  }
+
+  html.local-dark .text-slate-700 {
+    color: #cbd5e1;
+  }
+
+  html.local-dark .text-slate-600 {
+    color: #94a3b8;
+  }
+
+  html.local-dark .text-slate-500 {
+    color: #94a3b8;
+  }
+
+  html.local-dark .text-slate-400 {
+    color: #7c8ba1;
+  }
+
+  html.local-dark [class~="text-[#19376d]"],
+  html.local-dark [class~="text-[#122852]"] {
+    color: #93c5fd;
+  }
+
+  html.local-dark [class~="text-[#0e7490]"],
+  html.local-dark [class~="text-[#0f5368]"],
+  html.local-dark [class~="text-[#0284c7]"] {
+    color: #67e8f9;
+  }
+
+  /* Tombol brand utama tetap kontras di dark mode */
+  html.local-dark [class~="bg-[#19376d]"] {
+    background-color: #25539e;
+  }
+
+  html.local-dark [class~="hover:bg-[#122852]"]:hover {
+    background-color: #1e4585;
+  }
+
+  /* Garis batas & pemisah */
+  html.local-dark .border-slate-100,
+  html.local-dark .border-slate-200,
+  html.local-dark [class~="border-slate-200/90"],
+  html.local-dark [class~="border-slate-200/80"],
+  html.local-dark [class~="border-slate-200/70"],
+  html.local-dark .border-slate-300,
+  html.local-dark [class~="border-[#d8e4f0]"],
+  html.local-dark [class~="border-[#c5d5ea]"],
+  html.local-dark [class~="border-[#c7dafc]"],
+  html.local-dark [class~="border-[#d6e4ff]"],
+  html.local-dark .border-blue-100,
+  html.local-dark [class~="border-blue-100/70"],
+  html.local-dark .border-blue-200 {
+    border-color: #25324a;
+  }
+
+  html.local-dark .border-emerald-200 {
+    border-color: rgba(16, 185, 129, 0.35);
+  }
+
+  html.local-dark .border-amber-200 {
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+
+  html.local-dark .border-rose-200,
+  html.local-dark .border-red-200 {
+    border-color: rgba(244, 63, 94, 0.35);
+  }
+
+  html.local-dark .divide-slate-100 > :not(:last-child),
+  html.local-dark .divide-slate-200 > :not(:last-child) {
+    border-color: #1f2b40;
+  }
+
+  /* Lencana status & avatar lembut agar tetap nyaman dibaca */
+  html.local-dark .bg-blue-50,
+  html.local-dark .bg-blue-100 {
+    background-color: rgba(59, 130, 246, 0.2);
+  }
+  html.local-dark .text-blue-700 {
+    color: #93c5fd;
+  }
+
+  html.local-dark .bg-emerald-50,
+  html.local-dark .bg-emerald-100,
+  html.local-dark [class~="bg-emerald-50/40"],
+  html.local-dark [class~="bg-emerald-50/70"],
+  html.local-dark [class~="bg-[#f4f9f5]"] {
+    background-color: rgba(16, 185, 129, 0.18);
+  }
+  html.local-dark .text-emerald-800,
+  html.local-dark .text-emerald-700 {
+    color: #6ee7b7;
+  }
+
+  html.local-dark .bg-indigo-50,
+  html.local-dark .bg-indigo-100,
+  html.local-dark [class~="bg-[#e0e7ff]"] {
+    background-color: rgba(99, 102, 241, 0.22);
+  }
+  html.local-dark .text-indigo-700,
+  html.local-dark [class~="text-[#1e1b4b]"] {
+    color: #a5b4fc;
+  }
+
+  html.local-dark .bg-cyan-50,
+  html.local-dark .bg-cyan-100,
+  html.local-dark [class~="bg-[#c5f0ff]"] {
+    background-color: rgba(6, 182, 212, 0.2);
+  }
+  html.local-dark .text-cyan-700,
+  html.local-dark [class~="text-[#0c4a6e]"] {
+    color: #67e8f9;
+  }
+
+  html.local-dark .bg-amber-50,
+  html.local-dark .bg-amber-100,
+  html.local-dark [class~="bg-amber-50/70"] {
+    background-color: rgba(245, 158, 11, 0.2);
+  }
+  html.local-dark .text-amber-900,
+  html.local-dark .text-amber-800,
+  html.local-dark .text-amber-700,
+  html.local-dark .text-amber-600 {
+    color: #fcd34d;
+  }
+
+  html.local-dark .bg-rose-50,
+  html.local-dark .bg-rose-100,
+  html.local-dark [class~="bg-rose-50/70"],
+  html.local-dark .bg-red-50 {
+    background-color: rgba(244, 63, 94, 0.2);
+  }
+  html.local-dark .text-rose-800,
+  html.local-dark .text-rose-700,
+  html.local-dark .text-rose-600,
+  html.local-dark .text-red-800,
+  html.local-dark .text-red-700,
+  html.local-dark .text-red-600 {
+    color: #fda4af;
+  }
+
+  html.local-dark .bg-purple-100 {
+    background-color: rgba(168, 85, 247, 0.22);
+  }
+  html.local-dark .text-purple-700 {
+    color: #d8b4fe;
+  }
+
+  html.local-dark .bg-teal-100 {
+    background-color: rgba(20, 184, 166, 0.22);
+  }
+  html.local-dark .text-teal-700 {
+    color: #5eead4;
+  }
+
+  /* Scrollbar & elemen form native */
+  html.local-dark .custom-scrollbar {
+    scrollbar-color: #334155 transparent;
+  }
+  html.local-dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: #334155;
+  }
+  html.local-dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: #475569;
+  }
+  html.local-dark input,
+  html.local-dark textarea,
+  html.local-dark select {
+    color-scheme: dark;
+    color: #e2e8f0;
+  }
+  html.local-dark select {
+    background-color: #182235;
+  }
+  html.local-dark select:disabled,
+  html.local-dark input:disabled,
+  html.local-dark textarea:disabled {
+    color: #94a3b8;
+  }
+  html.local-dark input::placeholder,
+  html.local-dark textarea::placeholder {
+    color: #7c8ba1;
+  }
+  html.local-dark select option {
+    background-color: #111827;
+    color: #e2e8f0;
+  }
+  html.local-dark .shadow-lg,
+  html.local-dark .shadow-xl {
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55);
+  }
+}

@@ -5,6 +5,8 @@ import {
   getQuotations,
   createQuotation,
   QuotationValidationError,
+  QuotationConflictError,
+  QuotationForbiddenError,
   EmptyQuotationItemsError,
 } from '@/lib/services/quotation.service';
 
@@ -12,7 +14,7 @@ export async function GET(request: Request) {
   const traceId = request.headers.get('x-request-id') || generateTraceId();
 
   try {
-    const auth = await requireServicePartner(request, { traceId });
+    const auth = await requireServicePartner(request, { traceId, requireAuth: true });
     if (!auth.ok) {
       return auth.response;
     }
@@ -21,13 +23,18 @@ export async function GET(request: Request) {
     const search = searchParams.get('search') || undefined;
     const status = searchParams.get('status') || undefined;
     const customer_id = searchParams.get('customer_id') || undefined;
-    const partner_id = auth.partnerProfile
-      ? auth.partnerProfile.partner_id
-      : searchParams.get('partner_id') || undefined;
+    const partner_id = auth.partnerProfile?.partner_id;
     const page = searchParams.get('page') ? Number(searchParams.get('page')) : undefined;
     const limit = searchParams.get('limit') ? Number(searchParams.get('limit')) : undefined;
 
-    const result = await getQuotations({ search, status, customer_id, partner_id, page, limit });
+    const result = await getQuotations({
+      search,
+      status,
+      customer_id,
+      partner_id,
+      page,
+      limit,
+    });
 
     return NextResponse.json(
       {
@@ -55,7 +62,7 @@ export async function POST(request: Request) {
       return createAuthErrorResponse('INVALID_BODY', 'Payload request body wajib berupa JSON yang valid.', traceId, 400);
     }
 
-    const auth = await requireServicePartner(request, { traceId });
+    const auth = await requireServicePartner(request, { traceId, requireAuth: true });
     if (!auth.ok) {
       return auth.response;
     }
@@ -67,6 +74,14 @@ export async function POST(request: Request) {
       return createAuthErrorResponse(error.code, error.message, traceId, 422, {
         items: error.message,
       });
+    }
+
+    if (error instanceof QuotationConflictError) {
+      return createAuthErrorResponse(error.code, error.message, traceId, 409);
+    }
+
+    if (error instanceof QuotationForbiddenError) {
+      return createAuthErrorResponse(error.code, error.message, traceId, 403);
     }
 
     if (error instanceof QuotationValidationError) {

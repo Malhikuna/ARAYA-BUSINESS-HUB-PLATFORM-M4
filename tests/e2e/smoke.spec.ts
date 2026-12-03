@@ -1,5 +1,12 @@
 import { test, expect, Page } from '@playwright/test';
 
+async function setPartnerServiceRole(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem('araya_dev_active_role', 'PARTNER_SERVICE');
+    localStorage.setItem('araya_partner_tipe_usaha', 'jasa');
+  });
+}
+
 async function visitAndVerifyPage(page: Page, path: string, expectedHeading: RegExp) {
   const pageErrors: Error[] = [];
   page.on('pageerror', (err) => pageErrors.push(err));
@@ -16,16 +23,17 @@ test.describe('PRO-218: Baseline Smoke Test & Panduan UI Bersama M4', () => {
     await visitAndVerifyPage(page, '/produk', /produk/i);
   });
 
+  test('Halaman Penawaran dapat diakses dengan layout standar', async ({ page }) => {
+    await setPartnerServiceRole(page);
+    await visitAndVerifyPage(page, '/penawaran', /penawaran/i);
+  });
+
   test('Halaman Pelanggan dapat diakses dengan layout standar', async ({ page }) => {
     await visitAndVerifyPage(page, '/pelanggan', /pelanggan/i);
   });
 
-  test('Halaman Penawaran dapat diakses dengan layout standar', async ({ page }) => {
-    await visitAndVerifyPage(page, '/penawaran', /penawaran/i);
-  });
-
-  test('Halaman Invoice dapat diakses (status saat ini: UnderConstructionView)', async ({ page }) => {
-    // Catatan: halaman /invoice masih menggunakan UnderConstructionView hingga PRO-53/PRO-60 aktif
+  test('Halaman Invoice dapat diakses dengan layout standar', async ({ page }) => {
+    await setPartnerServiceRole(page);
     await visitAndVerifyPage(page, '/invoice', /invoice/i);
   });
 

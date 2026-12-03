@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useSyncExternalStore, Suspense } from "react";
+import React, { useEffect, useSyncExternalStore, Suspense } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { AlertCircle, Package, Pencil } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { AlertCircle, Building2, Package, Pencil } from "lucide-react";
 import { formatRupiah, formatRibuan } from "@/lib/format";
 import { findProductById, getStoredBusinessMode } from "@/lib/data/mock-products";
 import { ProductItem, BusinessMode } from "@/types/product";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
 import { ProductCatalogSidebar } from "@/components/produk/ProductCatalogSidebar";
+import { useDevRole } from "@/lib/auth/dev-role";
+import { partnerService } from "@/lib/services/partner-directory";
 
 const emptySubscribe = () => () => {};
 
@@ -21,23 +23,49 @@ function useIsMounted(): boolean {
   );
 }
 
-function LihatProdukDetailView({ product, businessMode = "Semua" }: { product: ProductItem; businessMode?: BusinessMode }) {
+function LihatProdukDetailView({
+  product,
+  businessMode = "Semua",
+  isAdmin = false,
+}: {
+  product: ProductItem;
+  businessMode?: BusinessMode;
+  isAdmin?: boolean;
+}) {
   const integerPrice = product.price.split(".")[0].replace(/\D/g, "");
   const isActive = product.status === "Aktif";
   const isProduct = product.category === "Produk";
   const isServiceOnly = businessMode === "Jasa";
+  const partnerRecord = isAdmin
+    ? partnerService.findVerifiedById(product.partnerId) ??
+      partnerService.resolveDefaultPartnerForRole(
+        isProduct ? "PARTNER_PRODUCT" : "PARTNER_SERVICE"
+      )
+    : null;
 
   return (
     <>
-      <Breadcrumb separator="/" items={[{ label: "Katalog", href: "/produk" }, { label: "Lihat" }]} className="mb-3" />
-      <BackLink href="/produk" label="Kembali ke katalog" />
+      <Breadcrumb
+        separator="/"
+        items={[
+          { label: isProduct ? "Katalog Produk" : "Katalog Jasa", href: "/produk" },
+          { label: isProduct ? "Detail Produk" : "Detail Jasa" },
+        ]}
+        className="mb-3"
+      />
+      <BackLink
+        href="/produk"
+        label={isProduct ? "Kembali ke daftar produk" : "Kembali ke Katalog Jasa"}
+      />
 
       <div className="mb-6">
         <h1 className="text-2xl lg:text-3xl font-heading font-bold text-slate-900 tracking-tight">
-          Detail item katalog
+          {isProduct ? "Detail Item Produk" : "Detail Layanan Jasa"}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Rincian informasi item produk fisik atau layanan jasa pada katalog penawaran dan faktur.
+          {isProduct
+            ? "Rincian informasi item produk fisik, stok gudang, dan harga satuan pada katalog penjualan."
+            : "Rincian informasi paket layanan jasa profesional dan tarif acuan pada katalog penawaran."}
         </p>
       </div>
 
@@ -67,6 +95,27 @@ function LihatProdukDetailView({ product, businessMode = "Semua" }: { product: P
               )}
             </div>
           </div>
+
+          {isAdmin && partnerRecord && (
+            <div>
+              <span className="block text-xs font-bold text-slate-800 mb-2">Partner pemilik</span>
+              <div className="w-full min-h-11 px-4 py-2.5 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Building2 aria-hidden="true" className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span className="font-semibold text-slate-900 truncate">{partnerRecord.nama_usaha}</span>
+                </div>
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
+                    partnerRecord.tipe_usaha === "PRODUCT"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-indigo-50 text-indigo-700"
+                  }`}
+                >
+                  {partnerRecord.tipe_usaha === "PRODUCT" ? "Produk" : "Jasa"}
+                </span>
+              </div>
+            </div>
+          )}
 
           <div>
             <span className="block text-xs font-bold text-slate-800 mb-2">Nama item katalog</span>
@@ -128,7 +177,9 @@ function LihatProdukDetailView({ product, businessMode = "Semua" }: { product: P
               </div>
             </div>
             <p className="text-[11px] text-slate-500 mt-1.5">
-              Harga dasar sebelum pengenaan PPN 11% dan diskon transaksi.
+              {isProduct
+                ? "Harga jual acuan per satuan barang."
+                : "Harga acuan; dapat disesuaikan saat membuat penawaran."}
             </p>
           </div>
 
@@ -151,19 +202,21 @@ function LihatProdukDetailView({ product, businessMode = "Semua" }: { product: P
               className="px-5 h-10 rounded-lg bg-[#19376d] hover:bg-[#122852] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-all shadow-xs"
             >
               <Pencil className="w-3.5 h-3.5" />
-              <span>Ubah item katalog</span>
+              <span>{isProduct ? "Ubah Produk" : "Ubah Jasa"}</span>
             </Link>
           </div>
         </div>
 
         <ProductCatalogSidebar
           mode="detail"
+          isProduct={isProduct}
           categoryLabel={product.category}
           displayName={product.name}
           isNameFilled
           descriptionText={product.description}
           previewPrice={formatRupiah(product.price)}
-          sku={isProduct ? product.sku : undefined}
+          unit={product.unit}
+          stock={product.stock !== undefined ? String(product.stock) : undefined}
         />
       </div>
     </>
@@ -171,11 +224,26 @@ function LihatProdukDetailView({ product, businessMode = "Semua" }: { product: P
 }
 
 function LihatProdukContent() {
+  const router = useRouter();
   const isMounted = useIsMounted();
   const routeParams = useParams<{ id: string }>();
+  const { isDev, activeRole } = useDevRole();
   const productId = routeParams?.id ? decodeURIComponent(routeParams.id) : "";
+  const product = isMounted ? findProductById(productId) : null;
+  const isMismatchedRole = Boolean(
+    isDev &&
+      product &&
+      ((activeRole === "PARTNER_PRODUCT" && product.category !== "Produk") ||
+        (activeRole === "PARTNER_SERVICE" && product.category !== "Jasa"))
+  );
 
-  if (!isMounted) {
+  useEffect(() => {
+    if (isMismatchedRole) {
+      router.replace("/produk");
+    }
+  }, [isMismatchedRole, router]);
+
+  if (!isMounted || isMismatchedRole) {
     return (
       <div className="bg-white rounded-2xl p-12 border border-slate-100 shadow-xs text-center max-w-md mx-auto my-12 space-y-3">
         <div className="w-8 h-8 rounded-full border-2 border-[#19376d] border-t-transparent animate-spin mx-auto" />
@@ -183,8 +251,6 @@ function LihatProdukContent() {
       </div>
     );
   }
-
-  const product = findProductById(productId);
 
   if (!product) {
     return (
@@ -208,8 +274,14 @@ function LihatProdukContent() {
     );
   }
 
-  const businessMode = getStoredBusinessMode();
-  return <LihatProdukDetailView product={product} businessMode={businessMode} />;
+  const businessMode: BusinessMode = isDev
+    ? activeRole === "ADMIN"
+      ? "Semua"
+      : activeRole === "PARTNER_PRODUCT"
+      ? "Produk"
+      : "Jasa"
+    : getStoredBusinessMode();
+  return <LihatProdukDetailView product={product} businessMode={businessMode} isAdmin={activeRole === "ADMIN"} />;
 }
 
 export default function LihatProdukPage() {

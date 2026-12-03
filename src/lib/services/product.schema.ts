@@ -21,7 +21,14 @@ export const createProductSchema = z.object({
     .string()
     .trim()
     .min(1, 'Nama produk/jasa tidak boleh kosong.')
-    .max(150, 'Nama produk/jasa maksimal 150 karakter.'),
+    .min(3, 'Nama produk/jasa minimal 3 karakter.')
+    .max(50, 'Nama produk/jasa maksimal 50 karakter.')
+    .refine((val) => !/^\d+$/.test(val.replace(/\s/g, '')), {
+      message: 'Nama produk/jasa tidak boleh hanya berupa angka.',
+    })
+    .refine((val) => /[a-zA-Z]/.test(val), {
+      message: 'Nama produk/jasa harus mengandung huruf.',
+    }),
   description: z.string().trim().max(1000, 'Deskripsi maksimal 1000 karakter.').nullable().optional(),
   type: z
     .string()
@@ -33,6 +40,7 @@ export const createProductSchema = z.object({
   price: z.coerce
     .number()
     .nonnegative('Harga tidak boleh bernilai negatif.')
+    .max(999_999_999_999.99, 'Harga maksimal Rp 999.999.999.999,99.')
     .finite('Harga harus berupa angka yang valid.'),
   unit: z.string().trim().max(20, 'Satuan maksimal 20 karakter.').default('pcs'),
   stock: z.coerce.number().int('Stok harus bilangan bulat.').nonnegative('Stok tidak boleh negatif.').default(0),
@@ -94,6 +102,57 @@ export class ProductHasTransactionsError extends Error {
     super(message);
     this.name = 'ProductHasTransactionsError';
   }
+}
+
+export class ProductUnprocessableError extends Error {
+  code = 'UNPROCESSABLE_ENTITY';
+  fields?: Record<string, string>;
+
+  constructor(message: string, fields?: Record<string, string>) {
+    super(message);
+    this.name = 'ProductUnprocessableError';
+    this.fields = fields;
+  }
+}
+
+export interface BulkImportFailedRow {
+  row: number;
+  name?: string;
+  sku?: string;
+  reason: string;
+}
+
+export interface BulkImportResult<T = unknown> {
+  inserted: number;
+  total_inserted: number;
+  items: T[];
+  failed: BulkImportFailedRow[];
+}
+
+export class ProductBulkImportError extends Error {
+  code = 'BULK_IMPORT_FAILED';
+  failed: BulkImportFailedRow[];
+
+  constructor(message: string, failed: BulkImportFailedRow[]) {
+    super(message);
+    this.name = 'ProductBulkImportError';
+    this.failed = failed;
+  }
+}
+
+export function withAutoServiceSku(rawInput: unknown): unknown {
+  if (!rawInput || typeof rawInput !== 'object') return rawInput;
+  const obj = rawInput as Record<string, unknown>;
+  const rawType = typeof obj.type === 'string' ? obj.type.trim().toUpperCase() : '';
+  const isService = rawType === 'SERVICE' || rawType === 'JASA';
+  const hasName = typeof obj.name === 'string' && obj.name.trim().length > 0;
+  const hasSku = typeof obj.sku === 'string' && obj.sku.trim().length > 0;
+  if (isService && hasName && !hasSku) {
+    const period = new Date().toISOString().slice(0, 7).replace('-', '');
+    const suffix = Math.floor(1000 + Math.random() * 9000);
+    return { ...obj, sku: `SRV-${period}-${suffix}`, stock: 0 };
+  }
+  return rawInput;
 }
 
 export function formatZodError(error: z.ZodError): Record<string, string> {

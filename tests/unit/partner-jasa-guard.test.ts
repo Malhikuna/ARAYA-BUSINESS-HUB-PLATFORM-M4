@@ -7,6 +7,7 @@ import {
   SEEDED_PARTNER_JASA_ID,
   SEEDED_PARTNER_PRODUK_ID,
   SEEDED_PARTNER_UNVERIFIED_ID,
+  partnerService,
 } from '../../src/lib/services/partner-profile.service';
 import { prisma } from '../../src/lib/prisma';
 import { proxy } from '../../src/proxy';
@@ -29,7 +30,15 @@ describe('Partner Jasa Guard & Catalog Filter Test Suite (PRO-306)', () => {
       assert.equal(res.headers.get('x-middleware-request-x-partner-id'), 'ptr_01J9ZN5R1D');
     });
 
-    it('requireServicePartner harus menolak Partner Produk, Unverified Partner, dan Customer dengan 403', async () => {
+    it('requireServicePartner harus menolak Partner Produk, Unverified Partner, Admin (BR-03), dan token Customer', async () => {
+      const verifiedList = partnerService.listVerified();
+      assert.ok(verifiedList.length >= 2);
+      assert.equal(
+        verifiedList.some((p) => p.partner_id === SEEDED_PARTNER_UNVERIFIED_ID),
+        false,
+        'partnerService.listVerified() tidak boleh menyertakan partner yang belum terverifikasi'
+      );
+
       const produkToken = await createJwtToken({
         sub: '10000000-0000-0000-0000-000000000002',
         user_id: '10000000-0000-0000-0000-000000000002',
@@ -68,6 +77,17 @@ describe('Partner Jasa Guard & Catalog Filter Test Suite (PRO-306)', () => {
         assert.equal(unverifiedRes.response.status, 403);
       }
 
+      const adminRes = await requireServicePartner(
+        new Request('http://localhost:3000/api/m4/v1/service-requests', {
+          headers: { authorization: 'Bearer mock-admin-token' },
+        }),
+        { requireAuth: true }
+      );
+      assert.equal(adminRes.ok, false);
+      if (!adminRes.ok) {
+        assert.equal(adminRes.response.status, 403);
+      }
+
       const customerRes = await requireServicePartner(
         new Request('http://localhost:3000/api/m4/v1/service-requests', {
           headers: { authorization: 'Bearer mock-customer-token' },
@@ -76,7 +96,7 @@ describe('Partner Jasa Guard & Catalog Filter Test Suite (PRO-306)', () => {
       );
       assert.equal(customerRes.ok, false);
       if (!customerRes.ok) {
-        assert.equal(customerRes.response.status, 403);
+        assert.equal(customerRes.response.status, 401);
       }
 
       const jasaRes = await requireServicePartner(
@@ -265,7 +285,7 @@ describe('Partner Jasa Guard & Catalog Filter Test Suite (PRO-306)', () => {
               'Content-Type': 'application/json',
               authorization: `Bearer ${produkToken}`,
             },
-            body: JSON.stringify({ status: 'APPROVED' }),
+            body: JSON.stringify({ status: 'disetujui' }),
           }),
           { params: Promise.resolve({ id: existingQuotation.id }) }
         );

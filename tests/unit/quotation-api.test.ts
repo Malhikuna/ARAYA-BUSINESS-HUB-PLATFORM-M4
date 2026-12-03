@@ -55,7 +55,7 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
     it('POST /api/m4/v1/quotations harus menolak request tanpa item (422)', async () => {
       const req = new Request('http://localhost:3000/api/m4/v1/quotations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
         body: JSON.stringify({
           customer_id: '00000000-0000-0000-0000-000000000001',
           items: [],
@@ -72,7 +72,7 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
 
       const req = new Request('http://localhost:3000/api/m4/v1/quotations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
         body: JSON.stringify({
           customer_id: customer.id,
           items: [
@@ -94,24 +94,27 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
     });
 
     it('POST /api/m4/v1/quotations harus berhasil membuat penawaran baru dengan nomor urut unik period bulanan (201)', async () => {
-      // Ambil customer dan product yang ada dari seeder
-      const [customer, product] = await Promise.all([prisma.customers.findFirst(), prisma.products_services.findFirst()]);
+      const [customer, serviceItem] = await Promise.all([
+        prisma.customers.findFirst(),
+        prisma.products_services.findFirst({
+          where: { type: 'SERVICE', is_active: true, partner_id: '00000000-0000-0000-0000-000000000001' },
+        }),
+      ]);
 
       assert.ok(customer, 'Customer seeder harus ada');
-      assert.ok(product, 'Product seeder harus ada');
+      assert.ok(serviceItem, 'Item Jasa aktif seeder harus ada');
 
       const req = new Request('http://localhost:3000/api/m4/v1/quotations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
         body: JSON.stringify({
           customer_id: customer.id,
-          status: 'PENDING_APPROVAL',
           notes: 'Penawaran uji coba otomatis',
           items: [
             {
-              product_service_id: product.id,
+              product_service_id: serviceItem.id,
               quantity: 2,
-              unit_price: Number(product.price),
+              unit_price: Number(serviceItem.price),
               discount_amount: 0,
               tax_rate: 11,
             },
@@ -127,39 +130,80 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
       assert.ok(json.data.id);
       // Format nomor unik harus PNW-YYYYMM-XXXX (contoh: PNW-202611-0001) agar tidak bentrok saat ganti bulan
       assert.match(json.data.quotation_number, /^PNW-\d{6}-\d{4}$/);
-      assert.equal(json.data.status, 'PENDING_APPROVAL');
+      assert.equal(json.data.status, 'draf');
+      assert.equal(json.data.tax_amount, '0.00');
       assert.equal(json.data.quotation_items.length, 1);
 
-      // Uji alur status: Ubah status menjadi APPROVED (Disetujui)
-      const patchReq = new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'APPROVED' }),
-      });
+      try {
+        // Tidak boleh loncat langsung draf -> disetujui (422)
+        const invalidJumpRes = await updateQuotationStatusHandler(
+          new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
+            body: JSON.stringify({ status: 'disetujui' }),
+          }),
+          { params: Promise.resolve({ id: json.data.id }) }
+        );
+        assert.equal(invalidJumpRes.status, 422);
 
-      const patchRes = await updateQuotationStatusHandler(patchReq, {
-        params: Promise.resolve({ id: json.data.id }),
-      });
+        // Uji alur status ketat v4.2: draf -> terkirim -> disetujui (status ditolak dihapus & ditolak 400)
+        const patchSentRes = await updateQuotationStatusHandler(
+          new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
+            body: JSON.stringify({ status: 'terkirim' }),
+          }),
+          { params: Promise.resolve({ id: json.data.id }) }
+        );
+        assert.equal(patchSentRes.status, 200);
+        const sentJson = await patchSentRes.json();
+        assert.equal(sentJson.data.status, 'terkirim');
 
-      assert.equal(patchRes.status, 200);
-      const patchJson = await patchRes.json();
-      assert.equal(patchJson.success, true);
-      assert.equal(patchJson.data.status, 'APPROVED');
+        const rejectedRemovedRes = await updateQuotationStatusHandler(
+          new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
+            body: JSON.stringify({ status: 'ditolak' }),
+          }),
+          { params: Promise.resolve({ id: json.data.id }) }
+        );
+        assert.equal(rejectedRemovedRes.status, 400);
 
-      // Uji ambil detail quotation
-      const getDetailReq = new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}`);
-      const getDetailRes = await getQuotationByIdHandler(getDetailReq, {
-        params: Promise.resolve({ id: json.data.id }),
-      });
+        const patchApproveRes = await updateQuotationStatusHandler(
+          new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
+            body: JSON.stringify({ status: 'disetujui' }),
+          }),
+          { params: Promise.resolve({ id: json.data.id }) }
+        );
+        assert.equal(patchApproveRes.status, 200);
+        const patchJson = await patchApproveRes.json();
+        assert.equal(patchJson.success, true);
+        assert.equal(patchJson.data.status, 'disetujui');
 
-      assert.equal(getDetailRes.status, 200);
-      const detailJson = await getDetailRes.json();
-      assert.equal(detailJson.data.id, json.data.id);
-      assert.equal(detailJson.data.status, 'APPROVED');
+        // Uji ambil detail quotation
+        const getDetailReq = new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}`, {
+          headers: { authorization: 'Bearer mock-partner-token' },
+        });
+        const getDetailRes = await getQuotationByIdHandler(getDetailReq, {
+          params: Promise.resolve({ id: json.data.id }),
+        });
+
+        assert.equal(getDetailRes.status, 200);
+        const detailJson = await getDetailRes.json();
+        assert.equal(detailJson.data.id, json.data.id);
+        assert.equal(detailJson.data.status, 'disetujui');
+      } finally {
+        await prisma.quotation_items.deleteMany({ where: { quotation_id: json.data.id } });
+        await prisma.quotations.delete({ where: { id: json.data.id } }).catch(() => undefined);
+      }
     });
 
     it('GET /api/m4/v1/quotations harus mengembalikan daftar penawaran terpaginasi (200)', async () => {
-      const req = new Request('http://localhost:3000/api/m4/v1/quotations?page=1&limit=5');
+      const req = new Request('http://localhost:3000/api/m4/v1/quotations?page=1&limit=5', {
+        headers: { authorization: 'Bearer mock-partner-token' },
+      });
       const res = await getQuotationsHandler(req);
 
       assert.equal(res.status, 200);

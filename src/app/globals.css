@@ -6,7 +6,7 @@
  * dengan menambahkan class `light` atau `dark` pada <html> (atau elemen mana pun).
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   --background: light-dark(#f7f8fa, #0b1020);
   --foreground: light-dark(#0f172a, #e6e9f2);
@@ -67,6 +67,12 @@
   h5,
   h6 {
     font-family: var(--font-heading);
+  }
+
+  select,
+  select option {
+    background-color: #ffffff;
+    color: #1e293b;
   }
 }
 

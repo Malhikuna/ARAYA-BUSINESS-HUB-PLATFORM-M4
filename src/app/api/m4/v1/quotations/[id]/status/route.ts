@@ -4,6 +4,7 @@ import {
   getQuotationById,
   updateQuotationStatus,
   updateQuotationStatusSchema,
+  QuotationForbiddenError,
   QuotationNotFoundError,
   InvalidQuotationStatusError,
 } from '@/lib/services/quotation.service';
@@ -23,7 +24,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       return createAuthErrorResponse('INVALID_BODY', 'Payload request body wajib berupa JSON yang valid.', traceId, 400);
     }
 
-    const auth = await requireServicePartner(request, { traceId });
+    const auth = await requireServicePartner(request, { traceId, requireAuth: true });
     if (!auth.ok) {
       return auth.response;
     }
@@ -50,6 +51,10 @@ export async function PATCH(request: Request, { params }: RouteParams) {
   } catch (error) {
     if (error instanceof QuotationNotFoundError) {
       return createAuthErrorResponse(error.code, error.message, traceId, 404);
+    }
+
+    if (error instanceof QuotationForbiddenError) {
+      return createAuthErrorResponse(error.code, error.message, traceId, 403);
     }
 
     if (error instanceof InvalidQuotationStatusError) {

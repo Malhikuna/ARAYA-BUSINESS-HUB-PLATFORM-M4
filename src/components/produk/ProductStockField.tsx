@@ -29,26 +29,27 @@ export function ProductStockField({ stock, onChange }: ProductStockFieldProps) {
   };
 
   return (
-    <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100">
-      <label htmlFor="stock" className="block text-xs font-bold text-slate-800 mb-1.5">
-        Kuantitas Stok Gudang
+    <div>
+      <label htmlFor="stock" className="block text-xs font-bold text-slate-800 mb-2">
+        Stok <span className="text-red-500">*</span>
       </label>
-      <input
-        id="stock"
-        name="stock"
-        type="text"
-        inputMode="numeric"
-        placeholder="0"
-        value={stock}
-        onChange={handleChange}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        className="w-full h-11 px-4 rounded-lg text-xs sm:text-sm text-slate-800 bg-white border border-slate-300 focus:border-[#19376d] focus:ring-1 focus:ring-[#19376d] outline-none transition-all"
-      />
-      <p className="text-[11px] text-slate-500 mt-1">
-        Jumlah unit fisik yang tersedia di inventaris gudang Anda saat ini.
+      <div className="rounded-lg bg-white border border-slate-300 text-slate-800 focus-within:ring-1 focus-within:ring-[#19376d] transition-all">
+        <input
+          id="stock"
+          name="stock"
+          type="text"
+          inputMode="numeric"
+          placeholder="0"
+          value={stock}
+          onChange={handleChange}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+          className="w-full h-11 px-4 bg-transparent text-xs sm:text-sm text-right font-semibold placeholder:text-slate-400 outline-none"
+        />
+      </div>
+      <p className="text-[11px] text-slate-500 mt-1.5">
+        Jumlah unit barang yang tersedia saat ini.
       </p>
     </div>
   );
 }
-

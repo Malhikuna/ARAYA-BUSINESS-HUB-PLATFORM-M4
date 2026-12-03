@@ -11,6 +11,7 @@ import {
   createProduct,
   normalizeProductType,
   ProductValidationError,
+  ProductUnprocessableError,
   DuplicateSkuError,
 } from '@/lib/services/product.service';
 
@@ -22,10 +23,12 @@ export async function GET(request: Request) {
     const search = searchParams.get('search') || undefined;
     const rawType = searchParams.get('type') || undefined;
     const is_active = searchParams.get('is_active') || undefined;
+    const queryPartnerId = searchParams.get('partner_id') || undefined;
     const page = searchParams.get('page') ? Number(searchParams.get('page')) : undefined;
     const limit = searchParams.get('limit') ? Number(searchParams.get('limit')) : undefined;
 
     let effectiveType = rawType;
+    let effectivePartnerId = queryPartnerId;
     const { user, bearerToken } = await resolveRequestAuthUser(request);
 
     if (user && isPartnerRole(user.role)) {
@@ -45,9 +48,17 @@ export async function GET(request: Request) {
         );
       }
       effectiveType = allowedType;
+      effectivePartnerId = undefined;
     }
 
-    const result = await getProducts({ search, type: effectiveType, is_active, page, limit });
+    const result = await getProducts({
+      search,
+      type: effectiveType,
+      is_active,
+      partner_id: effectivePartnerId,
+      page,
+      limit,
+    });
 
     return NextResponse.json(
       {
@@ -99,11 +110,17 @@ export async function POST(request: Request) {
       }
     }
 
-    const product = await createProduct(body, auth.partnerProfile?.partner_id);
+    const product = await createProduct(body, auth.partnerProfile?.partner_id, {
+      isAdmin: auth.isAdmin,
+    });
     return createSuccessResponse(product, 201, traceId);
   } catch (error) {
     if (error instanceof ProductValidationError) {
       return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 400, error.fields);
+    }
+
+    if (error instanceof ProductUnprocessableError) {
+      return createAuthErrorResponse(error.code, error.message, traceId, 422, error.fields);
     }
 
     if (error instanceof DuplicateSkuError) {

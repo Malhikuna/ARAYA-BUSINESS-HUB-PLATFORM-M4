@@ -145,7 +145,7 @@
         "header": [
           {
             "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
+            "value": "Bearer {{partnerToken}}"
           },
           {
             "key": "Content-Type",
@@ -251,7 +251,7 @@
         "header": [
           {
             "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
+            "value": "Bearer {{partnerToken}}"
           },
           {
             "key": "Content-Type",
@@ -270,13 +270,13 @@
       }
     },
     {
-      "name": "US1: Reject duplicate customer email with 409",
+      "name": "US1: Reject duplicate customer phone with 409",
       "request": {
         "method": "POST",
         "header": [
           {
             "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
+            "value": "Bearer {{partnerToken}}"
           },
           {
             "key": "Content-Type",
@@ -285,7 +285,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"PT Duplikat\",\n  \"email\": \"{{testCustEmail}}\",\n  \"phone\": \"089988776655\",\n  \"address\": \"Bandung\"\n}"
+          "raw": "{\n  \"name\": \"PT Duplikat\",\n  \"email\": \"duplikat.phone@example.com\",\n  \"phone\": \"{{testCustPhone}}\",\n  \"address\": \"Bandung\"\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/api/m4/v1/customers",
@@ -313,7 +313,7 @@
         "header": [
           {
             "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
+            "value": "Bearer {{partnerToken}}"
           },
           {
             "key": "Content-Type",
@@ -344,13 +344,13 @@
       ]
     },
     {
-      "name": "US2: Create valid quotation with PNW- number and PENDING_APPROVAL",
+      "name": "US2: Create valid quotation with PNW- number and draf status",
       "request": {
         "method": "POST",
         "header": [
           {
             "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
+            "value": "Bearer {{partnerToken}}"
           },
           {
             "key": "Content-Type",
@@ -374,11 +374,11 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
-              "pm.test('returns PNW- number and PENDING_APPROVAL status', function () {",
+              "pm.test('returns PNW- number and draf status', function () {",
               "  var body = pm.response.json();",
               "  pm.expect(body.success).to.eql(true);",
               "  pm.expect(body.data.quotation_number).to.match(/^PNW-/);",
-              "  pm.expect(body.data.status).to.eql('PENDING_APPROVAL');",
+              "  pm.expect(body.data.status).to.eql('draf');",
               "});"
             ]
           }
@@ -392,7 +392,7 @@
         "header": [
           {
             "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
+            "value": "Bearer {{partnerToken}}"
           }
         ],
         "url": {
