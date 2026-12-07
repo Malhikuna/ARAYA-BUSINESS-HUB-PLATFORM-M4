@@ -13,6 +13,7 @@ import {
   normalizeProductType,
   ProductNotFoundError,
   ProductValidationError,
+  ProductUnprocessableError,
   DuplicateSkuError,
   ProductHasTransactionsError,
 } from '@/lib/services/product.service';
@@ -99,6 +100,10 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     if (error instanceof ProductValidationError) {
       return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 400, error.fields);
+    }
+
+    if (error instanceof ProductUnprocessableError) {
+      return createAuthErrorResponse(error.code, error.message, traceId, 422, error.fields);
     }
 
     if (error instanceof DuplicateSkuError) {

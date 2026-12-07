@@ -5,10 +5,23 @@ import {
   type PartnerBusinessType,
 } from '../integrations/m3-partner.client';
 import { prisma } from '../prisma';
+import {
+  SEEDED_PARTNER_JASA_ID,
+  SEEDED_PARTNER_PRODUK_ID,
+  SEEDED_PARTNER_UNVERIFIED_ID,
+  partnerService,
+  type VerifiedPartnerRecord,
+  type VerifiedPartnerTipeUsaha,
+} from './partner-directory';
 
-export const SEEDED_PARTNER_JASA_ID = '00000000-0000-0000-0000-000000000001';
-export const SEEDED_PARTNER_PRODUK_ID = '00000000-0000-0000-0000-000000000002';
-export const SEEDED_PARTNER_UNVERIFIED_ID = '00000000-0000-0000-0000-000000000003';
+export {
+  SEEDED_PARTNER_JASA_ID,
+  SEEDED_PARTNER_PRODUK_ID,
+  SEEDED_PARTNER_UNVERIFIED_ID,
+  partnerService,
+  type VerifiedPartnerRecord,
+  type VerifiedPartnerTipeUsaha,
+};
 export const SEEDED_USER_PARTNER_JASA_ID = '10000000-0000-0000-0000-000000000001';
 export const SEEDED_CUSTOMER_M1_USER_ID = '20000000-0000-0000-0000-000000000017';
 
@@ -285,13 +298,30 @@ export async function resolveAndVerifyPartnerProfile(
 }
 
 /**
+ * Ambil profil partner lokal berdasarkan partner_id (termasuk tipe_usaha & status verifikasi).
+ */
+export async function getPartnerProfileById(partnerId: string): Promise<{
+  partner_id: string;
+  tipe_usaha: PartnerBusinessType;
+  is_verified: boolean;
+} | null> {
+  if (!UUID_REGEX.test(partnerId)) return null;
+  const profile = await prisma.partner_profiles.findUnique({
+    where: { partner_id: partnerId.toLowerCase() },
+    select: { partner_id: true, tipe_usaha: true, is_verified: true },
+  });
+  if (!profile) return null;
+  return {
+    partner_id: profile.partner_id,
+    tipe_usaha: profile.tipe_usaha as PartnerBusinessType,
+    is_verified: profile.is_verified,
+  };
+}
+
+/**
  * Pastikan partner_id target ada di partner_profiles sebelum write DB (mencegah P2003).
  */
 export async function partnerExistsInDb(partnerId: string): Promise<boolean> {
-  if (!UUID_REGEX.test(partnerId)) return false;
-  const profile = await prisma.partner_profiles.findUnique({
-    where: { partner_id: partnerId.toLowerCase() },
-    select: { partner_id: true },
-  });
+  const profile = await getPartnerProfileById(partnerId);
   return Boolean(profile);
 }
