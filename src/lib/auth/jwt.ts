@@ -3,29 +3,22 @@ import { fetchMeFromM1 } from './m1-client';
 
 const DEFAULT_DEV_SECRET = process.env.JWT_SECRET || 'araya-m1-jwt-dev-secret-key-2026';
 
-// Preset mock tokens untuk kebutuhan testing dan integrasi awal sebelum M1 siap
+// Preset mock tokens untuk kebutuhan testing dan integrasi awal sebelum M1 siap (tanpa role Customer — v4.2)
 const MOCK_TOKENS: Record<string, JwtPayload> = {
   'mock-admin-token': {
     sub: 'usr_mock_admin_001',
     user_id: 1,
     role: 'Admin',
-    name: 'Administrator BPU',
+    name: 'Administrator Penjualan',
     email: 'admin@araya.unpas.ac.id',
   },
   'mock-partner-token': {
     sub: 'usr_mock_partner_001',
     user_id: 2,
     role: 'Partner',
-    name: 'Mitra Usaha Unpas',
+    name: 'Studio Kreasi Mandiri',
     partner_id: 'ptr_01J9ZN5R1D',
     email: 'partner@unpas.ac.id',
-  },
-  'mock-customer-token': {
-    sub: 'usr_01J9ZP2A8C',
-    user_id: 17,
-    role: 'Customer',
-    name: 'Budi Santoso',
-    email: 'budi@example.com',
   },
 };
 
@@ -143,7 +136,6 @@ export async function verifyJwt(
     'super_admin',
     'manajer',
     'partner',
-    'customer',
     'kasir',
   ];
   if (!validRoles.includes(String(payload.role).toLowerCase())) {

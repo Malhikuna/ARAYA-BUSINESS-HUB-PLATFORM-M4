@@ -45,43 +45,36 @@ const ROUTE_PERMISSION_RULES: PermissionRule[] = [
 ];
 
 // Matriks otorisasi berbasis peran (RBAC) per rute API (mendukung prefix /api/m4/v1 dan /api/v1)
+// BR-03 & PRD v4.2: Customer tidak login di M4; Admin diblokir (403) pada seluruh endpoint transaksi.
 const ROUTE_RBAC_RULES: RouteRule[] = [
-  // Order dari keranjang Modul 5 (Kontrak K-04) khusus Customer
-  { pattern: /^\/api\/(?:m4\/)?v1\/orders(?:\/.*)?$/, allowedRoles: ['Customer', 'customer', 'Admin', 'admin'] },
+  // Order & status order khusus Partner pemilik (M5 checkout memakai X-Service-Key)
+  { pattern: /^\/api\/(?:m4\/)?v1\/orders(?:\/.*)?$/, allowedRoles: ['Partner', 'partner'] },
 
-  // Checkout keranjang (legacy compatibility) khusus Customer
-  { pattern: /^\/api\/(?:m4\/)?v1\/checkouts(?:\/.*)?$/, allowedRoles: ['Customer', 'customer'] },
-
-  // Pembuatan transaksi pembayaran invoice oleh Customer
-  { pattern: /^\/api\/(?:m4\/)?v1\/invoices\/[^/]+\/payments(?:\/.*)?$/, allowedRoles: ['Customer', 'customer', 'Admin', 'admin'] },
-
-  // Master produk (K-05) dapat diakses oleh Admin, Partner, serta modul pemakai
+  // Master produk (K-05) dapat diakses oleh Admin dan Partner (GET publik ditangani di PUBLIC_GET_ROUTE_PATTERNS)
   { pattern: /^\/api\/(?:m4\/)?v1\/products(?:\/.*)?$/, allowedRoles: ['Admin', 'admin', 'Partner', 'partner'] },
 
-  // Master pelanggan
+  // Master pelanggan dapat diakses oleh Admin dan Partner
   { pattern: /^\/api\/(?:m4\/)?v1\/customers(?:\/.*)?$/, allowedRoles: ['Admin', 'admin', 'Partner', 'partner'] },
 
   // Ringkasan untuk dashboard Modul 2 (Kontrak K-03)
   { pattern: /^\/api\/(?:m4\/)?v1\/dashboard-summary(?:\/.*)?$/, allowedRoles: ['Admin', 'admin', 'Partner', 'partner', 'manajer'] },
 
-  // Persetujuan quotation oleh Customer login M1 atau Admin
-  { pattern: /^\/api\/(?:m4\/)?v1\/quotations\/[^/]+\/approve$/, allowedRoles: ['Admin', 'admin', 'Customer', 'customer'] },
+  // Seluruh endpoint quotation (termasuk /approve, /send-whatsapp, /status, /convert, /pdf) khusus Partner Jasa
+  { pattern: /^\/api\/(?:m4\/)?v1\/quotations(?:\/.*)?$/, allowedRoles: ['Partner', 'partner'] },
 
-  // Kirim WhatsApp, ubah status manual, & konversi quotation ke invoice khusus Admin dan Partner
-  { pattern: /^\/api\/(?:m4\/)?v1\/quotations\/[^/]+\/(?:status|send-whatsapp|convert)$/, allowedRoles: ['Admin', 'admin', 'Partner', 'partner'] },
-
-  // Daftar/detail/pembuatan quotation (Customer hanya GET miliknya sendiri; POST dibatasi di handler)
-  { pattern: /^\/api\/(?:m4\/)?v1\/quotations(?:\/.*)?$/, allowedRoles: ['Admin', 'admin', 'Partner', 'partner', 'Customer', 'customer'] },
-
-  // Permintaan jasa (M4-US3): POST oleh M5/Customer/Admin, GET khusus Partner Jasa/Admin (ditegakkan di handler)
-  { pattern: /^\/api\/(?:m4\/)?v1\/service-requests(?:\/.*)?$/, allowedRoles: ['Admin', 'admin', 'Partner', 'partner', 'Customer', 'customer'] },
+  // Permintaan jasa (M4-US3): GET khusus Partner Jasa; POST dari M5 memakai X-Service-Key
+  { pattern: /^\/api\/(?:m4\/)?v1\/service-requests(?:\/.*)?$/, allowedRoles: ['Partner', 'partner'] },
 
   // Konfigurasi sistem dan tarif pajak khusus Admin
   { pattern: /^\/api\/(?:m4\/)?v1\/admin(?:\/.*)?$/, allowedRoles: ['Admin', 'admin'] },
   { pattern: /^\/api\/(?:m4\/)?v1\/tax-rates(?:\/.*)?$/, allowedRoles: ['Admin', 'admin'] },
 
-  // Invoice umum dapat diakses oleh Admin, Partner, maupun Customer
-  { pattern: /^\/api\/(?:m4\/)?v1\/invoices(?:\/.*)?$/, allowedRoles: ['Admin', 'admin', 'Partner', 'partner', 'Customer', 'customer'] },
+  // Seluruh endpoint invoice (/invoices, /[id], /[id]/send, /[id]/payments) khusus Partner pemilik
+  { pattern: /^\/api\/(?:m4\/)?v1\/invoices(?:\/.*)?$/, allowedRoles: ['Partner', 'partner'] },
+
+  // Checkout produk & pelacakan pesanan khusus dipanggil dari Modul 5 via X-Service-Key (JWT langsung ditolak 403)
+  { pattern: /^\/api\/(?:m4\/)?v1\/checkouts(?:\/.*)?$/, allowedRoles: [] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/track(?:\/.*)?$/, allowedRoles: [] },
 ];
 
 // Pola rute publik khusus method GET (misal: katalog produk untuk etalase Modul 5)
@@ -154,18 +147,8 @@ export function getRequiredPermissionsForPath(pathname: string, method: string):
   return null;
 }
 
-// Rute dan method yang boleh diakses Customer tanpa klaim permission m4.* admin/partner
-const CUSTOMER_PERMISSION_ALLOWLIST: Array<{ pattern: RegExp; methods: string[] }> = [
-  { pattern: /^\/api\/(?:m4\/)?v1\/quotations\/[^/]+\/approve$/, methods: ['POST'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/quotations(?:\/[^/]+)?$/, methods: ['GET'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/service-requests(?:\?.*)?$/, methods: ['POST'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/invoices\/[^/]+\/payments(?:\/.*)?$/, methods: ['POST', 'PATCH'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/invoices(?:\/.*)?$/, methods: ['GET'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/orders(?:\/.*)?$/, methods: ['GET', 'POST'] },
-];
-
 /**
- * Validasi permission m4.* dari JWT Modul 1 (bypass untuk super admin; fallback ke role jika token tanpa klaim permissions).
+ * Validasi permission m4.* dari JWT Modul 1 (bypass untuk super admin pada rute yang lolos RBAC; fallback ke role jika token tanpa klaim permissions).
  */
 export function isPermissionAuthorized(
   payload: Pick<JwtPayload, 'is_super_admin' | 'permissions'> & { role?: Role | string },
@@ -173,16 +156,6 @@ export function isPermissionAuthorized(
   method: string
 ): boolean {
   if (payload.is_super_admin === true) return true;
-  if (payload.role && normalizeRoleCode(String(payload.role)) === 'customer') {
-    const upperMethod = method.toUpperCase();
-    if (
-      CUSTOMER_PERMISSION_ALLOWLIST.some(
-        (rule) => rule.pattern.test(pathname) && rule.methods.includes(upperMethod)
-      )
-    ) {
-      return true;
-    }
-  }
   if (!Array.isArray(payload.permissions)) return true;
 
   const required = getRequiredPermissionsForPath(pathname, method);

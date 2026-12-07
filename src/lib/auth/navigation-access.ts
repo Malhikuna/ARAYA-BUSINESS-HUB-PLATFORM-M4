@@ -76,7 +76,7 @@ export function getDefaultRouteForRole(): string {
  * Daftar menu sidebar adaptif untuk 3 role dashboard M4 (M4-US1-AC3):
  * - Partner Produk (tipe_usaha = produk): Produk, Pelanggan, Invoice, Order (tanpa Permintaan & Penawaran)
  * - Partner Jasa (tipe_usaha = jasa): Jasa, Pelanggan, Permintaan, Penawaran, Invoice, Order
- * - Super Admin: Katalog, Pelanggan
+ * - Administrator Penjualan: Katalog, Pelanggan
  */
 export function getVisibleSidebarMenus(
   role: AppUserRole,
@@ -122,6 +122,8 @@ export function canAccessRoute(
   const path = (pathname || "").trim();
   const isPermintaanRoute = path === "/permintaan" || path.startsWith("/permintaan/");
   const isPenawaranRoute = path === "/penawaran" || path.startsWith("/penawaran/");
+  const isInvoiceRoute = path === "/invoice" || path.startsWith("/invoice/");
+  const isOrderRoute = path === "/order" || path.startsWith("/order/");
 
   if (effectiveRole === "PARTNER_PRODUCT") {
     if (isPermintaanRoute || isPenawaranRoute) {
@@ -136,13 +138,15 @@ export function canAccessRoute(
     return { allowed: true, redirectTo: "/produk" };
   }
 
-  if (effectiveRole === "ADMIN" && (isPermintaanRoute || isPenawaranRoute)) {
+  if (
+    effectiveRole === "ADMIN" &&
+    (isPermintaanRoute || isPenawaranRoute || isInvoiceRoute || isOrderRoute)
+  ) {
     return {
       allowed: false,
       redirectTo: "/produk",
-      title: "Akses Khusus Partner Jasa",
-      reason:
-        "Halaman Permintaan dan Penawaran dikhususkan untuk Partner Jasa sesuai aturan BR-13.",
+      title: "Akses Dibatasi",
+      reason: "Anda tidak memiliki akses ke halaman ini",
     };
   }
 

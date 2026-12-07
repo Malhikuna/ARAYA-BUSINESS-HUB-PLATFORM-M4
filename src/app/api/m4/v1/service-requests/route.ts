@@ -3,8 +3,6 @@ import { createAuthErrorResponse, createSuccessResponse, generateTraceId } from 
 import {
   createServiceRequest,
   getServiceRequests,
-  isAdminRole,
-  isCustomerRole,
   isPartnerRole,
   resolveRequestCaller,
   resolveVerifiedServicePartner,
@@ -27,12 +25,12 @@ export async function GET(request: Request) {
     if (caller.user && isPartnerRole(caller.user.role)) {
       const partner = await resolveVerifiedServicePartner(caller.user);
       scopedPartnerId = partner.partner_id;
-    } else if (caller.isServiceCaller || (caller.user && isAdminRole(caller.user.role))) {
+    } else if (caller.isServiceCaller) {
       scopedPartnerId = searchParams.get('partner_id') || undefined;
     } else {
       return createAuthErrorResponse(
         'FORBIDDEN',
-        'Akses ditolak. Daftar permintaan jasa hanya dapat diakses oleh Partner Jasa atau Admin.',
+        'Akses ditolak. Daftar permintaan jasa hanya dapat diakses oleh Partner Jasa terverifikasi (BR-03).',
         traceId,
         403
       );
@@ -64,17 +62,13 @@ export async function POST(request: Request) {
   try {
     const caller = await resolveRequestCaller(request);
     if (caller.invalidToken || (!caller.isServiceCaller && !caller.user)) {
-      return createAuthErrorResponse('UNAUTHENTICATED', 'Autentikasi atau X-Service-Key diperlukan.', traceId, 401);
+      return createAuthErrorResponse('UNAUTHENTICATED', 'X-Service-Key Modul 5 diperlukan.', traceId, 401);
     }
 
-    const canCreate =
-      caller.isServiceCaller ||
-      (caller.user !== null && (isAdminRole(caller.user.role) || isCustomerRole(caller.user.role)));
-
-    if (!canCreate) {
+    if (!caller.isServiceCaller) {
       return createAuthErrorResponse(
         'FORBIDDEN',
-        'Hanya Modul 5 (X-Service-Key), Customer login M1, atau Admin yang dapat mengirim permintaan jasa.',
+        'Hanya Modul 5 (X-Service-Key) yang dapat mengirim permintaan jasa masuk.',
         traceId,
         403
       );
@@ -85,10 +79,7 @@ export async function POST(request: Request) {
       return createAuthErrorResponse('INVALID_BODY', 'Payload request body wajib berupa JSON yang valid.', traceId, 400);
     }
 
-    const fallbackCustomerUserId =
-      caller.user && isCustomerRole(caller.user.role) ? caller.user.userId : undefined;
-
-    const created = await createServiceRequest(body, fallbackCustomerUserId);
+    const created = await createServiceRequest(body);
     return createSuccessResponse(created, 201, traceId);
   } catch (error) {
     if (error instanceof ServiceRequestValidationError) {
