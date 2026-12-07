@@ -171,7 +171,7 @@ export async function createCustomer(rawInput: CustomerInput) {
   const valid = validateCustomerInput(rawInput);
 
   // 1. Cek duplikasi email
-  const existingEmail = await prisma.customers.findUnique({
+  const existingEmail = await prisma.customers.findFirst({
     where: { email: valid.email },
   });
   if (existingEmail) {
@@ -179,7 +179,7 @@ export async function createCustomer(rawInput: CustomerInput) {
   }
 
   // 2. Cek duplikasi telepon
-  const existingPhone = await prisma.customers.findUnique({
+  const existingPhone = await prisma.customers.findFirst({
     where: { phone: valid.phone },
   });
   if (existingPhone) {
@@ -202,7 +202,7 @@ export async function updateCustomer(id: string, rawInput: Partial<CustomerInput
   const valid = validateCustomerInput(rawInput, true);
 
   if (valid.email) {
-    const existingEmail = await prisma.customers.findUnique({
+    const existingEmail = await prisma.customers.findFirst({
       where: { email: valid.email },
     });
     if (existingEmail && existingEmail.id !== id) {
@@ -211,7 +211,7 @@ export async function updateCustomer(id: string, rawInput: Partial<CustomerInput
   }
 
   if (valid.phone) {
-    const existingPhone = await prisma.customers.findUnique({
+    const existingPhone = await prisma.customers.findFirst({
       where: { phone: valid.phone },
     });
     if (existingPhone && existingPhone.id !== id) {

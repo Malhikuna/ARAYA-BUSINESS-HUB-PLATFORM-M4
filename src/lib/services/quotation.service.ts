@@ -72,9 +72,6 @@ export async function getQuotations(query: {
   if (query.status) where.status = query.status.trim().toLowerCase();
   if (query.customer_id) where.customer_id = query.customer_id;
   if (query.partner_id) where.partner_id = query.partner_id;
-  if (query.customer_user_id) {
-    where.customers = { user_id: query.customer_user_id };
-  }
 
   const [items, total] = await Promise.all([
     prisma.quotations.findMany({
@@ -82,7 +79,7 @@ export async function getQuotations(query: {
       skip,
       take: limit,
       include: {
-        customers: { select: { id: true, user_id: true, name: true, email: true, phone: true } },
+        customers: { select: { id: true, name: true, email: true, phone: true } },
         service_requests: { select: { id: true, title: true, status: true } },
         quotation_items: {
           include: { products_services: { select: { id: true, sku: true, name: true, type: true } } },
@@ -148,35 +145,25 @@ async function resolveServiceRequestForQuotation(
 
   if (req.customer_id) return req.customer_id;
 
-  const normalizedReqEmail = req.customer_email.trim().toLowerCase();
+  const normalizedReqEmail = req.customer_email?.trim().toLowerCase() ?? null;
   const existing = await tx.customers.findFirst({
     where: {
+      partner_id: partnerId,
       OR: [
-        { email: { equals: normalizedReqEmail, mode: 'insensitive' } },
+        ...(normalizedReqEmail ? [{ email: { equals: normalizedReqEmail, mode: 'insensitive' as const } }] : []),
         { phone: req.customer_phone },
       ],
     },
   });
   if (existing) {
-    if (existing.user_id && req.customer_user_id && existing.user_id !== req.customer_user_id) {
-      throw new QuotationConflictError(
-        'Data pelanggan dengan email/nomor ini sudah tertaut ke akun Customer lain.'
-      );
-    }
-    if (!existing.user_id && req.customer_user_id) {
-      await tx.customers.update({
-        where: { id: existing.id },
-        data: { user_id: req.customer_user_id, updated_at: new Date() },
-      });
-    }
     return existing.id;
   }
 
   const created = await tx.customers.create({
     data: {
-      user_id: req.customer_user_id,
+      partner_id: partnerId,
       name: req.customer_name,
-      email: req.customer_email.toLowerCase(),
+      email: normalizedReqEmail,
       phone: req.customer_phone,
     },
   });
