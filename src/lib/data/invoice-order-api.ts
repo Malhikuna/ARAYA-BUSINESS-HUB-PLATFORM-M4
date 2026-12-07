@@ -103,15 +103,17 @@ export async function updatePartnerOrderStatusApi(
 ): Promise<OrderStatusUpdateResult> {
   const guard = evaluateOrderProcessGuard(order);
   if (guard.isFinal) {
-    return { ok: false, status: 422, message: guard.reason || "Order sudah selesai dan tidak dapat diubah." };
+    return {
+      ok: false,
+      status: 422,
+      message: guard.reason || "Order sudah selesai dan tidak dapat diubah.",
+    };
   }
   if (nextStatus === "diproses" && !guard.canProcess) {
     return {
       ok: false,
       status: 422,
-      message:
-        guard.reason ||
-        "Invoice belum lunas. Order baru dapat diproses setelah pembayaran lunas (Aturan U-01).",
+      message: "Hanya order berstatus Baru yang dapat diubah menjadi Diproses (BR-09).",
     };
   }
   if (nextStatus === "selesai" && !guard.canComplete) {
@@ -173,4 +175,114 @@ export async function updatePartnerOrderStatusApi(
       message: "Tidak dapat terhubung ke server untuk memperbarui status order.",
     };
   }
+}
+
+export type ConvertQuotationInvoiceResult =
+  | { ok: true; invoice: InvoiceRecord }
+  | { ok: false; status: number; message: string };
+
+/**
+ * Menerbitkan Invoice Belum lunas + kode lacak 8 digit dari Penawaran Disetujui (POST /quotations/[id]/convert).
+ */
+export async function convertQuotationToInvoiceApi(
+  quotationId: string,
+  fetchImpl: typeof fetch = fetch,
+  options?: ApiFallbackOptions
+): Promise<ConvertQuotationInvoiceResult> {
+  const allowDevFallback = options?.allowDevFallback ?? isLocalDevFallbackEnabled();
+  const authHeader = resolvePartnerAuthHeader(allowDevFallback);
+  try {
+    const res = await fetchImpl(`/api/m4/v1/quotations/${encodeURIComponent(quotationId)}/convert`, {
+      method: "POST",
+      headers: authHeader ? { Authorization: authHeader } : undefined,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json?.success && json.data) {
+      return { ok: true, invoice: mapApiInvoiceRowToRecord(json.data) };
+    }
+    return {
+      ok: false,
+      status: res.status,
+      message: String(json?.error?.message || "Gagal menerbitkan invoice dari penawaran."),
+    };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      message: "Tidak dapat terhubung ke server untuk menerbitkan invoice.",
+    };
+  }
+}
+
+export async function fetchPartnerInvoiceDetailApi(
+  id: string,
+  fetchImpl: typeof fetch = fetch,
+  options?: ApiFallbackOptions
+): Promise<InvoiceRecord | null> {
+  const allowDevFallback = options?.allowDevFallback ?? isLocalDevFallbackEnabled();
+  const authHeader = resolvePartnerAuthHeader(allowDevFallback);
+  try {
+    const res = await fetchImpl(`/api/m4/v1/invoices/${encodeURIComponent(id)}`, {
+      headers: authHeader ? { Authorization: authHeader } : undefined,
+    });
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.success && json.data) {
+        return mapApiInvoiceRowToRecord(json.data);
+      }
+    }
+  } catch {
+    /* fallback handled by caller */
+  }
+  return null;
+}
+
+export async function fetchPartnerOrderDetailApi(
+  id: string,
+  fetchImpl: typeof fetch = fetch,
+  options?: ApiFallbackOptions
+): Promise<OrderRecord | null> {
+  const allowDevFallback = options?.allowDevFallback ?? isLocalDevFallbackEnabled();
+  const authHeader = resolvePartnerAuthHeader(allowDevFallback);
+  try {
+    const res = await fetchImpl(`/api/m4/v1/orders/${encodeURIComponent(id)}`, {
+      headers: authHeader ? { Authorization: authHeader } : undefined,
+    });
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.success && json.data) {
+        return mapApiOrderRowToRecord(json.data);
+      }
+    }
+  } catch {
+    /* fallback handled by caller */
+  }
+  return null;
+}
+
+export async function sendInvoiceViaWhatsAppApi(
+  invoiceId: string,
+  fetchImpl: typeof fetch = fetch,
+  options?: ApiFallbackOptions
+): Promise<{ whatsappUrl: string; invoice?: InvoiceRecord } | null> {
+  const allowDevFallback = options?.allowDevFallback ?? isLocalDevFallbackEnabled();
+  const authHeader = resolvePartnerAuthHeader(allowDevFallback);
+  try {
+    const res = await fetchImpl(`/api/m4/v1/invoices/${encodeURIComponent(invoiceId)}/send`, {
+      method: "POST",
+      headers: authHeader ? { Authorization: authHeader } : undefined,
+    });
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.success && json.data?.whatsapp_url) {
+        return {
+          whatsappUrl: String(json.data.whatsapp_url),
+          invoice: json.data.invoice ? mapApiInvoiceRowToRecord(json.data.invoice) : undefined,
+        };
+      }
+    }
+  } catch {
+    /* fallback handled by caller */
+  }
+  return null;
 }

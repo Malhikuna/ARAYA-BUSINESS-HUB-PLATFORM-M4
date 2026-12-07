@@ -64,21 +64,27 @@ export function Navbar({
       <GlobalSearchBar />
 
       {/* User Account / Profile */}
-      {!isDev ? (
-        <div className="flex items-center gap-2 select-none shrink-0">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#102a54] text-white flex items-center justify-center shrink-0">
-            <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+      <div className="flex items-center gap-2 shrink-0">
+        {!isDev ? (
+          <div className="flex items-center gap-2 select-none shrink-0" title={profile.roleLabel}>
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#102a54] text-white flex items-center justify-center shrink-0">
+              <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </div>
+            <div className="flex flex-col text-left shrink-0">
+              <span className="text-xs font-semibold text-slate-900 leading-tight">{profile.name}</span>
+              <span className="text-[10px] font-medium text-[#19376d] bg-blue-50 px-1.5 py-0.5 rounded leading-tight w-fit mt-0.5">
+                {profile.navbarBadgeLabel}
+              </span>
+            </div>
           </div>
-          <span className="text-xs sm:text-sm font-medium text-slate-800 shrink-0">{profile.name}</span>
-        </div>
-      ) : (
-        <div className="relative shrink-0" ref={dropdownRef}>
+        ) : (
+          <div className="relative shrink-0" ref={dropdownRef}>
           <button
             type="button"
             onClick={() => setIsDropdownOpen((prev) => !prev)}
             aria-expanded={isDropdownOpen}
             aria-haspopup="true"
-            title="Klik untuk mengganti role testing lokal"
+            title={`${profile.roleLabel} — Klik untuk mengganti role testing lokal`}
             className="flex items-center gap-2 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl hover:bg-slate-100/90 transition-colors cursor-pointer select-none border border-transparent hover:border-slate-200 shrink-0"
           >
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#102a54] text-white flex items-center justify-center shrink-0">
@@ -89,7 +95,7 @@ export function Navbar({
                 {profile.name}
               </span>
               <span className="text-[10px] font-medium text-[#19376d] bg-blue-50 px-1.5 py-0.5 rounded leading-tight w-fit mt-0.5">
-                {profile.roleLabel}
+                {profile.navbarBadgeLabel}
               </span>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5 shrink-0" />
@@ -171,7 +177,8 @@ export function Navbar({
             </div>
           )}
         </div>
-      )}
+        )}
+      </div>
     </header>
   );
 }

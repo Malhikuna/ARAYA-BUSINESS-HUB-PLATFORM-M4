@@ -9,6 +9,7 @@ import {
   DEFAULT_PPN_RATE,
   calculateQuotationTaxSummary,
 } from "@/lib/quotation-helpers";
+import { MAX_QUOTATION_ITEM_QUANTITY } from "@/lib/quotation-form-validation";
 
 /**
  * Hook untuk mengelola state daftar item jasa pada formulir penawaran.
@@ -108,10 +109,28 @@ export function useQuotationItems(
   };
 
   const handleQuantityChange = (index: number, quantity: number) => {
-    const safeQty = Math.max(0, quantity);
+    const safeQty = Number.isFinite(quantity)
+      ? Math.min(MAX_QUOTATION_ITEM_QUANTITY, Math.max(0, Math.trunc(quantity)))
+      : 0;
     setItems((prev) =>
       prev.map((item, i) =>
         i === index ? { ...item, quantity: safeQty, subtotal: item.unit_price * safeQty } : item
+      )
+    );
+    onItemChange?.();
+  };
+
+  /**
+   * Harga satuan dapat diubah bebas per penawaran sesuai negosiasi (UC-04 / PRD v4.2),
+   * tidak mengubah harga acuan di katalog.
+   */
+  const handleUnitPriceChange = (index: number, unitPrice: number) => {
+    const safePrice = Number.isFinite(unitPrice)
+      ? Math.min(999_999_999_999, Math.max(0, Math.trunc(unitPrice)))
+      : 0;
+    setItems((prev) =>
+      prev.map((item, i) =>
+        i === index ? { ...item, unit_price: safePrice, subtotal: safePrice * item.quantity } : item
       )
     );
     onItemChange?.();
@@ -130,6 +149,7 @@ export function useQuotationItems(
     handleProductChange,
     handleDescriptionChange,
     handleQuantityChange,
+    handleUnitPriceChange,
     subtotal,
     taxAmount,
     totalAmount,

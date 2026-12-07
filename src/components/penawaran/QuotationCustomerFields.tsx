@@ -4,6 +4,7 @@ import React, { useRef } from "react";
 import { FileText, Calendar } from "lucide-react";
 import { Customer } from "@/types/customer";
 import { getTodayDateStr } from "@/lib/data/mock-quotations";
+import { SelectDropdown } from "@/components/common/SelectDropdown";
 
 export interface QuotationCustomerFieldsProps {
   customers: Customer[];
@@ -59,20 +60,18 @@ export function QuotationCustomerFields({
             <label htmlFor="customer" className="block text-xs font-bold text-slate-900">
               Pelanggan <span className="text-red-500">*</span>
             </label>
-            <select
+            <SelectDropdown
               id="customer"
-              required
+              ariaLabel="Pelanggan"
               value={selectedCustomerId}
-              onChange={(e) => onCustomerChange(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] outline-none transition-all cursor-pointer"
-            >
-              <option value="">Pilih pelanggan...</option>
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              placeholder="Pilih pelanggan..."
+              options={[
+                { value: "", label: "Pilih pelanggan..." },
+                ...customers.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+              onChange={onCustomerChange}
+              triggerClassName="h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] cursor-pointer"
+            />
             <p className="text-[11px] text-slate-400">
               Pilih entitas penerima dokumen penawaran harga resmi.
             </p>

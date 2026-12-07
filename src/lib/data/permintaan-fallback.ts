@@ -12,7 +12,7 @@ export function getFallbackPermintaan(id: string): PermintaanItem {
     customerInitials: "MB",
     customerAvatarBg: "bg-blue-100 text-blue-700",
     customerId: "CUST-001",
-    whatsapp: "0812 3456 7890",
+    whatsapp: "+62 812 3456 7890",
     serviceName: "Pendampingan laporan keuangan",
     serviceCode: "SRV-FIN-02",
     date: "17 Nov 2026",

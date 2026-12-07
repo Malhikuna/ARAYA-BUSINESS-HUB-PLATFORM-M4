@@ -1,6 +1,5 @@
 import React from "react";
 import Link from "next/link";
-import { Plus } from "lucide-react";
 import { BusinessMode } from "@/types/product";
 
 export interface ProductPageHeaderProps {
@@ -15,14 +14,14 @@ export function ProductPageHeader({ businessMode }: ProductPageHeaderProps) {
     businessMode === "Produk"
       ? "Katalog Produk"
       : businessMode === "Jasa"
-      ? "Katalog Jasa & Layanan"
+      ? "Katalog Jasa"
       : "Katalog Produk & Jasa";
 
   const pageSubtitle =
     businessMode === "Produk"
-      ? "Kelola katalog produk fisik, kuantitas stok persediaan gudang, dan harga jual"
+      ? "Kelola produk fisik yang dapat dipakai pada pesanan dan invoice"
       : businessMode === "Jasa"
-      ? "Kelola daftar paket layanan jasa profesional, tarif acuan, dan penawaran"
+      ? "Kelola layanan jasa yang dapat dipakai pada penawaran"
       : "Kelola katalog produk fisik dan layanan jasa untuk penawaran dan tagihan";
 
   return (
@@ -35,16 +34,13 @@ export function ProductPageHeader({ businessMode }: ProductPageHeaderProps) {
       <div className="flex items-center gap-2 self-start md:self-auto">
         <Link
           href={businessMode === "Semua" ? "/produk/tambah" : `/produk/tambah?mode=${businessMode}`}
-          className="inline-flex items-center justify-center gap-2 px-5 h-11 rounded-xl bg-[#19376d] hover:bg-[#122852] text-white text-xs font-semibold shadow-xs transition-all w-full sm:w-auto shrink-0"
+          className="inline-flex items-center justify-center px-5 h-11 rounded-xl bg-[#19376d] hover:bg-[#122852] text-white text-xs font-semibold shadow-xs transition-all w-full sm:w-auto shrink-0"
         >
-          <Plus className="w-4 h-4" />
-          <span>
-            {businessMode === "Semua"
-              ? "Tambah item katalog"
-              : businessMode === "Produk"
-              ? "Tambah produk"
-              : "Tambah layanan jasa"}
-          </span>
+          {businessMode === "Semua"
+            ? "Tambah Item Katalog"
+            : businessMode === "Produk"
+            ? "Tambah Produk"
+            : "Tambah Jasa"}
         </Link>
       </div>
     </div>

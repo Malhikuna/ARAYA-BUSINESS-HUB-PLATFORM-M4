@@ -2,6 +2,42 @@ import { QuotationFormItem } from "@/types/quotation";
 import { PermintaanItem } from "@/types/permintaan";
 import { ProductItem } from "@/types/product";
 
+export const MAX_QUOTATION_ITEM_QUANTITY = 9999;
+
+export interface ParsedQuotationQuantity {
+  value: number;
+  wasClamped: boolean;
+  hadInvalidChar: boolean;
+}
+
+/**
+ * Membersihkan input kuantitas penawaran agar hanya menerima bilangan bulat positif (1–9.999):
+ * - Menolak titik/koma desimal (mis. "1.0" -> 1), huruf, tanda +/-, dan notasi ilmiah (e/E).
+ * - Menghapus angka 0 di awal (mis. "0291" -> 291).
+ * - Membatasi nilai maksimal ke 9.999 agar tidak overflow NUMERIC(15,2) maupun merusak layout.
+ */
+export function parseQuotationQuantityInput(rawValue: string): ParsedQuotationQuantity {
+  if (!rawValue) {
+    return { value: 0, wasClamped: false, hadInvalidChar: false };
+  }
+
+  const hadInvalidChar = /\D/.test(rawValue);
+  // Jika user mengetik/paste desimal seperti "1.0" atau "1,5", ambil hanya bagian bilangan bulat sebelum pemisah
+  const integerSegment = rawValue.split(/[.,]/)[0] ?? "";
+  const digitsOnly = integerSegment.replace(/\D/g, "").replace(/^0+/, "");
+
+  if (!digitsOnly) {
+    return { value: 0, wasClamped: false, hadInvalidChar };
+  }
+
+  const parsed = Number.parseInt(digitsOnly, 10);
+  if (!Number.isSafeInteger(parsed) || parsed > MAX_QUOTATION_ITEM_QUANTITY) {
+    return { value: MAX_QUOTATION_ITEM_QUANTITY, wasClamped: true, hadInvalidChar };
+  }
+
+  return { value: parsed, wasClamped: false, hadInvalidChar };
+}
+
 export interface QuotationValidationResult {
   isValid: boolean;
   errorMessage: string | null;
@@ -57,14 +93,16 @@ export function validateQuotationForm(params: {
     };
   }
 
-  // 4. Cek jasa belum dipilih atau jumlah <= 0
+  // 4. Cek jasa belum dipilih atau jumlah bukan bilangan bulat 1–9.999
   const hasInvalidService = items.some((it) => !it.product_service_id);
-  const hasInvalidQty = items.some((it) => !Number.isFinite(it.quantity) || it.quantity <= 0);
+  const hasInvalidQty = items.some(
+    (it) => !Number.isInteger(it.quantity) || it.quantity <= 0 || it.quantity > MAX_QUOTATION_ITEM_QUANTITY
+  );
   if (hasInvalidService || hasInvalidQty) {
     return {
       isValid: false,
       bannerType: "error",
-      errorMessage: "Data belum lengkap. Lengkapi kolom yang ditandai merah (pilih jasa & isi jumlah minimal 1), lalu simpan lagi.",
+      errorMessage: `Data belum lengkap atau tidak valid. Pilih jasa aktif dan isi jumlah berupa bilangan bulat 1–${MAX_QUOTATION_ITEM_QUANTITY.toLocaleString("id-ID")}, lalu simpan lagi.`,
     };
   }
 

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { Quotation } from "@/types/quotation";
 import { formatRupiah } from "@/lib/format";
 import {
@@ -22,12 +22,10 @@ export interface QuotationTableProps {
   endIndex: number;
   onPageChange: (page: number) => void;
   onRequestEdit?: (item: Quotation) => void;
-  onRequestDelete?: (item: Quotation) => void;
 }
 
 /**
- * Tabel daftar penawaran harga Partner Jasa dengan scroll horizontal responsif,
- * nomor permintaan yang terhubung, dan 2 tombol aksi (Ubah & Hapus).
+ * Tabel daftar penawaran harga Partner Jasa (PRD v4.2: status Draf/Terkirim/Disetujui, tanpa hapus Draf).
  */
 export function QuotationTable({
   currentData,
@@ -38,7 +36,6 @@ export function QuotationTable({
   endIndex,
   onPageChange,
   onRequestEdit,
-  onRequestDelete,
 }: QuotationTableProps) {
   const router = useRouter();
 
@@ -64,7 +61,6 @@ export function QuotationTable({
                 const canonicalStatus = normalizeQuotationStatus(item.status);
                 const isApproved = canonicalStatus === "APPROVED";
                 const isDraft = canonicalStatus === "DRAFT";
-                const isRejected = canonicalStatus === "REJECTED";
 
                 // Resolusi nomor permintaan melalui helper terpusat (UUID tampil ringkas SR-XXXXXXXX)
                 const rawPmtId =
@@ -138,7 +134,7 @@ export function QuotationTable({
                       {formatRupiah(item.total_amount)}
                     </td>
 
-                    {/* 7. Status (Draf=Abu-abu, Terkirim=Kuning, Disetujui=Hijau, Ditolak=Merah) */}
+                    {/* 7. Status (Draf=Abu-abu, Terkirim=Kuning, Disetujui=Hijau — PRD v4.2) */}
                     <td className="px-3 sm:px-4 py-3.5 whitespace-nowrap">
                       {isApproved ? (
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
@@ -150,11 +146,6 @@ export function QuotationTable({
                           <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
                           <span>Draf</span>
                         </span>
-                      ) : isRejected ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700">
-                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                          <span>Ditolak</span>
-                        </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
@@ -163,104 +154,41 @@ export function QuotationTable({
                       )}
                     </td>
 
-                    {/* 8. Aksi (Ubah & Hapus dengan Pembatas | Seragam) */}
+                    {/* 8. Aksi: Ubah (Draf & Terkirim); Disetujui terkunci; tanpa tombol hapus Draf */}
                     <td
-                      className="w-28 px-3 sm:px-4 py-3.5 whitespace-nowrap text-right"
+                      className="w-24 px-3 sm:px-4 py-3.5 whitespace-nowrap text-right"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="inline-flex items-center justify-end gap-1.5 shrink-0">
-                        {isDraft ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onRequestEdit?.(item);
-                              }}
-                              aria-label={`Ubah penawaran ${item.quotation_number}`}
-                              title="Ubah dokumen penawaran draf"
-                              className="p-1.5 rounded-lg text-[#19376d] hover:bg-blue-50 transition-colors inline-flex items-center justify-center shrink-0 cursor-pointer"
-                              suppressHydrationWarning
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <span aria-hidden="true" className="text-slate-300 select-none text-xs">
-                              |
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onRequestDelete?.(item);
-                              }}
-                              aria-label={`Hapus penawaran ${item.quotation_number}`}
-                              title="Hapus dokumen penawaran draf"
-                              className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors inline-flex items-center justify-center cursor-pointer shrink-0"
-                              suppressHydrationWarning
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </>
-                        ) : isApproved ? (
-                          <>
-                            <button
-                              type="button"
-                              disabled
-                              aria-disabled="true"
-                              title="Penawaran sudah disetujui dan terkunci total (Read-Only)"
-                              className="p-1.5 rounded-lg text-slate-300 cursor-not-allowed inline-flex items-center justify-center shrink-0"
-                              suppressHydrationWarning
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <span aria-hidden="true" className="text-slate-200 select-none text-xs">
-                              |
-                            </span>
-                            <button
-                              type="button"
-                              disabled
-                              aria-disabled="true"
-                              title="Penawaran yang telah disetujui tidak dapat dihapus"
-                              className="p-1.5 rounded-lg text-slate-300 cursor-not-allowed inline-flex items-center justify-center shrink-0"
-                              suppressHydrationWarning
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </>
+                      <div className="inline-flex items-center justify-end shrink-0">
+                        {!isApproved ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onRequestEdit?.(item);
+                            }}
+                            aria-label={`Ubah penawaran ${item.quotation_number}`}
+                            title={
+                              isDraft
+                                ? "Ubah dokumen penawaran draf"
+                                : "Revisi penawaran (status otomatis kembali ke Draf)"
+                            }
+                            className="p-1.5 rounded-lg text-[#19376d] hover:bg-blue-50 transition-colors inline-flex items-center justify-center shrink-0 cursor-pointer"
+                            suppressHydrationWarning
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
                         ) : (
-                          <>
-                            <button
-                              type="button"
-                              disabled
-                              aria-disabled="true"
-                              title={
-                                isRejected
-                                  ? "Penawaran berstatus ditolak tidak dapat diubah"
-                                  : "Penawaran berstatus terkirim (menunggu persetujuan customer, rincian terkunci)"
-                              }
-                              className="p-1.5 rounded-lg text-slate-300 cursor-not-allowed inline-flex items-center justify-center shrink-0"
-                              suppressHydrationWarning
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <span aria-hidden="true" className="text-slate-200 select-none text-xs">
-                              |
-                            </span>
-                            <button
-                              type="button"
-                              disabled
-                              aria-disabled="true"
-                              title={
-                                isRejected
-                                  ? "Penawaran berstatus ditolak tidak dapat dihapus"
-                                  : "Penawaran berstatus terkirim tidak dapat dihapus"
-                              }
-                              className="p-1.5 rounded-lg text-slate-300 cursor-not-allowed inline-flex items-center justify-center shrink-0"
-                              suppressHydrationWarning
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </>
+                          <button
+                            type="button"
+                            disabled
+                            aria-disabled="true"
+                            title="Penawaran sudah disetujui dan terkunci total (Read-Only)"
+                            className="p-1.5 rounded-lg text-slate-300 cursor-not-allowed inline-flex items-center justify-center shrink-0"
+                            suppressHydrationWarning
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
                         )}
                       </div>
                     </td>
