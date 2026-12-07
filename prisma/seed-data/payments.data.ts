@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import type { PrismaClient } from '../../generated/prisma/client';
 
 export const PARTNER_JASA_ID = '00000000-0000-0000-0000-000000000001';
@@ -38,7 +39,6 @@ export function buildSeedServiceRequests(dudiCustomerId: string | null) {
       id: SERVICE_REQUEST_BARU_ID,
       partner_id: PARTNER_JASA_ID,
       customer_id: dudiCustomerId,
-      customer_user_id: CUSTOMER_M1_USER_ID,
       customer_name: 'Dudi Santoso',
       customer_email: 'dudi.santoso@gmail.com',
       customer_phone: '081711223344',
@@ -50,7 +50,6 @@ export function buildSeedServiceRequests(dudiCustomerId: string | null) {
       id: SERVICE_REQUEST_QUOTED_ID,
       partner_id: PARTNER_JASA_ID,
       customer_id: dudiCustomerId,
-      customer_user_id: CUSTOMER_M1_USER_ID,
       customer_name: 'Dudi Santoso',
       customer_email: 'dudi.santoso@gmail.com',
       customer_phone: '081711223344',
@@ -72,6 +71,20 @@ const SAMPLE_PAYMENT_INVOICE_NUMBERS = [
  * Helper seeder untuk menyinkronkan data sesi pembayaran Midtrans Snap (payments)
  * dan log audit webhook (webhook_events) tanpa menggunakan konversi float JS.
  */
+export function createRandomTrackingCodeGenerator(existingCodes: Iterable<string>): () => string {
+  const used = new Set<string>(existingCodes);
+  return () => {
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const code = String(randomInt(0, 100_000_000)).padStart(8, '0');
+      if (!used.has(code)) {
+        used.add(code);
+        return code;
+      }
+    }
+    throw new Error('Gagal menghasilkan kode lacak acak 8 digit unik untuk seed.');
+  };
+}
+
 export async function seedPaymentsAndWebhookEvents(prisma: PrismaClient): Promise<number> {
   const seededInvoices = await prisma.invoices.findMany({
     where: {

@@ -15,6 +15,7 @@ model partner_profiles {
   is_verified       Boolean             @default(false)
   created_at        DateTime            @default(now()) @db.Timestamptz(6)
   updated_at        DateTime            @default(now()) @db.Timestamptz(6)
+  customers         customers[]
   products_services products_services[]
   quotations        quotations[]
   orders            orders[]
@@ -30,9 +31,8 @@ model service_requests {
   id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   partner_id       String           @db.Uuid
   customer_id      String?          @db.Uuid
-  customer_user_id String?          @db.Uuid
   customer_name    String           @db.VarChar(150)
-  customer_email   String           @db.VarChar(255)
+  customer_email   String?          @db.VarChar(255)
   customer_phone   String           @db.VarChar(20)
   title            String           @db.VarChar(200)
   description      String?
@@ -44,25 +44,26 @@ model service_requests {
   quotations       quotations?
 
   @@index([partner_id], map: "idx_service_requests_partner_id")
-  @@index([customer_user_id], map: "idx_service_requests_customer_user_id")
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model customers {
   id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  user_id          String?            @db.Uuid
+  partner_id       String             @default(dbgenerated("'00000000-0000-0000-0000-000000000001'::uuid")) @db.Uuid
   name             String             @db.VarChar(150)
-  email            String             @unique @db.VarChar(255)
-  phone            String             @unique @db.VarChar(20)
+  email            String?            @db.VarChar(255)
+  phone            String             @db.VarChar(20)
   address          String?
   created_at       DateTime           @default(now()) @db.Timestamptz(6)
   updated_at       DateTime           @default(now()) @db.Timestamptz(6)
+  partner_profiles partner_profiles   @relation(fields: [partner_id], references: [partner_id], onDelete: Restrict, onUpdate: Cascade, map: "fk_customers_partner")
   invoices         invoices[]
   orders           orders[]
   quotations       quotations[]
   service_requests service_requests[]
 
-  @@index([user_id], map: "idx_customers_user_id")
+  @@unique([partner_id, phone], map: "uq_customers_partner_phone")
+  @@index([partner_id], map: "idx_customers_partner_id")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -102,24 +103,27 @@ model invoice_items {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model invoices {
-  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  invoice_number  String          @unique @db.VarChar(30)
-  quotation_id    String?         @unique @db.Uuid
-  order_id        String?         @unique @db.Uuid
-  customer_id     String          @db.Uuid
-  partner_id      String          @db.Uuid
-  invoice_date    DateTime        @default(dbgenerated("CURRENT_DATE")) @db.Date
-  due_date        DateTime?       @db.Date
-  status          String          @default("UNPAID") @db.VarChar(20)
-  subtotal        Decimal         @default(0) @db.Decimal(15, 2)
-  discount_amount Decimal         @default(0) @db.Decimal(15, 2)
-  tax_amount      Decimal         @default(0) @db.Decimal(15, 2)
-  total_amount    Decimal         @default(0) @db.Decimal(15, 2)
-  paid_at         DateTime?       @db.Timestamptz(6)
-  payment_method  String?         @db.VarChar(50)
-  snap_token      String?
-  created_at      DateTime        @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime        @default(now()) @db.Timestamptz(6)
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invoice_number       String           @unique @db.VarChar(30)
+  tracking_code        String           @unique(map: "uq_invoices_tracking_code") @db.VarChar(8)
+  quotation_id         String?          @unique @db.Uuid
+  order_id             String?          @unique @db.Uuid
+  customer_id          String           @db.Uuid
+  partner_id           String           @db.Uuid
+  invoice_date         DateTime         @default(dbgenerated("CURRENT_DATE")) @db.Date
+  due_date             DateTime?        @db.Date
+  status               String           @default("UNPAID") @db.VarChar(20)
+  subtotal             Decimal          @default(0) @db.Decimal(15, 2)
+  discount_amount      Decimal          @default(0) @db.Decimal(15, 2)
+  tax_amount           Decimal          @default(0) @db.Decimal(15, 2)
+  total_amount         Decimal          @default(0) @db.Decimal(15, 2)
+  paid_at              DateTime?        @db.Timestamptz(6)
+  sent_at              DateTime?        @db.Timestamptz(6)
+  payment_method       String?          @db.VarChar(50)
+  snap_token       String?
+  shipping_address String?
+  created_at       DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime         @default(now()) @db.Timestamptz(6)
   invoice_items    invoice_items[]
   payments         payments[]
   webhook_events   webhook_events[]
@@ -214,13 +218,14 @@ model orders {
   order_number      String        @unique @db.VarChar(30)
   customer_id       String        @db.Uuid
   partner_id        String        @db.Uuid
-  status            String        @default("baru") @db.VarChar(20)
+  status            String           @default("NEW") @db.VarChar(20)
   subtotal          Decimal       @default(0) @db.Decimal(15, 2)
-  discount_amount   Decimal       @default(0) @db.Decimal(15, 2)
-  tax_amount        Decimal       @default(0) @db.Decimal(15, 2)
-  total_amount      Decimal       @default(0) @db.Decimal(15, 2)
-  created_at        DateTime      @default(now()) @db.Timestamptz(6)
-  status_updated_at DateTime      @default(now()) @db.Timestamptz(6)
+  discount_amount   Decimal          @default(0) @db.Decimal(15, 2)
+  tax_amount        Decimal          @default(0) @db.Decimal(15, 2)
+  total_amount      Decimal          @default(0) @db.Decimal(15, 2)
+  shipping_address  String?
+  created_at        DateTime         @default(now()) @db.Timestamptz(6)
+  status_updated_at DateTime         @default(now()) @db.Timestamptz(6)
   invoices          invoices?
   order_items       order_items[]
   customers         customers        @relation(fields: [customer_id], references: [id], onUpdate: NoAction, map: "fk_orders_customer")
