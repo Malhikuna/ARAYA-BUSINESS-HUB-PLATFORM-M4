@@ -1,4 +1,5 @@
 import { prisma } from '../prisma';
+import { getPhoneLookupVariants } from '../phone-format';
 import { calculateQuotationTotals, roundHalfUp } from './calculation.service';
 import { partnerExistsInDb, SEEDED_PARTNER_JASA_ID } from './partner-profile.service';
 import {
@@ -8,18 +9,17 @@ import {
   QuotationForbiddenError,
   QuotationNotFoundError,
   QuotationValidationError,
-  InvalidQuotationStatusError,
   serializeQuotationFinancials,
-  type QuotationStatus,
 } from './quotation.schema';
+import { updateQuotation, updateQuotationStatus } from './quotation-workflow';
 
-export { calculateQuotationTotals, roundHalfUp };
+export { calculateQuotationTotals, roundHalfUp, updateQuotation, updateQuotationStatus };
 export * from './quotation.schema';
 
 const QUOTATION_INCLUDE = {
   customers: true,
   service_requests: {
-    select: { id: true, title: true, status: true, customer_user_id: true },
+    select: { id: true, title: true, status: true },
   },
   quotation_items: {
     include: {
@@ -52,7 +52,6 @@ export async function getQuotations(query: {
   search?: string;
   status?: string;
   customer_id?: string;
-  customer_user_id?: string;
   partner_id?: string;
   page?: number;
   limit?: number;
@@ -145,14 +144,11 @@ async function resolveServiceRequestForQuotation(
 
   if (req.customer_id) return req.customer_id;
 
-  const normalizedReqEmail = req.customer_email?.trim().toLowerCase() ?? null;
+  const phoneVariants = getPhoneLookupVariants(req.customer_phone);
   const existing = await tx.customers.findFirst({
     where: {
       partner_id: partnerId,
-      OR: [
-        ...(normalizedReqEmail ? [{ email: { equals: normalizedReqEmail, mode: 'insensitive' as const } }] : []),
-        { phone: req.customer_phone },
-      ],
+      phone: { in: phoneVariants },
     },
   });
   if (existing) {
@@ -163,7 +159,7 @@ async function resolveServiceRequestForQuotation(
     data: {
       partner_id: partnerId,
       name: req.customer_name,
-      email: normalizedReqEmail,
+      email: req.customer_email?.trim() ? req.customer_email.trim().toLowerCase() : null,
       phone: req.customer_phone,
     },
   });
@@ -214,7 +210,9 @@ export async function createQuotation(rawInput: unknown, authPartnerId?: string)
     );
   }
 
-  const totals = calculateQuotationTotals(data.items);
+  // PRD v4.2: PPN dihapus dari transaksi M4 — selalu tax_rate = 0, tax_amount = 0
+  const zeroTaxItems = data.items.map((item) => ({ ...item, tax_rate: 0 }));
+  const totals = calculateQuotationTotals(zeroTaxItems);
 
   const created = await prisma.$transaction(async (tx) => {
     let customerId = data.customer_id;
@@ -287,54 +285,4 @@ export async function createQuotation(rawInput: unknown, authPartnerId?: string)
   });
 
   return serializeQuotationFinancials(created);
-}
-
-export async function updateQuotationStatus(
-  id: string,
-  newStatus: QuotationStatus,
-  actor: { isAdmin?: boolean } = {}
-) {
-  const quotation = await getQuotationById(id);
-
-  if (quotation.status === 'disetujui' || quotation.status === 'ditolak') {
-    if (quotation.status !== newStatus) {
-      throw new InvalidQuotationStatusError(
-        `Penawaran yang sudah berstatus '${quotation.status}' bersifat final dan tidak dapat diubah lagi.`
-      );
-    }
-  }
-
-  if (newStatus === 'disetujui' && !actor.isAdmin) {
-    throw new QuotationForbiddenError(
-      'Partner tidak dapat menyetujui penawaran sendiri. Persetujuan hanya dapat dilakukan oleh Customer (BR-06).'
-    );
-  }
-
-  const allowedTransitions: Record<string, QuotationStatus[]> = {
-    draf: ['draf', 'terkirim', 'ditolak'],
-    terkirim: ['terkirim', 'disetujui', 'ditolak'],
-    disetujui: ['disetujui'],
-    ditolak: ['ditolak'],
-  };
-
-  const allowedNext = allowedTransitions[quotation.status] || [];
-  if (!allowedNext.includes(newStatus)) {
-    throw new InvalidQuotationStatusError(
-      `Transisi status tidak valid dari '${quotation.status}' ke '${newStatus}'.`
-    );
-  }
-
-  const now = new Date();
-  const updated = await prisma.quotations.update({
-    where: { id: quotation.id },
-    data: {
-      status: newStatus,
-      ...(newStatus === 'terkirim' && !quotation.sent_at ? { sent_at: now } : {}),
-      ...(newStatus === 'disetujui' && !quotation.approved_at ? { approved_at: now } : {}),
-      updated_at: now,
-    },
-    include: QUOTATION_INCLUDE,
-  });
-
-  return serializeQuotationFinancials(updated);
 }

@@ -131,59 +131,73 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
       // Format nomor unik harus PNW-YYYYMM-XXXX (contoh: PNW-202611-0001) agar tidak bentrok saat ganti bulan
       assert.match(json.data.quotation_number, /^PNW-\d{6}-\d{4}$/);
       assert.equal(json.data.status, 'draf');
+      assert.equal(json.data.tax_amount, '0.00');
       assert.equal(json.data.quotation_items.length, 1);
 
-      // Partner tidak boleh mengubah status langsung menjadi disetujui via PATCH /status (BR-06)
-      const forbiddenApproveRes = await updateQuotationStatusHandler(
-        new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
-          body: JSON.stringify({ status: 'disetujui' }),
-        }),
-        { params: Promise.resolve({ id: json.data.id }) }
-      );
-      assert.equal(forbiddenApproveRes.status, 403);
+      try {
+        // Tidak boleh loncat langsung draf -> disetujui (422)
+        const invalidJumpRes = await updateQuotationStatusHandler(
+          new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
+            body: JSON.stringify({ status: 'disetujui' }),
+          }),
+          { params: Promise.resolve({ id: json.data.id }) }
+        );
+        assert.equal(invalidJumpRes.status, 422);
 
-      // Uji alur status ketat SRS: draf -> terkirim -> ditolak
-      const patchSentRes = await updateQuotationStatusHandler(
-        new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
-          body: JSON.stringify({ status: 'terkirim' }),
-        }),
-        { params: Promise.resolve({ id: json.data.id }) }
-      );
-      assert.equal(patchSentRes.status, 200);
-      const sentJson = await patchSentRes.json();
-      assert.equal(sentJson.data.status, 'terkirim');
+        // Uji alur status ketat v4.2: draf -> terkirim -> disetujui (status ditolak dihapus & ditolak 400)
+        const patchSentRes = await updateQuotationStatusHandler(
+          new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
+            body: JSON.stringify({ status: 'terkirim' }),
+          }),
+          { params: Promise.resolve({ id: json.data.id }) }
+        );
+        assert.equal(patchSentRes.status, 200);
+        const sentJson = await patchSentRes.json();
+        assert.equal(sentJson.data.status, 'terkirim');
 
-      const patchReq = new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
-        body: JSON.stringify({ status: 'ditolak' }),
-      });
+        const rejectedRemovedRes = await updateQuotationStatusHandler(
+          new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
+            body: JSON.stringify({ status: 'ditolak' }),
+          }),
+          { params: Promise.resolve({ id: json.data.id }) }
+        );
+        assert.equal(rejectedRemovedRes.status, 400);
 
-      const patchRes = await updateQuotationStatusHandler(patchReq, {
-        params: Promise.resolve({ id: json.data.id }),
-      });
+        const patchApproveRes = await updateQuotationStatusHandler(
+          new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
+            body: JSON.stringify({ status: 'disetujui' }),
+          }),
+          { params: Promise.resolve({ id: json.data.id }) }
+        );
+        assert.equal(patchApproveRes.status, 200);
+        const patchJson = await patchApproveRes.json();
+        assert.equal(patchJson.success, true);
+        assert.equal(patchJson.data.status, 'disetujui');
 
-      assert.equal(patchRes.status, 200);
-      const patchJson = await patchRes.json();
-      assert.equal(patchJson.success, true);
-      assert.equal(patchJson.data.status, 'ditolak');
+        // Uji ambil detail quotation
+        const getDetailReq = new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}`, {
+          headers: { authorization: 'Bearer mock-partner-token' },
+        });
+        const getDetailRes = await getQuotationByIdHandler(getDetailReq, {
+          params: Promise.resolve({ id: json.data.id }),
+        });
 
-      // Uji ambil detail quotation
-      const getDetailReq = new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}`, {
-        headers: { authorization: 'Bearer mock-partner-token' },
-      });
-      const getDetailRes = await getQuotationByIdHandler(getDetailReq, {
-        params: Promise.resolve({ id: json.data.id }),
-      });
-
-      assert.equal(getDetailRes.status, 200);
-      const detailJson = await getDetailRes.json();
-      assert.equal(detailJson.data.id, json.data.id);
-      assert.equal(detailJson.data.status, 'ditolak');
+        assert.equal(getDetailRes.status, 200);
+        const detailJson = await getDetailRes.json();
+        assert.equal(detailJson.data.id, json.data.id);
+        assert.equal(detailJson.data.status, 'disetujui');
+      } finally {
+        await prisma.quotation_items.deleteMany({ where: { quotation_id: json.data.id } });
+        await prisma.quotations.delete({ where: { id: json.data.id } }).catch(() => undefined);
+      }
     });
 
     it('GET /api/m4/v1/quotations harus mengembalikan daftar penawaran terpaginasi (200)', async () => {

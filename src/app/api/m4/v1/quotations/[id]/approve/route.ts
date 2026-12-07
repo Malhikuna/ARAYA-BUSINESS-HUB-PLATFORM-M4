@@ -1,12 +1,11 @@
-import { resolveRequestAuthUser } from '@/lib/auth/guard';
-import { isAdminRole, isCustomerRole } from '@/lib/auth/partner-guard';
+import { requireServicePartner } from '@/lib/auth/partner-guard';
 import { createAuthErrorResponse, createSuccessResponse, generateTraceId } from '@/lib/auth/response';
 import {
   InvalidQuotationStatusError,
   QuotationForbiddenError,
   QuotationNotFoundError,
 } from '@/lib/services/quotation.schema';
-import { approveQuotationByCustomer } from '@/lib/services/quotation-workflow';
+import { approveQuotationByPartner } from '@/lib/services/quotation-workflow';
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -16,28 +15,22 @@ export async function POST(request: Request, { params }: RouteParams) {
   const traceId = request.headers.get('x-request-id') || generateTraceId();
 
   try {
-    const { user, invalidToken } = await resolveRequestAuthUser(request);
-    if (invalidToken || !user) {
-      return createAuthErrorResponse(
-        'UNAUTHENTICATED',
-        'Autentikasi Customer M1 diperlukan untuk menyetujui penawaran.',
-        traceId,
-        401
-      );
+    const auth = await requireServicePartner(request, { traceId, requireAuth: true });
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    const isAdmin = isAdminRole(user.role);
-    if (!isAdmin && !isCustomerRole(user.role)) {
+    if (!auth.partnerProfile) {
       return createAuthErrorResponse(
         'FORBIDDEN',
-        'Hanya Customer pemilik penawaran atau Administrator yang dapat menyetujui penawaran.',
+        'Hanya Partner Jasa pemilik penawaran yang dapat menandai penawaran disetujui (BR-03).',
         traceId,
         403
       );
     }
 
     const { id } = await params;
-    const approved = await approveQuotationByCustomer(id, { userId: user.userId, isAdmin });
+    const approved = await approveQuotationByPartner(id, auth.partnerProfile.partner_id);
     return createSuccessResponse(approved, 200, traceId);
   } catch (error) {
     if (error instanceof QuotationNotFoundError) {

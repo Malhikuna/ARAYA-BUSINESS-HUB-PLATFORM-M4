@@ -89,12 +89,13 @@ describe('Quotation to Invoice Conversion Test Suite (M4-US2 / PRO-20)', () => {
   });
 
   describe('2. Endpoint HTTP Route Handler Tests', () => {
-    it('Endpoint POST mengonversi quotation ACCEPTED dan mengembalikan HTTP 201 dengan status Belum lunas', async () => {
+    it('Endpoint POST mengonversi quotation ACCEPTED oleh Partner pemilik dan mengembalikan HTTP 201 dengan status Belum lunas', async () => {
       const req = new Request('http://localhost:3000/api/v1/quotations/quo_01J9ZK8W2F/convert', {
         method: 'POST',
         headers: {
-          'x-user-id': 'usr_admin',
-          'x-user-role': 'Admin',
+          'x-user-id': 'usr_partner_01',
+          'x-user-role': 'Partner',
+          'x-partner-id': 'ptr_01J9ZN5R1D',
         },
       });
 
@@ -107,12 +108,28 @@ describe('Quotation to Invoice Conversion Test Suite (M4-US2 / PRO-20)', () => {
       assert.equal(json.data.invoice.grand_total, '166500.00');
     });
 
-    it('Endpoint POST menolak jika status quotation DRAFT dengan status 422 QUOTATION_NOT_APPROVED', async () => {
-      const req = new Request('http://localhost:3000/api/v1/quotations/quo_draft_001/convert', {
+    it('Endpoint POST menolak Admin dengan HTTP 403 FORBIDDEN (BR-03)', async () => {
+      const req = new Request('http://localhost:3000/api/v1/quotations/quo_01J9ZK8W2F/convert', {
         method: 'POST',
         headers: {
           'x-user-id': 'usr_admin',
           'x-user-role': 'Admin',
+        },
+      });
+
+      const res = await POST(req, { params: Promise.resolve({ id: 'quo_01J9ZK8W2F' }) });
+      assert.equal(res.status, 403);
+      const json = await res.json();
+      assert.equal(json.error.code, 'FORBIDDEN');
+    });
+
+    it('Endpoint POST menolak jika status quotation DRAFT dengan status 422 QUOTATION_NOT_APPROVED', async () => {
+      const req = new Request('http://localhost:3000/api/v1/quotations/quo_draft_001/convert', {
+        method: 'POST',
+        headers: {
+          'x-user-id': 'usr_partner_01',
+          'x-user-role': 'Partner',
+          'x-partner-id': 'ptr_01J9ZN5R1D',
         },
       });
 
@@ -128,8 +145,9 @@ describe('Quotation to Invoice Conversion Test Suite (M4-US2 / PRO-20)', () => {
       const req = new Request('http://localhost:3000/api/v1/quotations/quo_not_found/convert', {
         method: 'POST',
         headers: {
-          'x-user-id': 'usr_admin',
-          'x-user-role': 'Admin',
+          'x-user-id': 'usr_partner_01',
+          'x-user-role': 'Partner',
+          'x-partner-id': 'ptr_01J9ZN5R1D',
         },
       });
 

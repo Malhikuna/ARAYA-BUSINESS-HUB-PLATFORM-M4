@@ -1,11 +1,9 @@
 export type Role =
   | 'Admin'
   | 'Partner'
-  | 'Customer'
   | 'kasir'
   | 'admin'
   | 'partner'
-  | 'customer'
   | 'administrator'
   | 'super_admin'
   | 'manajer';
