@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const traceId = request.headers.get('x-request-id') || generateTraceId();
 
   try {
-    const auth = await authorizePartnerOrAdmin(request, { traceId });
+    const auth = await authorizePartnerOrAdmin(request, { traceId, requireAuth: true });
     if (!auth.ok) {
       return auth.response;
     }
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   const traceId = request.headers.get('x-request-id') || generateTraceId();
 
   try {
-    const auth = await authorizePartnerOrAdmin(request, { traceId });
+    const auth = await authorizePartnerOrAdmin(request, { traceId, requireAuth: true });
     if (!auth.ok) {
       return auth.response;
     }
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     return createSuccessResponse(customer, 201, traceId);
   } catch (error) {
     if (error instanceof CustomerValidationError) {
-      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 400, error.fields);
+      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 422, error.fields);
     }
 
     if (error instanceof CustomerUnprocessableError) {

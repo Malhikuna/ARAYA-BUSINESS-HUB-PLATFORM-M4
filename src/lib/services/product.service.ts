@@ -7,21 +7,17 @@ import {
   ProductNotFoundError,
   ProductHasTransactionsError,
   ProductUnprocessableError,
-  ProductBulkImportError,
   formatZodError,
   normalizeProductType,
-  withAutoServiceSku,
+  generateAutoSku,
   type CreateProductInput,
   type UpdateProductInput,
   type GetProductsQuery,
-  type BulkImportFailedRow,
-  type BulkImportResult,
 } from './product.schema';
 import {
   resolvePartnerForProductWrite,
   assertProductTypeMatchesPartner,
-  createProductsBulk,
-} from './product-bulk.service';
+} from './product-partner-guard';
 
 export {
   createProductSchema,
@@ -31,15 +27,12 @@ export {
   ProductNotFoundError,
   ProductHasTransactionsError,
   ProductUnprocessableError,
-  ProductBulkImportError,
   formatZodError,
   normalizeProductType,
-  createProductsBulk,
+  generateAutoSku,
   type CreateProductInput,
   type UpdateProductInput,
   type GetProductsQuery,
-  type BulkImportFailedRow,
-  type BulkImportResult,
 };
 
 const TAX_RATE_SELECT = {
@@ -50,24 +43,48 @@ const TAX_RATE_SELECT = {
   },
 } as const;
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_AUTO_SKU_RETRIES = 10;
+
+async function allocateUniqueAutoSku(type: 'PRODUCT' | 'SERVICE'): Promise<string> {
+  for (let attempt = 0; attempt < MAX_AUTO_SKU_RETRIES; attempt++) {
+    const candidate = generateAutoSku(type);
+    const existing = await prisma.products_services.findUnique({ where: { sku: candidate } });
+    if (!existing) return candidate;
+  }
+  throw new DuplicateSkuError(generateAutoSku(type));
+}
+
 export async function getProducts(query: GetProductsQuery = {}) {
   const page = Math.max(1, Number(query.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
   const skip = (page - 1) * limit;
   const search = query.search?.trim();
 
+  const normalizedType = query.type ? normalizeProductType(query.type) : undefined;
+
+  if (query.partner_id && !UUID_REGEX.test(query.partner_id)) {
+    return {
+      items: [],
+      meta: { page, limit, total: 0, totalPages: 1 },
+    };
+  }
+
   const where: Record<string, unknown> = {};
 
   if (search) {
+    // TB-06: SKU jasa disembunyikan di UI sehingga pencarian SKU hanya berlaku untuk tipe PRODUCT
     where.OR = [
       { name: { contains: search, mode: 'insensitive' as const } },
-      { sku: { contains: search, mode: 'insensitive' as const } },
+      ...(normalizedType === 'SERVICE'
+        ? []
+        : [{ AND: [{ type: 'PRODUCT' }, { sku: { contains: search, mode: 'insensitive' as const } }] }]),
       { description: { contains: search, mode: 'insensitive' as const } },
     ];
   }
 
-  if (query.type) {
-    where.type = normalizeProductType(query.type);
+  if (normalizedType) {
+    where.type = normalizedType;
   }
 
   if (query.is_active !== undefined) {
@@ -75,7 +92,7 @@ export async function getProducts(query: GetProductsQuery = {}) {
   }
 
   if (query.partner_id) {
-    where.partner_id = query.partner_id;
+    where.partner_id = query.partner_id.toLowerCase();
   }
 
   const [items, total] = await Promise.all([
@@ -101,6 +118,9 @@ export async function getProducts(query: GetProductsQuery = {}) {
 }
 
 export async function getProductById(id: string) {
+  if (!UUID_REGEX.test(id)) {
+    throw new ProductNotFoundError(id);
+  }
   const product = await prisma.products_services.findUnique({
     where: { id },
     include: { tax_rates: TAX_RATE_SELECT },
@@ -118,9 +138,14 @@ export async function createProduct(
   authPartnerId?: string,
   options: { isAdmin?: boolean } = {}
 ) {
-  const parsed = createProductSchema.safeParse(withAutoServiceSku(rawInput));
+  const normalizedRaw =
+    rawInput && typeof rawInput === 'object' && typeof (rawInput as Record<string, unknown>).sku === 'string' && !(rawInput as Record<string, unknown>).sku?.toString().trim()
+      ? { ...(rawInput as Record<string, unknown>), sku: undefined }
+      : rawInput;
+
+  const parsed = createProductSchema.safeParse(normalizedRaw);
   if (!parsed.success) {
-    throw new ProductValidationError('Data produk/jasa tidak valid.', formatZodError(parsed.error));
+    throw new ProductValidationError('Data belum lengkap atau tidak valid.', formatZodError(parsed.error));
   }
 
   const data = parsed.data;
@@ -129,37 +154,37 @@ export async function createProduct(
     authPartnerId,
     isAdmin,
   });
-  assertProductTypeMatchesPartner(data.type, partnerProfile.tipe_usaha, isAdmin || Boolean(authPartnerId));
 
-  const existingSku = await prisma.products_services.findUnique({
-    where: { sku: data.sku },
-  });
-  if (existingSku) {
-    throw new DuplicateSkuError(data.sku);
-  }
+  // BR-02: bila type tidak dikirim, otomatis mewarisi tipe_usaha partner pemilik
+  const resolvedType: 'PRODUCT' | 'SERVICE' =
+    (data.type as 'PRODUCT' | 'SERVICE' | undefined) ??
+    (partnerProfile.tipe_usaha === 'jasa' ? 'SERVICE' : 'PRODUCT');
 
-  if (data.tax_rate_id) {
-    const taxRate = await prisma.tax_rates.findUnique({
-      where: { id: data.tax_rate_id },
-    });
-    if (!taxRate) {
-      throw new ProductValidationError('Data pajak tidak valid.', {
-        tax_rate_id: `Tarif pajak dengan ID '${data.tax_rate_id}' tidak ditemukan.`,
-      });
+  assertProductTypeMatchesPartner(resolvedType, partnerProfile.tipe_usaha, isAdmin || Boolean(authPartnerId));
+
+  let resolvedSku: string;
+  if (data.sku) {
+    const existingSku = await prisma.products_services.findUnique({ where: { sku: data.sku } });
+    if (existingSku) {
+      throw new DuplicateSkuError(data.sku);
     }
+    resolvedSku = data.sku;
+  } else {
+    resolvedSku = await allocateUniqueAutoSku(resolvedType);
   }
 
+  // PRD Bab 4.2 #1: PPN di luar lingkup rilis ini sehingga tax_rate_id selalu NULL
   return prisma.products_services.create({
     data: {
-      sku: data.sku,
+      sku: resolvedSku,
       name: data.name,
       description: data.description ?? null,
-      type: data.type,
+      type: resolvedType,
       unit: data.unit ?? 'pcs',
-      stock: data.type === 'SERVICE' ? 0 : (data.stock ?? 0),
+      stock: resolvedType === 'SERVICE' ? 0 : (data.stock ?? 0),
       price: data.price,
       partner_id: partnerProfile.partner_id,
-      tax_rate_id: data.tax_rate_id ?? null,
+      tax_rate_id: null,
       is_active: data.is_active ?? true,
     },
     include: { tax_rates: TAX_RATE_SELECT },
@@ -169,9 +194,19 @@ export async function createProduct(
 export async function updateProduct(id: string, rawInput: unknown) {
   const existing = await getProductById(id);
 
-  const parsed = updateProductSchema.safeParse(rawInput);
+  // PRD v4.2 Bab 4.2 #1 & Bab 6.2: abaikan partner_id & sku saat update (read-only)
+  const sanitizedInput =
+    rawInput && typeof rawInput === 'object'
+      ? Object.fromEntries(
+          Object.entries(rawInput as Record<string, unknown>).filter(
+            ([key]) => key !== 'partner_id' && key !== 'sku'
+          )
+        )
+      : rawInput;
+
+  const parsed = updateProductSchema.safeParse(sanitizedInput);
   if (!parsed.success) {
-    throw new ProductValidationError('Data pembaruan produk/jasa tidak valid.', formatZodError(parsed.error));
+    throw new ProductValidationError('Data belum lengkap atau tidak valid.', formatZodError(parsed.error));
   }
 
   const data = parsed.data;
@@ -184,26 +219,6 @@ export async function updateProduct(id: string, rawInput: unknown) {
     );
   }
 
-  if (data.sku) {
-    const existingSku = await prisma.products_services.findUnique({
-      where: { sku: data.sku },
-    });
-    if (existingSku && existingSku.id !== id) {
-      throw new DuplicateSkuError(data.sku);
-    }
-  }
-
-  if (data.tax_rate_id) {
-    const taxRate = await prisma.tax_rates.findUnique({
-      where: { id: data.tax_rate_id },
-    });
-    if (!taxRate) {
-      throw new ProductValidationError('Data pajak tidak valid.', {
-        tax_rate_id: `Tarif pajak dengan ID '${data.tax_rate_id}' tidak ditemukan.`,
-      });
-    }
-  }
-
   const nextStock =
     existing.type === 'SERVICE'
       ? 0
@@ -211,17 +226,15 @@ export async function updateProduct(id: string, rawInput: unknown) {
       ? data.stock
       : undefined;
 
-  // partner_id dan type tidak pernah ditulis ulang saat update
+  // sku, partner_id, type, dan tax_rate_id tidak pernah ditulis ulang saat update
   return prisma.products_services.update({
     where: { id },
     data: {
-      ...(data.sku && { sku: data.sku }),
       ...(data.name && { name: data.name }),
       ...(data.description !== undefined && { description: data.description }),
       ...(data.unit && { unit: data.unit }),
       ...(nextStock !== undefined && { stock: nextStock }),
       ...(data.price !== undefined && { price: data.price }),
-      ...(data.tax_rate_id !== undefined && { tax_rate_id: data.tax_rate_id }),
       ...(data.is_active !== undefined && { is_active: data.is_active }),
       updated_at: new Date(),
     },
@@ -232,15 +245,16 @@ export async function updateProduct(id: string, rawInput: unknown) {
 export async function deleteProduct(id: string) {
   await getProductById(id);
 
-  const [quotationItemsCount, invoiceItemsCount, orderItemsCount] = await Promise.all([
+  const [quotationItemsCount, invoiceItemsCount, orderItemsCount, serviceRequestsCount] = await Promise.all([
     prisma.quotation_items.count({ where: { product_service_id: id } }),
     prisma.invoice_items.count({ where: { product_service_id: id } }),
     prisma.order_items.count({ where: { product_service_id: id } }),
+    prisma.service_requests.count({ where: { product_service_id: id } }),
   ]);
 
-  if (quotationItemsCount > 0 || invoiceItemsCount > 0 || orderItemsCount > 0) {
+  if (quotationItemsCount > 0 || invoiceItemsCount > 0 || orderItemsCount > 0 || serviceRequestsCount > 0) {
     throw new ProductHasTransactionsError(
-      'Produk/jasa tidak dapat dihapus karena tercatat dalam riwayat transaksi penawaran, pesanan, atau tagihan.'
+      'Produk/jasa tidak dapat dihapus karena tercatat dalam riwayat permintaan, penawaran, pesanan, atau tagihan.'
     );
   }
 
