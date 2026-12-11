@@ -31,7 +31,7 @@ export function OrderStatusBadge({
       <span
         className={`inline-flex items-center gap-1.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 whitespace-nowrap ${padding}`}
       >
-        <PackageCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+        <PackageCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
@@ -39,18 +39,18 @@ export function OrderStatusBadge({
   if (canonical === "diproses") {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full font-semibold bg-blue-50 text-[#19376d] whitespace-nowrap ${padding}`}
+        className={`inline-flex items-center gap-1.5 rounded-full font-semibold bg-[#d5f0f6] text-[#0f5368] whitespace-nowrap ${padding}`}
       >
-        <RefreshCw className="w-3.5 h-3.5 text-[#0e7490] shrink-0" />
+        <RefreshCw className="w-3.5 h-3.5 text-[#0e7490] shrink-0" aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-semibold bg-slate-100 text-slate-700 whitespace-nowrap ${padding}`}
+      className={`inline-flex items-center gap-1.5 rounded-full font-semibold bg-amber-100 text-amber-800 whitespace-nowrap ${padding}`}
     >
-      <Inbox className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+      <Inbox className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden="true" />
       <span>{label}</span>
     </span>
   );
@@ -110,7 +110,7 @@ export function OrderProgressStepper({
                       : "bg-slate-200 text-slate-500"
                   }`}
                 >
-                  {isCompleted ? <Check className="w-3 h-3" strokeWidth={3} /> : idx + 1}
+                  {isCompleted ? <Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" /> : idx + 1}
                 </span>
                 <span
                   className={`text-xs font-bold truncate ${
@@ -135,7 +135,7 @@ export function OrderProgressStepper({
       </div>
 
       <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
         <span>Pembaruan terakhir: {formatDateTimeWib(statusUpdatedAt)}</span>
       </div>
     </div>
