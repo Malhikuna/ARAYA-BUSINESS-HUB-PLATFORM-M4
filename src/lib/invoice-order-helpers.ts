@@ -58,7 +58,7 @@ export function evaluateOrderProcessGuard(
       canComplete: false,
       isFinal: true,
       blockedByUnpaidInvoice: false,
-      reason: "Order sudah selesai dan tidak dapat diubah lagi (BR-09).",
+      reason: "Pesanan sudah selesai dan tidak dapat diubah kembali.",
     };
   }
 

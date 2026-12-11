@@ -4,6 +4,7 @@ import React from "react";
 import { ClipboardList, MessageCircle, Store } from "lucide-react";
 import { PermintaanItem } from "@/types/permintaan";
 import { buildWhatsAppUrl } from "@/components/permintaan/whatsapp-url";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface QuotationFromPermintaanCardProps {
   permintaan: PermintaanItem;
@@ -58,7 +59,7 @@ export function QuotationFromPermintaanCard({
                   {permintaan.customerName}
                 </span>
                 <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
-                  Akun customer
+                  Customer tanpa akun
                 </span>
               </div>
             </div>
@@ -77,7 +78,7 @@ export function QuotationFromPermintaanCard({
               >
                 <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>
-                  {contactName} ({permintaan.whatsapp})
+                  {contactName} ({normalizeInitialIndonesianPhone(permintaan.whatsapp)})
                 </span>
               </a>
             ) : (
@@ -91,7 +92,7 @@ export function QuotationFromPermintaanCard({
             <span className="text-slate-400 text-[11px] block mb-1">Sumber permintaan</span>
             <div className="inline-flex items-center gap-2 text-slate-700">
               <Store className="w-4 h-4 text-[#19376d] shrink-0" />
-              <span>Terhubung otomatis dari Katalog Jasa (Etalase M5)</span>
+              <span>Terhubung otomatis dari form permintaan katalog publik</span>
             </div>
           </div>
         </div>

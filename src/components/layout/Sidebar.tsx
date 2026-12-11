@@ -23,10 +23,13 @@ import {
 } from "@/lib/auth/navigation-access";
 import {
   subscribePermintaanStorage,
-  getNewPermintaanCount,
+  getSyncedNewPermintaanCount,
   getServerNewPermintaanCount,
+  hasCachedDbPermintaan,
+  savePermintaanToStorage,
   formatBadgeCount,
 } from "@/lib/data/mock-permintaan";
+import { fetchServiceRequestsFromApi } from "@/lib/data/service-requests-api";
 
 export interface SidebarProps {
   isOpen?: boolean;
@@ -45,11 +48,24 @@ export function Sidebar({
   const { activeRole, tipeUsaha } = useDevRole();
   const newPermintaanCount = useSyncExternalStore(
     subscribePermintaanStorage,
-    getNewPermintaanCount,
+    getSyncedNewPermintaanCount,
     getServerNewPermintaanCount
   );
   const badgeLabel = formatBadgeCount(newPermintaanCount);
 
+  // Sinkronkan jumlah permintaan aktual dari DB untuk badge sidebar Partner Jasa di halaman mana pun
+  useEffect(() => {
+    if (activeRole !== "PARTNER_SERVICE" || hasCachedDbPermintaan()) return;
+    let active = true;
+    fetchServiceRequestsFromApi().then((res) => {
+      if (active && res.ok) {
+        savePermintaanToStorage(res.items);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeRole]);
 
   const desktopOpen = isDesktopOpen !== undefined ? isDesktopOpen : isOpen;
   const mobileOpen = isMobileOpen !== undefined ? isMobileOpen : false;

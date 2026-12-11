@@ -1,63 +1,87 @@
 "use client";
 
 import React from "react";
-import { FileText, Send, CheckCircle2 } from "lucide-react";
+import { FileText, File, SendHorizontal, CheckCircle2 } from "lucide-react";
 
 export interface QuotationMetricCardsProps {
+  totalCount: number;
   drafCount: number;
   terkirimCount: number;
   disetujuiCount: number;
 }
 
 /**
- * 3 Kartu Metrik Ringkasan Modul Penawaran (Draf, Terkirim, Disetujui).
+ * 4 Kartu Metrik Ringkasan Modul Penawaran (Total Penawaran, Draf, Terkirim, Disetujui).
  */
 export function QuotationMetricCards({
+  totalCount,
   drafCount,
   terkirimCount,
   disetujuiCount,
 }: QuotationMetricCardsProps) {
   return (
-    <div className="grid grid-cols-1 @md:grid-cols-2 @2xl:grid-cols-3 gap-3 md:gap-4 lg:gap-5 mb-5 sm:mb-6">
-      {/* 1. Draf */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 shadow-xs flex items-center justify-between gap-3">
-        <div className="space-y-1 min-w-0">
-          <span className="text-xs font-medium text-slate-500">Draf</span>
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">{drafCount}</span>
-            <span className="text-xs text-slate-400">penawaran draf</span>
+    <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-3 md:gap-4 lg:gap-5 mb-5 sm:mb-6">
+      {/* 1. Total Penawaran */}
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between gap-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-600">Total penawaran</span>
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-indigo-50 text-[#19376d] flex items-center justify-center shrink-0">
+            <FileText aria-hidden="true" className="w-4 h-4" />
           </div>
         </div>
-        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-          <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
+        <div className="flex items-baseline gap-2 flex-wrap">
+          <span className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 leading-none tabular-nums">
+            {totalCount}
+          </span>
+          <span className="text-xs text-slate-500">total</span>
         </div>
       </div>
 
-      {/* 2. Terkirim */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 shadow-xs flex items-center justify-between gap-3">
-        <div className="space-y-1 min-w-0">
-          <span className="text-xs font-medium text-slate-500">Terkirim</span>
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">{terkirimCount}</span>
-            <span className="text-xs text-slate-400">penawaran terkirim</span>
+      {/* 2. Draf */}
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between gap-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-600">Draf</span>
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+            <File aria-hidden="true" className="w-4 h-4" />
           </div>
         </div>
-        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-          <Send className="w-4 h-4 sm:w-5 sm:h-5" />
+        <div className="flex items-baseline gap-2 flex-wrap">
+          <span className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 leading-none tabular-nums">
+            {drafCount}
+          </span>
+          <span className="text-xs text-slate-500">draf</span>
         </div>
       </div>
 
-      {/* 3. Disetujui */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 shadow-xs flex items-center justify-between gap-3 @md:col-span-2 @2xl:col-span-1">
-        <div className="space-y-1 min-w-0">
-          <span className="text-xs font-medium text-slate-500">Disetujui</span>
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">{disetujuiCount}</span>
-            <span className="text-xs text-slate-400">penawaran disetujui</span>
+      {/* 3. Terkirim */}
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between gap-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-600">Terkirim</span>
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+            <SendHorizontal aria-hidden="true" className="w-4 h-4" />
           </div>
         </div>
-        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-          <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
+        <div className="flex items-baseline gap-2 flex-wrap">
+          <span className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 leading-none tabular-nums">
+            {terkirimCount}
+          </span>
+          <span className="text-xs text-slate-500">menunggu persetujuan</span>
+        </div>
+      </div>
+
+      {/* 4. Disetujui */}
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between gap-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-600">Disetujui</span>
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <CheckCircle2 aria-hidden="true" className="w-4 h-4" />
+          </div>
+        </div>
+        <div className="flex items-baseline gap-2 flex-wrap">
+          <span className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 leading-none tabular-nums">
+            {disetujuiCount}
+          </span>
+          <span className="text-xs text-slate-500">siap dibuatkan invoice</span>
         </div>
       </div>
     </div>

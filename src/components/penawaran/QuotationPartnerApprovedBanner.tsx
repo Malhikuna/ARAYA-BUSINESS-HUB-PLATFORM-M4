@@ -1,11 +1,15 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, ReceiptText } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, ExternalLink, ReceiptText } from "lucide-react";
 
 export interface QuotationPartnerApprovedBannerProps {
   customerName: string;
   approvedAtLabel?: string;
+  invoiceId?: string;
+  invoiceNumber?: string;
+  isConvertingInvoice?: boolean;
   onCreateInvoice: () => void;
 }
 
@@ -15,6 +19,9 @@ export interface QuotationPartnerApprovedBannerProps {
 export function QuotationPartnerApprovedBanner({
   customerName,
   approvedAtLabel,
+  invoiceId,
+  invoiceNumber,
+  isConvertingInvoice = false,
   onCreateInvoice,
 }: QuotationPartnerApprovedBannerProps) {
   return (
@@ -27,19 +34,34 @@ export function QuotationPartnerApprovedBanner({
             {approvedAtLabel ? ` pada ${approvedAtLabel}` : ""}.
           </p>
           <p className="text-emerald-800 leading-relaxed">
-            Invoice sekarang dapat dibuat dan diterbitkan langsung untuk penagihan.
+            {invoiceId
+              ? `Invoice ${invoiceNumber || "terkait"} telah diterbitkan dari penawaran ini.`
+              : "Invoice sekarang dapat dibuat dan diterbitkan langsung untuk penagihan."}
           </p>
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={onCreateInvoice}
-        className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl bg-[#19376d] hover:bg-[#122852] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-      >
-        <ReceiptText className="w-4 h-4" />
-        <span>Buat invoice sekarang</span>
-      </button>
+      {invoiceId ? (
+        <Link
+          href={`/invoice/lihat/${encodeURIComponent(invoiceId)}`}
+          className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl bg-[#19376d] hover:bg-[#122852] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+        >
+          <ReceiptText className="w-4 h-4" />
+          <span>{invoiceNumber ? `Lihat invoice ${invoiceNumber}` : "Lihat invoice"}</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={onCreateInvoice}
+          disabled={isConvertingInvoice}
+          className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl bg-[#19376d] hover:bg-[#122852] disabled:opacity-60 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+          suppressHydrationWarning
+        >
+          <ReceiptText className="w-4 h-4" />
+          <span>{isConvertingInvoice ? "Membuat invoice..." : "Buat invoice sekarang"}</span>
+        </button>
+      )}
     </div>
   );
 }

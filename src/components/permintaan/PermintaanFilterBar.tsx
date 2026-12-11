@@ -60,15 +60,16 @@ export function PermintaanFilterBar({
       </div>
 
       {/* 2. Tab Filter Status (Kanan) */}
-      <div className="flex items-center gap-1.5 p-1 bg-[#f0f4fa] rounded-xl overflow-x-auto max-w-full shrink-0 custom-scrollbar justify-start @3xl:justify-end self-start @3xl:self-auto">
+      <div className="w-full @3xl:w-auto flex items-center gap-1 p-1 bg-[#f0f4fa] rounded-xl overflow-x-auto max-w-full shrink-0 custom-scrollbar">
         <button
           type="button"
           onClick={() => onTabChange("ALL")}
-          className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex-1 @3xl:flex-initial px-2.5 sm:px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
             activeTab === "ALL"
               ? "bg-white text-[#19376d] shadow-xs"
               : "text-slate-600 hover:text-slate-900"
           }`}
+          suppressHydrationWarning
         >
           Semua
         </button>
@@ -76,15 +77,16 @@ export function PermintaanFilterBar({
         <button
           type="button"
           onClick={() => onTabChange("Baru")}
-          className={`inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex-1 @3xl:flex-initial inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "Baru"
               ? "bg-white text-[#19376d] shadow-xs"
               : "text-slate-600 hover:text-slate-900"
           }`}
+          suppressHydrationWarning
         >
           <span>Baru</span>
           <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
               activeTab === "Baru"
                 ? "bg-[#d5f0f6] text-[#0f5368]"
                 : "bg-slate-200 text-slate-700"
@@ -97,15 +99,16 @@ export function PermintaanFilterBar({
         <button
           type="button"
           onClick={() => onTabChange("Sudah ditawarkan")}
-          className={`inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+          className={`flex-1 @3xl:flex-initial inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "Sudah ditawarkan"
               ? "bg-white text-[#19376d] shadow-xs"
               : "text-slate-600 hover:text-slate-900"
           }`}
+          suppressHydrationWarning
         >
           <span>Sudah ditawarkan</span>
           <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
               activeTab === "Sudah ditawarkan"
                 ? "bg-[#d5f0f6] text-[#0f5368]"
                 : "bg-slate-200 text-slate-700"
