@@ -12,11 +12,15 @@ export const COLOR_SLATE_500: [number, number, number] = [0.392, 0.455, 0.545]; 
 export const COLOR_WHITE: [number, number, number] = [1, 1, 1];
 
 export function escapePdfText(input: string): string {
+  // Normalisasi spasi non-breaking (\u00A0 dari Intl.NumberFormat) & simbol tipografi ke ASCII murni
+  // karena TextEncoder UTF-8 + PDF WinAnsiEncoding akan mengubah byte > 0x7E menjadi mojibake (mis. "RpÂ ").
   const sanitized = input
+    .replace(/[\u00A0\u2007\u202F]/g, " ")
     .replace(/[\u2013\u2014]/g, "-")
+    .replace(/[\u2022\u00B7]/g, "-")
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, " ");
+    .replace(/[^\x20-\x7E]/g, " ");
 
   return sanitized
     .replace(/\\/g, "\\\\")

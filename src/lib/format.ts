@@ -16,10 +16,16 @@ const tanggalFormatter = new Intl.DateTimeFormat("id-ID", {
   timeZone: TIME_ZONE,
 });
 
-const tanggalWaktuFormatter = new Intl.DateTimeFormat("id-ID", {
-  dateStyle: "long",
-  timeStyle: "short",
+const MONTHS_SHORT_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+const wibDateTimePartsFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: TIME_ZONE,
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
 });
 
 /**
@@ -54,7 +60,17 @@ export function formatTanggal(value: Date | string | number): string {
   return tanggalFormatter.format(new Date(value));
 }
 
-/** Format tanggal + jam WIB, mis. "21 Oktober 2026 pukul 22.11". */
+/** Format tanggal + jam WIB sesuai PRD 7.1, mis. "7 Nov 2026, 17.01 WIB". */
 export function formatTanggalWaktu(value: Date | string | number): string {
-  return tanggalWaktuFormatter.format(new Date(value));
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "-";
+  const parts = wibDateTimePartsFormatter.formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value || "";
+  const day = Number(get("day"));
+  const monthIdx = Number(get("month")) - 1;
+  const year = get("year");
+  const rawHour = get("hour");
+  const hour = rawHour === "24" ? "00" : rawHour;
+  const minute = get("minute");
+  return `${day} ${MONTHS_SHORT_ID[monthIdx] || ""} ${year}, ${hour}.${minute} WIB`.trim();
 }
