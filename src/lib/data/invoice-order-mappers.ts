@@ -10,7 +10,38 @@ import {
   normalizeOrderStatus,
 } from "@/lib/invoice-order-helpers";
 
-function toSafeNumber(val: unknown, fallback = 0): number {
+/** Mengurai angka/string desimal ke satuan minor BigInt (skala 100) tanpa float JS. */
+function parseToCents(val: unknown): bigint | null {
+  if (typeof val === "bigint") return val * BigInt(100);
+  if (typeof val === "number") {
+    if (!Number.isFinite(val)) return null;
+    val = val.toFixed(2);
+  }
+  if (typeof val !== "string") return null;
+  const trimmed = val.trim();
+  if (!/^-?\d+(?:\.\d+)?$/.test(trimmed)) return null;
+  const neg = trimmed.startsWith("-");
+  const unsigned = neg ? trimmed.slice(1) : trimmed;
+  const [intPart, fracRaw = ""] = unsigned.split(".");
+  const padded = (fracRaw + "000").slice(0, 3);
+  let cents = BigInt(intPart) * BigInt(100) + BigInt(padded.slice(0, 2));
+  if (Number(padded[2]) >= 5) cents += BigInt(1);
+  return neg ? -cents : cents;
+}
+
+function formatCents(cents: bigint): string {
+  const neg = cents < BigInt(0);
+  const abs = neg ? -cents : cents;
+  const intPart = abs / BigInt(100);
+  const fracPart = String(abs % BigInt(100)).padStart(2, "0");
+  return `${neg ? "-" : ""}${intPart.toString()}.${fracPart}`;
+}
+
+function centsToSafeNumber(cents: bigint): number {
+  return Number(formatCents(cents));
+}
+
+function toSafeQuantity(val: unknown, fallback = 1): number {
   if (typeof val === "number") return Number.isFinite(val) ? val : fallback;
   if (typeof val === "string") {
     const parsed = Number(val.trim());
@@ -36,9 +67,10 @@ function mapRawLineItems(rawItems: unknown): InvoiceLineItem[] {
   return rawItems.map((entry, idx) => {
     const row = asRecord(entry) || {};
     const product = asRecord(row.products_services);
-    const qty = toSafeNumber(row.quantity, 1);
-    const unitPrice = toSafeNumber(row.unit_price, 0);
-    const subtotal = toSafeNumber(row.subtotal, qty * unitPrice);
+    const qty = toSafeQuantity(row.quantity, 1);
+    const unitPriceCents = parseToCents(row.unit_price) ?? BigInt(0);
+    const fallbackSubCents = BigInt(Math.round(qty)) * unitPriceCents;
+    const subtotalCents = parseToCents(row.subtotal) ?? fallbackSubCents;
     const rawDesc = toSafeString(row.description);
     const name =
       toSafeString(row.name) ||
@@ -48,11 +80,15 @@ function mapRawLineItems(rawItems: unknown): InvoiceLineItem[] {
     return {
       id: toSafeString(row.id, `LINE-${idx + 1}`),
       name,
-      description: rawDesc.includes(" — ") ? rawDesc.split(" — ").slice(1).join(" — ") : rawDesc || undefined,
+      description: rawDesc.includes(" — ")
+        ? rawDesc.split(" — ").slice(1).join(" — ")
+        : rawDesc || undefined,
       quantity: qty,
-      unit: toSafeString(row.unit) || toSafeString(product?.unit) || "Paket",
-      unit_price: unitPrice,
-      subtotal,
+      unit: toSafeString(row.unit) || toSafeString(product?.unit) || "Unit",
+      unit_price: centsToSafeNumber(unitPriceCents),
+      unit_price_decimal: formatCents(unitPriceCents),
+      subtotal: centsToSafeNumber(subtotalCents),
+      subtotal_decimal: formatCents(subtotalCents),
     };
   });
 }
@@ -61,6 +97,13 @@ function normalizeRawInvoiceStatus(raw: unknown): InvoiceStatus {
   const lower = toSafeString(raw).trim().toLowerCase();
   if (lower === "paid" || lower === "lunas") return "lunas";
   return "belum_lunas";
+}
+
+function sumItemCents(items: InvoiceLineItem[]): bigint {
+  return items.reduce(
+    (sum, item) => sum + (parseToCents(item.subtotal_decimal ?? item.subtotal) ?? BigInt(0)),
+    BigInt(0)
+  );
 }
 
 /**
@@ -74,13 +117,16 @@ export function mapApiInvoiceRowToRecord(rawRow: unknown): InvoiceRecord {
   const quotation = asRecord(row.quotations) || asRecord(row.quotation);
 
   const items = mapRawLineItems(row.items ?? row.invoice_items ?? row.quotation_items);
-  const subtotal = toSafeNumber(
-    row.subtotal,
-    items.reduce((sum, item) => sum + item.subtotal, 0)
-  );
-  const taxAmount = toSafeNumber(row.tax_amount, 0);
-  const totalAmount = toSafeNumber(row.total_amount, subtotal + taxAmount);
-  const taxRate = toSafeNumber(row.tax_rate, subtotal > 0 && taxAmount > 0 ? Math.round((taxAmount / subtotal) * 100) : 0);
+  const subtotalCents = parseToCents(row.subtotal) ?? sumItemCents(items);
+  const discountCents = parseToCents(row.discount_amount) ?? BigInt(0);
+  const taxCents = parseToCents(row.tax_amount) ?? BigInt(0);
+  const fallbackTotal =
+    subtotalCents - discountCents + taxCents > BigInt(0)
+      ? subtotalCents - discountCents + taxCents
+      : BigInt(0);
+  const totalCents = parseToCents(row.total_amount) ?? fallbackTotal;
+  const taxRate = toSafeQuantity(row.tax_rate, 0);
+
   const nowIso = new Date().toISOString();
   const invoiceDate = toSafeString(row.invoice_date || row.created_at, nowIso).split("T")[0];
   const dueDate = toSafeString(
@@ -98,12 +144,11 @@ export function mapApiInvoiceRowToRecord(rawRow: unknown): InvoiceRecord {
     quotation_id: toSafeString(row.quotation_id || quotation?.id) || undefined,
     quotation_number: toSafeString(row.quotation_number || quotation?.quotation_number) || undefined,
     customer_id: toSafeString(row.customer_id || customer?.id),
-    customer_user_id: toSafeString(row.customer_user_id || customer?.user_id),
     customer_name: toSafeString(row.customer_name || customer?.name, "Pelanggan"),
     customer_email: toSafeString(row.customer_email || customer?.email) || undefined,
     customer_phone: toSafeString(row.customer_phone || customer?.phone) || undefined,
     partner_id: toSafeString(row.partner_id || partner?.id),
-    partner_name: toSafeString(row.partner_name || partner?.name, "Partner Araya"),
+    partner_name: toSafeString(row.partner_name || partner?.nama_usaha || partner?.name, "Partner Araya"),
     partner_category: toSafeString(row.partner_category || partner?.category, "Layanan & Produk"),
     title:
       toSafeString(row.title) ||
@@ -114,10 +159,14 @@ export function mapApiInvoiceRowToRecord(rawRow: unknown): InvoiceRecord {
     invoice_date: invoiceDate,
     due_date: dueDate,
     status: normalizeRawInvoiceStatus(row.status),
-    subtotal,
+    subtotal: centsToSafeNumber(subtotalCents),
+    subtotal_decimal: formatCents(subtotalCents),
+    discount_amount: centsToSafeNumber(discountCents),
+    discount_decimal: formatCents(discountCents),
     tax_rate: taxRate,
-    tax_amount: taxAmount,
-    total_amount: totalAmount,
+    tax_amount: centsToSafeNumber(taxCents),
+    total_amount: centsToSafeNumber(totalCents),
+    total_decimal: formatCents(totalCents),
     paid_at: toSafeString(row.paid_at) || undefined,
     payment_method: toSafeString(row.payment_method) || undefined,
     snap_token: toSafeString(row.snap_token) || undefined,
@@ -138,15 +187,18 @@ export function mapApiOrderRowToRecord(rawRow: unknown): OrderRecord {
   const quotation = asRecord(row.quotations) || asRecord(row.quotation);
 
   const items = mapRawLineItems(row.items ?? row.order_items ?? invoice?.invoice_items);
-  const totalAmount = toSafeNumber(
-    row.total_amount ?? invoice?.total_amount,
-    items.reduce((sum, item) => sum + item.subtotal, 0)
-  );
+  const subtotalCents = parseToCents(row.subtotal ?? invoice?.subtotal) ?? sumItemCents(items);
+  const discountCents = parseToCents(row.discount_amount ?? invoice?.discount_amount) ?? BigInt(0);
+  const fallbackTotal =
+    subtotalCents - discountCents > BigInt(0) ? subtotalCents - discountCents : BigInt(0);
+  const totalCents = parseToCents(row.total_amount ?? invoice?.total_amount) ?? fallbackTotal;
+
   const status = normalizeOrderStatus(toSafeString(row.status, "baru"));
   const nowIso = new Date().toISOString();
   const createdAt = toSafeString(row.created_at, nowIso);
   const statusUpdatedAt = toSafeString(row.status_updated_at || row.updated_at || row.created_at, createdAt);
   const orderNumber = toSafeString(row.order_number, toSafeString(row.id, "ORD-UNKNOWN"));
+  const partnerName = toSafeString(row.partner_name || partner?.nama_usaha || partner?.name, "Partner Araya");
 
   const rawTimeline = Array.isArray(row.timeline) ? row.timeline : [];
   const timeline: OrderTimelineEntry[] =
@@ -173,7 +225,7 @@ export function mapApiOrderRowToRecord(rawRow: unknown): OrderRecord {
                 ? "Pesanan sedang diproses"
                 : "Pesanan dibuat",
             description: `Status terkini pesanan ${orderNumber}.`,
-            actor_label: toSafeString(row.partner_name || partner?.name, "Sistem"),
+            actor_label: partnerName,
             timestamp: statusUpdatedAt,
           },
         ];
@@ -188,16 +240,20 @@ export function mapApiOrderRowToRecord(rawRow: unknown): OrderRecord {
     invoice_paid_at: toSafeString(row.invoice_paid_at || invoice?.paid_at) || undefined,
     quotation_number: toSafeString(row.quotation_number || quotation?.quotation_number) || undefined,
     customer_id: toSafeString(row.customer_id || customer?.id),
-    customer_user_id: toSafeString(row.customer_user_id || customer?.user_id),
     customer_name: toSafeString(row.customer_name || customer?.name, "Pelanggan"),
     customer_phone: toSafeString(row.customer_phone || customer?.phone) || undefined,
     partner_id: toSafeString(row.partner_id || partner?.id),
-    partner_name: toSafeString(row.partner_name || partner?.name, "Partner Araya"),
+    partner_name: partnerName,
     partner_category: toSafeString(row.partner_category || partner?.category, "Layanan & Produk"),
     title: toSafeString(row.title) || items[0]?.name || `Pesanan ${orderNumber}`,
     notes: toSafeString(row.notes) || undefined,
     status,
-    total_amount: totalAmount,
+    subtotal: centsToSafeNumber(subtotalCents),
+    subtotal_decimal: formatCents(subtotalCents),
+    discount_amount: centsToSafeNumber(discountCents),
+    discount_decimal: formatCents(discountCents),
+    total_amount: centsToSafeNumber(totalCents),
+    total_decimal: formatCents(totalCents),
     items,
     created_at: createdAt,
     status_updated_at: statusUpdatedAt,

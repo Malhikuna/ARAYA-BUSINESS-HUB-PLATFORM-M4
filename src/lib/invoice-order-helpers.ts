@@ -1,21 +1,23 @@
 import {
   CanonicalInvoiceStatus,
   InvoiceRecord,
-  InvoiceStatus,
   OrderProcessGuardResult,
   OrderRecord,
   OrderStatus,
 } from "@/types/invoice-order";
-import { formatRupiah } from "@/lib/format";
+import { formatRupiah, formatTanggalWaktu } from "@/lib/format";
 import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
-/** Default jatuh tempo invoice sesuai ketetapan System Analyst: 7 hari kalender sejak terbit. */
+/** Default jatuh tempo invoice sesuai ketetapan PRD v4.2: 7 hari kalender sejak terbit. */
 export const DEFAULT_INVOICE_DUE_DAYS = 7;
 
 export const FALLBACK_TRACK_INSTRUCTION =
   "Buka menu Lacak pesanan di Araya Business Hub dan masukkan kode lacak di atas.";
+
+const INTERNAL_SPEC_TAG_REGEX =
+  /\s*\((?:Aturan\s+U-\d+|BR-\d+|UC-\d+|FR-\d+|NFR-\d+|M4-US\d*)\)/gi;
 
 export function normalizeInvoiceStatus(status?: string | null): CanonicalInvoiceStatus {
   const lower = String(status || "").trim().toLowerCase();
@@ -41,11 +43,19 @@ export function getOrderStatusLabel(status?: string | null): "Baru" | "Diproses"
 }
 
 /**
- * Guard progres Order Partner (UC-08 / BR-09):
- * Semua order baru terbentuk setelah invoice Lunas (BR-08, U-01), sehingga:
- * - Order Baru dapat langsung diproses ke Diproses.
- * - Order Diproses dapat dilanjutkan ke Selesai.
- * - Order Selesai bersifat final dan terkunci (BR-09).
+ * Membersihkan akhiran kode spesifikasi internal (mis. "(BR-09)", "(Aturan U-01)")
+ * agar pesan error yang tampil di UI ramah bagi pengguna akhir.
+ */
+export function sanitizeInvoiceOrderErrorMessage(raw: unknown, fallback: string): string {
+  if (typeof raw !== "string") return fallback;
+  const cleaned = raw.replace(INTERNAL_SPEC_TAG_REGEX, "").replace(/\s{2,}/g, " ").trim();
+  return cleaned || fallback;
+}
+
+/**
+ * Guard progres Order Partner (UC-08):
+ * Semua order baru terbentuk setelah invoice Lunas, sehingga transisi berjalan satu arah:
+ * Baru -> Diproses -> Selesai (final dan terkunci).
  */
 export function evaluateOrderProcessGuard(
   order: Pick<OrderRecord, "status">
@@ -58,7 +68,7 @@ export function evaluateOrderProcessGuard(
       canComplete: false,
       isFinal: true,
       blockedByUnpaidInvoice: false,
-      reason: "Pesanan sudah selesai dan tidak dapat diubah kembali.",
+      reason: "Order sudah selesai dan tidak dapat diubah.",
     };
   }
 
@@ -81,32 +91,12 @@ export function evaluateOrderProcessGuard(
   };
 }
 
-export function getNextOrderStatus(current: OrderStatus): OrderStatus | null {
-  const normalized = normalizeOrderStatus(current);
-  if (normalized === "baru") return "diproses";
-  if (normalized === "diproses") return "selesai";
-  return null;
-}
-
-export function formatDateId(dateInput?: string | null): string {
-  if (!dateInput) return "-";
-  const d = new Date(dateInput);
-  if (!Number.isFinite(d.getTime())) return dateInput;
-  return `${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}`;
-}
-
-export function formatDateTimeWib(dateInput?: string | null): string {
-  if (!dateInput) return "-";
-  const d = new Date(dateInput);
-  if (!Number.isFinite(d.getTime())) return dateInput;
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return `${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}, ${hh}:${mm} WIB`;
-}
-
-export function getInvoiceStatusForApi(status: InvoiceStatus): "lunas" | "belum_lunas" {
-  return normalizeInvoiceStatus(status) === "PAID" ? "lunas" : "belum_lunas";
-}
+const dateWibPartsFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Jakarta",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+});
 
 const timeWibFormatter = new Intl.DateTimeFormat("id-ID", {
   hour: "2-digit",
@@ -121,6 +111,36 @@ const isoDateWibFormatter = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
   timeZone: "Asia/Jakarta",
 });
+
+/** Format tanggal Indonesia deterministik di zona waktu WIB, mis. "20 Nov 2026". */
+export function formatDateId(dateInput?: string | null): string {
+  if (!dateInput) return "-";
+  const trimmed = dateInput.trim();
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (dateOnly) {
+    const year = dateOnly[1];
+    const monthIdx = Number(dateOnly[2]) - 1;
+    const day = Number(dateOnly[3]);
+    if (monthIdx >= 0 && monthIdx < 12 && day >= 1 && day <= 31) {
+      return `${day} ${MONTHS_ID[monthIdx]} ${year}`;
+    }
+  }
+  const d = new Date(trimmed);
+  if (!Number.isFinite(d.getTime())) return dateInput;
+  const parts = dateWibPartsFormatter.formatToParts(d);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value || "";
+  const day = Number(get("day"));
+  const monthIdx = Number(get("month")) - 1;
+  const year = get("year");
+  return `${day} ${MONTHS_ID[monthIdx] || ""} ${year}`.trim();
+}
+
+/** Format tanggal + jam WIB sesuai PRD Bab 7.1, mis. "7 Nov 2026, 17.01 WIB". */
+export function formatDateTimeWib(dateInput?: string | null): string {
+  if (!dateInput) return "-";
+  const formatted = formatTanggalWaktu(dateInput);
+  return formatted === "-" ? dateInput : formatted;
+}
 
 /** Format jam WIB yang deterministik antara SSR dan browser, mis. "13.45 WIB". */
 export function formatTimeWib(dateInput?: string | null): string {
@@ -166,20 +186,12 @@ export function isInvoiceOverdue(
 }
 
 /**
- * Menghasilkan kode lacak 8 digit yang valid. Jika API belum mengirim `tracking_code`,
- * fallback deterministik dibentuk dari nomor dokumen agar stabil di SSR dan klien.
+ * Mengembalikan kode lacak 8 digit yang valid dari server.
+ * Jika kosong/tidak valid, mengembalikan string kosong (tidak pernah mengarang hash palsu).
  */
-export function resolveTrackingCode(rawCode?: string | null, seed = ""): string {
+export function resolveTrackingCode(rawCode?: string | null): string {
   const digits = String(rawCode || "").replace(/\D/g, "");
-  if (digits.length === 8) return digits;
-  let hash = 2166136261;
-  const source = seed.trim() || "INV-DEFAULT";
-  for (let i = 0; i < source.length; i += 1) {
-    hash ^= source.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  const normalized = (Math.abs(hash) % 90000000) + 10000000;
-  return String(normalized);
+  return digits.length === 8 ? digits : "";
 }
 
 /** Mengambil 2 huruf inisial nama pelanggan/perusahaan (mengabaikan prefiks PT/CV/UD). */
@@ -207,13 +219,15 @@ export function formatDueTermLabel(invoiceDate?: string | null, dueDate?: string
 }
 
 /**
- * Membentuk URL halaman Lacak Pesanan M5 dari env `NEXT_PUBLIC_M5_TRACK_URL` (atau argumen override).
- * Mengembalikan `null` bila base URL belum dikonfigurasi/disepakati tim M5.
+ * Membentuk URL halaman Lacak Pesanan dari env `NEXT_PUBLIC_M5_TRACK_URL` (atau override).
+ * Mengembalikan `null` bila base URL atau kode lacak belum tersedia.
  */
 export function buildM5TrackUrl(
   trackingCode: string,
   baseUrlOverride?: string
 ): string | null {
+  const cleanCode = resolveTrackingCode(trackingCode);
+  if (!cleanCode) return null;
   const rawBase =
     baseUrlOverride !== undefined
       ? baseUrlOverride
@@ -221,29 +235,37 @@ export function buildM5TrackUrl(
   const cleanBase = rawBase.trim().replace(/\/+$/, "");
   if (!cleanBase) return null;
   const separator = cleanBase.includes("?") ? "&" : "?";
-  return `${cleanBase}${separator}kode=${encodeURIComponent(trackingCode)}`;
+  return `${cleanBase}${separator}kode=${encodeURIComponent(cleanCode)}`;
+}
+
+/** Mengecek apakah nomor WhatsApp pelanggan valid untuk tujuan tautan wa.me (+62...). */
+export function hasValidWhatsAppPhone(phone?: string | null): boolean {
+  if (!phone) return false;
+  const normalized = normalizeInitialIndonesianPhone(phone);
+  const digits = normalized.replace(/\D/g, "");
+  return digits.startsWith("628") && digits.length >= 10 && digits.length <= 14;
 }
 
 /**
- * Menyusun isi pesan WhatsApp resmi invoice sesuai format System Analyst (UC-06):
- * memakai URL `M5_TRACK_URL` bila tersedia, atau teks petunjuk fallback bila belum disepakati M5.
+ * Menyusun isi pesan WhatsApp resmi invoice sesuai format PRD UC-06:
+ * memakai URL lacak bila tersedia, atau teks petunjuk fallback.
  */
 export function buildInvoiceWhatsAppMessage(
   invoice: Pick<
     InvoiceRecord,
     "invoice_number" | "customer_name" | "partner_name" | "total_amount" | "tracking_code"
-  >,
+  > & { total_decimal?: string },
   trackBaseUrl?: string
 ): string {
-  const trackingCode = resolveTrackingCode(invoice.tracking_code, invoice.invoice_number);
-  const formattedTotal = formatRupiah(invoice.total_amount);
+  const trackingCode = resolveTrackingCode(invoice.tracking_code);
+  const formattedTotal = formatRupiah(invoice.total_decimal ?? invoice.total_amount);
   const trackUrl = buildM5TrackUrl(trackingCode, trackBaseUrl);
 
   const lines = [
     `Halo ${invoice.customer_name}, berikut invoice dari ${invoice.partner_name}:`,
     `No. Invoice : ${invoice.invoice_number}`,
     `Total       : ${formattedTotal}`,
-    `Kode Lacak  : ${trackingCode}`,
+    `Kode Lacak  : ${trackingCode || "-"}`,
     "",
   ];
 
@@ -256,7 +278,7 @@ export function buildInvoiceWhatsAppMessage(
   return lines.join("\n");
 }
 
-/** Membentuk URL wa.me terformat (+62) untuk mengirim invoice ke WhatsApp customer. */
+/** Membentuk URL wa.me terformat (+62) untuk mengirim invoice ke WhatsApp pelanggan. */
 export function buildInvoiceWhatsAppUrl(
   invoice: Pick<
     InvoiceRecord,
@@ -266,7 +288,7 @@ export function buildInvoiceWhatsAppUrl(
     | "total_amount"
     | "tracking_code"
     | "customer_phone"
-  >,
+  > & { total_decimal?: string },
   trackBaseUrl?: string
 ): string {
   const message = buildInvoiceWhatsAppMessage(invoice, trackBaseUrl);
