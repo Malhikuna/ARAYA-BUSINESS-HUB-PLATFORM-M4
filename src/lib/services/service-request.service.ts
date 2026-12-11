@@ -1,21 +1,28 @@
 import { createHash } from 'node:crypto';
-import { z } from 'zod';
 import { getAuthUser } from '../auth/guard';
 import { verifyJwt } from '../auth/jwt';
 import type { AuthUser } from '../auth/types';
-import { getPhoneLookupVariants } from '../phone-format';
+import { getPhoneLookupVariants, toCanonicalIndonesianPhone } from '../phone-format';
 import { prisma } from '../prisma';
+import {
+  SEEDED_PARTNER_JASA_ID,
+  SEEDED_USER_PARTNER_JASA_ID,
+  SEEDED_CUSTOMER_M1_USER_ID,
+  UUID_REGEX,
+  createServiceRequestSchema,
+  ServiceRequestValidationError,
+  ServiceRequestUnprocessableError,
+  ServiceRequestForbiddenError,
+  ServiceRequestNotFoundError,
+} from './service-request.schema';
 
-export const SEEDED_PARTNER_JASA_ID = '00000000-0000-0000-0000-000000000001';
-export const SEEDED_USER_PARTNER_JASA_ID = '10000000-0000-0000-0000-000000000001';
-export const SEEDED_CUSTOMER_M1_USER_ID = '20000000-0000-0000-0000-000000000017';
+export * from './service-request.schema';
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PHONE_REGEX = /^[+0-9\s-]{8,20}$/;
 const SERVICE_KEY_EXPECTED = process.env.SERVICE_KEY || 'araya-m4-service-key-2026';
 
 const DEV_PARTNER_ALIASES: Record<string, string> = {
   ptr_01j9zn5r1d: SEEDED_PARTNER_JASA_ID,
+  ptr_01j9zn5r2p: '00000000-0000-0000-0000-000000000002',
   '1': SEEDED_PARTNER_JASA_ID,
   '2': '00000000-0000-0000-0000-000000000002',
   '3': '00000000-0000-0000-0000-000000000003',
@@ -28,46 +35,7 @@ const DEV_USER_ALIASES: Record<string, string> = {
   '17': SEEDED_CUSTOMER_M1_USER_ID,
 };
 
-export const createServiceRequestSchema = z.object({
-  partner_id: z.string().trim().min(1, 'ID Partner tujuan wajib diisi.'),
-  customer_name: z.string().trim().min(1, 'Nama pelanggan wajib diisi.').max(150, 'Nama pelanggan maksimal 150 karakter.'),
-  customer_email: z
-    .union([z.literal(''), z.string().trim().email('Format email pelanggan tidak valid.').max(255, 'Email maksimal 255 karakter.')])
-    .nullable()
-    .optional(),
-  customer_phone: z
-    .string()
-    .trim()
-    .regex(PHONE_REGEX, 'Nomor telepon/WA minimal 8 digit dan maksimal 20 karakter.'),
-  title: z.string().trim().min(3, 'Judul permintaan jasa minimal 3 karakter.').max(200, 'Judul maksimal 200 karakter.'),
-  description: z.string().trim().max(2000, 'Deskripsi maksimal 2000 karakter.').nullable().optional(),
-});
-
-export type CreateServiceRequestInput = z.infer<typeof createServiceRequestSchema>;
-
-export class ServiceRequestValidationError extends Error {
-  code = 'VALIDATION_ERROR';
-  constructor(message: string, public fields: Record<string, string>) {
-    super(message);
-    this.name = 'ServiceRequestValidationError';
-  }
-}
-
-export class ServiceRequestForbiddenError extends Error {
-  code = 'FORBIDDEN';
-  constructor(message: string) {
-    super(message);
-    this.name = 'ServiceRequestForbiddenError';
-  }
-}
-
-export class ServiceRequestNotFoundError extends Error {
-  code = 'SERVICE_REQUEST_NOT_FOUND';
-  constructor(id: string) {
-    super(`Permintaan jasa dengan ID '${id}' tidak ditemukan.`);
-    this.name = 'ServiceRequestNotFoundError';
-  }
-}
+type PrismaTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export function normalizeDbUuid(rawId: string | number, namespace: 'partner' | 'user'): string {
   const clean = String(rawId).trim();
@@ -110,9 +78,7 @@ export async function resolveRequestCaller(request: Request): Promise<RequestCal
   }
 
   const headerUser = getAuthUser(request);
-  if (headerUser) {
-    return { isServiceCaller: false, user: headerUser };
-  }
+  if (headerUser) return { isServiceCaller: false, user: headerUser };
 
   const authHeader = request.headers.get('authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -145,11 +111,9 @@ export async function resolveRequestCaller(request: Request): Promise<RequestCal
   };
 }
 
-/**
- * Verifikasi bahwa Partner terverifikasi dan bertipe usaha 'jasa' di partner_profiles lokal.
- * shortcut: saat PR #73 (PRO-306) sudah ter-merge, dapat disatukan ke requireServicePartner().
- */
-export async function resolveVerifiedServicePartner(user: AuthUser): Promise<{ partner_id: string; user_id: string }> {
+export async function resolveVerifiedServicePartner(
+  user: AuthUser
+): Promise<{ partner_id: string; user_id: string }> {
   const dbUserId = normalizeDbUuid(user.userId, 'user');
   const dbPartnerId = user.partnerId ? normalizeDbUuid(user.partnerId, 'partner') : undefined;
 
@@ -169,12 +133,58 @@ export async function resolveVerifiedServicePartner(user: AuthUser): Promise<{ p
   return { partner_id: profile.partner_id, user_id: profile.user_id };
 }
 
+/**
+ * Generator nomor urut atomik permintaan jasa berformat PMT-YYYYMM-XXXX (BR-12).
+ */
+export async function generateServiceRequestNumber(tx: PrismaTx): Promise<string> {
+  const now = new Date();
+  const wibParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(now);
+  const year = wibParts.find((p) => p.type === 'year')?.value || String(now.getFullYear());
+  const month = wibParts.find((p) => p.type === 'month')?.value || String(now.getMonth() + 1).padStart(2, '0');
+  const period = `${year}${month}`;
+
+  const rows = await tx.$queryRaw<Array<{ last_number: bigint }>>`
+    INSERT INTO public.document_sequences (document_type, period, last_number, updated_at)
+    VALUES ('SERVICE_REQUEST', ${period}, 1, ${now})
+    ON CONFLICT (document_type, period)
+    DO UPDATE SET last_number = public.document_sequences.last_number + 1, updated_at = ${now}
+    RETURNING last_number
+  `;
+  const nextNumber = rows[0]?.last_number ?? BigInt(1);
+
+  return `PMT-${period}-${String(nextNumber).padStart(4, '0')}`;
+}
+
 const SERVICE_REQUEST_INCLUDE = {
   customers: {
     select: { id: true, name: true, email: true, phone: true },
   },
+  products_services: {
+    select: { id: true, name: true, unit: true, price: true, type: true },
+  },
   quotations: {
-    select: { id: true, quotation_number: true, status: true, total_amount: true },
+    select: {
+      id: true,
+      quotation_number: true,
+      status: true,
+      total_amount: true,
+      created_at: true,
+      sent_at: true,
+      approved_at: true,
+      invoices: {
+        select: {
+          id: true,
+          invoice_number: true,
+          status: true,
+          created_at: true,
+          paid_at: true,
+        },
+      },
+    },
   },
 } as const;
 
@@ -207,10 +217,31 @@ export async function createServiceRequest(rawInput: unknown) {
     throw new ServiceRequestForbiddenError('Partner tujuan belum terverifikasi.');
   }
   if (partner.tipe_usaha !== 'jasa') {
-    throw new ServiceRequestForbiddenError('Permintaan jasa hanya dapat dikirim ke Partner bertipe Jasa.');
+    throw new ServiceRequestUnprocessableError(
+      'Permintaan jasa hanya dapat dikirim ke Partner dengan tipe usaha Jasa.',
+      'PARTNER_NOT_SERVICE'
+    );
+  }
+
+  if (data.product_service_id) {
+    const serviceItem = await prisma.products_services.findUnique({
+      where: { id: data.product_service_id },
+      select: { id: true, partner_id: true, type: true, is_active: true },
+    });
+    if (
+      !serviceItem ||
+      serviceItem.partner_id !== partner.partner_id ||
+      serviceItem.type !== 'SERVICE' ||
+      !serviceItem.is_active
+    ) {
+      throw new ServiceRequestValidationError('Jasa yang dipilih tidak valid untuk partner tujuan.', {
+        product_service_id: 'Jasa diminati tidak ditemukan, nonaktif, atau bukan milik Partner Jasa tujuan.',
+      });
+    }
   }
 
   return prisma.$transaction(async (tx) => {
+    const canonicalPhone = toCanonicalIndonesianPhone(data.customer_phone);
     const phoneVariants = getPhoneLookupVariants(data.customer_phone);
     const existingCustomer = await tx.customers.findFirst({
       where: {
@@ -219,28 +250,30 @@ export async function createServiceRequest(rawInput: unknown) {
       },
     });
 
-    let customerId: string;
-    if (existingCustomer) {
-      customerId = existingCustomer.id;
-    } else {
-      const createdCustomer = await tx.customers.create({
-        data: {
-          partner_id: partner.partner_id,
-          name: data.customer_name,
-          email: normalizedEmail,
-          phone: data.customer_phone,
-        },
-      });
-      customerId = createdCustomer.id;
-    }
+    const customerId = existingCustomer
+      ? existingCustomer.id
+      : (
+          await tx.customers.create({
+            data: {
+              partner_id: partner.partner_id,
+              name: data.customer_name,
+              email: normalizedEmail,
+              phone: canonicalPhone,
+            },
+          })
+        ).id;
+
+    const requestNumber = await generateServiceRequestNumber(tx);
 
     return tx.service_requests.create({
       data: {
+        request_number: requestNumber,
         partner_id: partner.partner_id,
         customer_id: customerId,
+        product_service_id: data.product_service_id ?? null,
         customer_name: data.customer_name,
         customer_email: normalizedEmail,
-        customer_phone: data.customer_phone,
+        customer_phone: canonicalPhone,
         title: data.title,
         description: data.description ?? null,
         status: 'baru',
@@ -263,13 +296,23 @@ export async function getServiceRequests(query: {
 
   const where: Record<string, unknown> = {};
   if (query.partner_id) where.partner_id = query.partner_id;
-  if (query.status) where.status = query.status.trim().toLowerCase();
+  if (query.status) {
+    const normalized = query.status.trim().toLowerCase();
+    where.status =
+      normalized === 'new'
+        ? 'baru'
+        : normalized === 'quoted'
+          ? 'sudah_ditawarkan'
+          : normalized;
+  }
   if (query.search?.trim()) {
     const s = query.search.trim();
     where.OR = [
+      { request_number: { contains: s, mode: 'insensitive' as const } },
       { title: { contains: s, mode: 'insensitive' as const } },
       { customer_name: { contains: s, mode: 'insensitive' as const } },
       { customer_phone: { contains: s, mode: 'insensitive' as const } },
+      { products_services: { name: { contains: s, mode: 'insensitive' as const } } },
     ];
   }
 
@@ -285,18 +328,19 @@ export async function getServiceRequests(query: {
   ]);
 
   return {
-    items,
+    items: items.map((item) => ({
+      ...item,
+      quotation_id: item.quotations?.id ?? null,
+    })),
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 },
   };
 }
 
 export async function getServiceRequestById(id: string, scopedPartnerId?: string) {
-  if (!UUID_REGEX.test(id)) {
-    throw new ServiceRequestNotFoundError(id);
-  }
-
-  const item = await prisma.service_requests.findUnique({
-    where: { id },
+  const cleanId = id.trim();
+  const isUuid = UUID_REGEX.test(cleanId);
+  const item = await prisma.service_requests.findFirst({
+    where: isUuid ? { id: cleanId } : { request_number: cleanId },
     include: SERVICE_REQUEST_INCLUDE,
   });
 
@@ -307,5 +351,8 @@ export async function getServiceRequestById(id: string, scopedPartnerId?: string
     throw new ServiceRequestForbiddenError('Anda tidak memiliki akses ke permintaan jasa milik Partner lain.');
   }
 
-  return item;
+  return {
+    ...item,
+    quotation_id: item.quotations?.id ?? null,
+  };
 }

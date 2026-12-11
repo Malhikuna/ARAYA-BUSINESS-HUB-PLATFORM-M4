@@ -1,5 +1,5 @@
 import { prisma } from '../prisma';
-import { getPhoneLookupVariants } from '../phone-format';
+import { getPhoneLookupVariants, toCanonicalIndonesianPhone } from '../phone-format';
 import { calculateQuotationTotals } from './calculation.service';
 import { resolveDbUuid } from './partner-profile.service';
 import { buildM5TrackUrl, DEFAULT_INVOICE_DUE_DAYS } from '../invoice-order-helpers';
@@ -90,6 +90,7 @@ export async function createCheckoutInvoice(rawInput: unknown) {
       }
     }
 
+    const canonicalPhone = toCanonicalIndonesianPhone(data.customer_phone);
     const phoneVariants = getPhoneLookupVariants(data.customer_phone);
     const existingCustomer = await tx.customers.findFirst({
       where: { partner_id: partner.partner_id, phone: { in: phoneVariants } },
@@ -111,7 +112,7 @@ export async function createCheckoutInvoice(rawInput: unknown) {
             data: {
               partner_id: partner.partner_id,
               name: data.customer_name,
-              phone: data.customer_phone,
+              phone: canonicalPhone,
               email: normalizedEmail,
               address: data.shipping_address,
             },
@@ -125,9 +126,9 @@ export async function createCheckoutInvoice(rawInput: unknown) {
           product_service_id: pid,
           description: prod.name,
           quantity: qtyByProductId.get(pid)!,
-          unit_price: Number(prod.price),
-          discount_amount: 0,
-          tax_rate: 0,
+          unit_price: String(prod.price),
+          discount_amount: '0.00',
+          tax_rate: '0.00',
         };
       })
     );
@@ -156,12 +157,12 @@ export async function createCheckoutInvoice(rawInput: unknown) {
             product_service_id: it.product_service_id,
             description: it.description ?? null,
             quantity: it.quantity,
-            unit_price: it.unit_price,
-            discount_amount: 0,
-            tax_rate: 0,
-            tax_amount: 0,
-            subtotal: it.subtotal,
-            total_amount: it.total_amount,
+            unit_price: it.formatted.unit_price,
+            discount_amount: '0.00',
+            tax_rate: '0.00',
+            tax_amount: '0.00',
+            subtotal: it.formatted.subtotal,
+            total_amount: it.formatted.total_amount,
           })),
         },
       },

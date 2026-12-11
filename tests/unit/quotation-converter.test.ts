@@ -1,6 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Quotation } from '../../src/lib/sales/types';
+import { prisma } from '../../src/lib/prisma';
+import { SEEDED_PARTNER_JASA_ID } from '../../src/lib/services/partner-directory';
 import { convertQuotationToInvoiceDomain, QuotationNotApprovedError, EmptyQuotationItemsError, QuotationAlreadyConvertedError } from '../../src/lib/sales/quotation-converter';
 import { POST } from '../../src/app/api/v1/quotations/[id]/convert/route';
 
@@ -88,86 +90,125 @@ describe('Quotation to Invoice Conversion Test Suite (M4-US2 / PRO-20)', () => {
     });
   });
 
-  describe('2. Endpoint HTTP Route Handler Tests', () => {
-    it('Endpoint POST mengonversi quotation ACCEPTED oleh Partner pemilik dan mengembalikan HTTP 201 dengan status Belum lunas', async () => {
-      const req = new Request('http://localhost:3000/api/v1/quotations/quo_01J9ZK8W2F/convert', {
-        method: 'POST',
-        headers: {
-          'x-user-id': 'usr_partner_01',
-          'x-user-role': 'Partner',
-          'x-partner-id': 'ptr_01J9ZN5R1D',
-        },
-      });
+  describe('2. Endpoint HTTP Route Handler Tests (Kanonis v4.2 via /api/v1 alias)', () => {
+    it('Endpoint POST menolak Admin (403), Partner Produk (403), dan request tanpa token (401)', async () => {
+      const unauthRes = await POST(
+        new Request('http://localhost:3000/api/v1/quotations/00000000-0000-0000-0000-000000000999/convert', {
+          method: 'POST',
+        }),
+        { params: Promise.resolve({ id: '00000000-0000-0000-0000-000000000999' }) }
+      );
+      assert.equal(unauthRes.status, 401);
 
-      const res = await POST(req, { params: Promise.resolve({ id: 'quo_01J9ZK8W2F' }) });
-      assert.equal(res.status, 201);
+      const adminRes = await POST(
+        new Request('http://localhost:3000/api/v1/quotations/00000000-0000-0000-0000-000000000999/convert', {
+          method: 'POST',
+          headers: { authorization: 'Bearer mock-admin-token' },
+        }),
+        { params: Promise.resolve({ id: '00000000-0000-0000-0000-000000000999' }) }
+      );
+      assert.equal(adminRes.status, 403);
 
-      const json = await res.json();
-      assert.equal(json.data.invoice.status, 'ISSUED');
-      assert.equal(json.data.invoice.status_label, 'Belum lunas');
-      assert.equal(json.data.invoice.grand_total, '166500.00');
+      const prodRes = await POST(
+        new Request('http://localhost:3000/api/v1/quotations/00000000-0000-0000-0000-000000000999/convert', {
+          method: 'POST',
+          headers: { authorization: 'Bearer mock-partner-product-token' },
+        }),
+        { params: Promise.resolve({ id: '00000000-0000-0000-0000-000000000999' }) }
+      );
+      assert.equal(prodRes.status, 403);
     });
 
-    it('Endpoint POST menolak Admin dengan HTTP 403 FORBIDDEN (BR-03)', async () => {
-      const req = new Request('http://localhost:3000/api/v1/quotations/quo_01J9ZK8W2F/convert', {
-        method: 'POST',
-        headers: {
-          'x-user-id': 'usr_admin',
-          'x-user-role': 'Admin',
-        },
-      });
+    it('Endpoint POST menolak quotation tidak ditemukan (404), menolak status draf (422 QUOTATION_NOT_APPROVED), dan mengonversi disetujui -> invoice belum_lunas + kode lacak 8 digit (201)', async () => {
+      const notFoundRes = await POST(
+        new Request('http://localhost:3000/api/v1/quotations/00000000-0000-0000-0000-000000000999/convert', {
+          method: 'POST',
+          headers: { authorization: 'Bearer mock-partner-token' },
+        }),
+        { params: Promise.resolve({ id: '00000000-0000-0000-0000-000000000999' }) }
+      );
+      assert.equal(notFoundRes.status, 404);
 
-      const res = await POST(req, { params: Promise.resolve({ id: 'quo_01J9ZK8W2F' }) });
-      assert.equal(res.status, 403);
-      const json = await res.json();
-      assert.equal(json.error.code, 'FORBIDDEN');
-    });
+      const [serviceItem, customer] = await Promise.all([
+        prisma.products_services.findFirst({
+          where: { partner_id: SEEDED_PARTNER_JASA_ID, type: 'SERVICE', is_active: true },
+        }),
+        prisma.customers.findFirst({ where: { partner_id: SEEDED_PARTNER_JASA_ID } }),
+      ]);
+      assert.ok(serviceItem && customer, 'Seed Partner Jasa harus tersedia di Docker lokal');
 
-    it('Endpoint POST menolak jika status quotation DRAFT dengan status 422 QUOTATION_NOT_APPROVED', async () => {
-      const req = new Request('http://localhost:3000/api/v1/quotations/quo_draft_001/convert', {
-        method: 'POST',
-        headers: {
-          'x-user-id': 'usr_partner_01',
-          'x-user-role': 'Partner',
-          'x-partner-id': 'ptr_01J9ZN5R1D',
-        },
-      });
+      const ts = Date.now();
+      let quotationId: string | null = null;
+      let invoiceId: string | null = null;
+      try {
+        const draftQuo = await prisma.quotations.create({
+          data: {
+            quotation_number: `PNW-TEST-${ts}`,
+            partner_id: SEEDED_PARTNER_JASA_ID,
+            customer_id: customer.id,
+            quotation_date: new Date(),
+            status: 'draf',
+            subtotal: '150000.00',
+            discount_amount: '0.00',
+            tax_amount: '0.00',
+            total_amount: '150000.00',
+            quotation_items: {
+              create: [{
+                product_service_id: serviceItem.id,
+                description: serviceItem.name,
+                quantity: 1,
+                unit_price: '150000.00',
+                discount_amount: '0.00',
+                tax_rate: '0.00',
+                subtotal: '150000.00',
+                tax_amount: '0.00',
+                total_amount: '150000.00',
+              }],
+            },
+          },
+        });
+        quotationId = draftQuo.id;
 
-      const res = await POST(req, { params: Promise.resolve({ id: 'quo_draft_001' }) });
-      assert.equal(res.status, 422);
+        const draftRes = await POST(
+          new Request(`http://localhost:3000/api/v1/quotations/${draftQuo.id}/convert`, {
+            method: 'POST',
+            headers: { authorization: 'Bearer mock-partner-token' },
+          }),
+          { params: Promise.resolve({ id: draftQuo.id }) }
+        );
+        assert.equal(draftRes.status, 422);
+        const draftJson = await draftRes.json();
+        assert.equal(draftJson.error.code, 'QUOTATION_NOT_APPROVED');
 
-      const json = await res.json();
-      assert.equal(json.error.code, 'QUOTATION_NOT_APPROVED');
-      assert.match(json.error.message, /belum disetujui/i);
-    });
+        await prisma.quotations.update({
+          where: { id: draftQuo.id },
+          data: { status: 'disetujui', approved_at: new Date() },
+        });
 
-    it('Endpoint POST menolak jika quotation tidak ditemukan dengan status 404', async () => {
-      const req = new Request('http://localhost:3000/api/v1/quotations/quo_not_found/convert', {
-        method: 'POST',
-        headers: {
-          'x-user-id': 'usr_partner_01',
-          'x-user-role': 'Partner',
-          'x-partner-id': 'ptr_01J9ZN5R1D',
-        },
-      });
-
-      const res = await POST(req, { params: Promise.resolve({ id: 'quo_not_found' }) });
-      assert.equal(res.status, 404);
-
-      const json = await res.json();
-      assert.equal(json.error.code, 'QUOTATION_NOT_FOUND');
-    });
-
-    it('Endpoint POST menolak jika request tidak terotentikasi dengan status 401', async () => {
-      const req = new Request('http://localhost:3000/api/v1/quotations/quo_01J9ZK8W2F/convert', {
-        method: 'POST',
-      });
-
-      const res = await POST(req, { params: Promise.resolve({ id: 'quo_01J9ZK8W2F' }) });
-      assert.equal(res.status, 401);
-
-      const json = await res.json();
-      assert.equal(json.error.code, 'UNAUTHORIZED');
+        const okRes = await POST(
+          new Request(`http://localhost:3000/api/v1/quotations/${draftQuo.id}/convert`, {
+            method: 'POST',
+            headers: { authorization: 'Bearer mock-partner-token' },
+          }),
+          { params: Promise.resolve({ id: draftQuo.id }) }
+        );
+        assert.equal(okRes.status, 201);
+        const okJson = await okRes.json();
+        assert.equal(okJson.success, true);
+        invoiceId = okJson.data.id;
+        assert.equal(okJson.data.status, 'belum_lunas');
+        assert.match(String(okJson.data.tracking_code), /^\d{8}$/);
+        assert.equal(okJson.data.order_id, null);
+      } finally {
+        if (invoiceId) {
+          await prisma.invoice_items.deleteMany({ where: { invoice_id: invoiceId } });
+          await prisma.invoices.deleteMany({ where: { id: invoiceId } });
+        }
+        if (quotationId) {
+          await prisma.quotation_items.deleteMany({ where: { quotation_id: quotationId } });
+          await prisma.quotations.deleteMany({ where: { id: quotationId } });
+        }
+      }
     });
   });
 });
