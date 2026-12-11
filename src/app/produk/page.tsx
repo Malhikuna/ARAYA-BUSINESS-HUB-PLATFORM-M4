@@ -10,24 +10,30 @@ import {
   getServerStoredUpdatedProducts,
   getStoredDeletedProducts,
   getServerStoredDeletedProducts,
-  saveImportedProductsToStorage,
   deleteProductFromStorage,
   getStoredBusinessMode,
   getServerStoredBusinessMode,
+  getProductsDbSynced,
+  getServerProductsDbSynced,
   saveBusinessModeToStorage,
   syncProductsFromDatabase,
 } from "@/lib/data/mock-products";
 import { ProductItem, BusinessMode } from "@/types/product";
 import { downloadProductReportPdf } from "@/lib/export-product-pdf";
 import { filterAndSortProducts, computeProductMetrics, resolveCatalogBusinessMode } from "@/lib/product-filter";
+import { formatTanggalWaktu } from "@/lib/format";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
-import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
+import { FormAlertBanner } from "@/components/common/FormAlertBanner";
+import { ToastNotification, ToastStatus, ToastVariant } from "@/components/common/ToastNotification";
 import { ProductTableCard } from "@/components/produk/ProductTableCard";
-import { ProductImportCsvModal } from "@/components/produk/ProductImportCsvModal";
 import { ProductPageHeader } from "@/components/produk/ProductPageHeader";
 import { ProductDeleteModal } from "@/components/produk/ProductDeleteModal";
 import { ProductExportPdfModal } from "@/components/produk/ProductExportPdfModal";
 import { useDevRole } from "@/lib/auth/dev-role";
+import {
+  SEEDED_PARTNER_JASA_ID,
+  SEEDED_PARTNER_PRODUK_ID,
+} from "@/lib/services/partner-directory";
 
 const ITEMS_PER_PAGE = 10;
 let cachedProductClock = 0;
@@ -53,9 +59,11 @@ export default function ProdukPage() {
   const rawSavedProducts = useSyncExternalStore(subscribeProductStorage, getStoredProducts, getServerStoredProducts);
   const rawUpdatedProducts = useSyncExternalStore(subscribeProductStorage, getStoredUpdatedProducts, getServerStoredUpdatedProducts);
   const rawDeletedProducts = useSyncExternalStore(subscribeProductStorage, getStoredDeletedProducts, getServerStoredDeletedProducts);
+  const rawDbSynced = useSyncExternalStore(subscribeProductStorage, getProductsDbSynced, getServerProductsDbSynced);
   const storedBusinessMode = useSyncExternalStore(subscribeProductStorage, getStoredBusinessMode, getServerStoredBusinessMode);
-  const { isDev, activeRole, tipeUsaha } = useDevRole();
+  const { isDev, activeRole, activePartnerId: sessionPartnerId, tipeUsaha } = useDevRole();
   const businessMode = resolveCatalogBusinessMode(activeRole, tipeUsaha, storedBusinessMode);
+  const activePartnerId = sessionPartnerId ?? undefined;
 
   const savedProducts = useMemo<ProductItem[]>(() => {
     try {
@@ -85,15 +93,22 @@ export default function ProdukPage() {
   const [selectedStatus, setSelectedStatus] = useState("Semua status");
   const [selectedStock, setSelectedStock] = useState("Semua stok");
   const [selectedPrice, setSelectedPrice] = useState("Semua harga");
+  const [selectedPartnerId, setSelectedPartnerId] = useState("Semua partner");
   const [currentPage, setCurrentPage] = useState(1);
 
   const [productToDelete, setProductToDelete] = useState<ProductItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [isExportPreviewOpen, setIsExportPreviewOpen] = useState(false);
-  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
-  const [toastConfig, setToastConfig] = useState({
+  const [toastConfig, setToastConfig] = useState<{
+    title: string;
+    description: string;
+    variant: ToastVariant;
+  }>({
     title: "Jasa tersimpan",
     description: "Data sudah tersedia untuk penawaran.",
+    variant: "success",
   });
   const [toastStatus, setToastStatus] = useState<ToastStatus>("hidden");
 
@@ -104,9 +119,10 @@ export default function ProdukPage() {
     setSelectedStatus("Semua status");
     setSelectedStock("Semua stok");
     setSelectedPrice("Semua harga");
+    setSelectedPartnerId("Semua partner");
     setProductToDelete(null);
+    setActionError(null);
     setIsExportPreviewOpen(false);
-    setIsImportModalOpen(false);
   }, []);
 
   useEffect(() => {
@@ -117,27 +133,64 @@ export default function ProdukPage() {
       setSelectedStatus("Semua status");
       setSelectedStock("Semua stok");
       setSelectedPrice("Semua harga");
+      setSelectedPartnerId("Semua partner");
       setProductToDelete(null);
+      setActionError(null);
       setIsExportPreviewOpen(false);
-      setIsImportModalOpen(false);
     };
     window.addEventListener("araya-dev-role-change", onRoleChange);
     return () => window.removeEventListener("araya-dev-role-change", onRoleChange);
   }, [isDev]);
 
-  const showToast = useCallback((title: string, description: string) => {
-    setToastConfig({ title, description });
-    setToastStatus("visible");
-    if (typeof window !== "undefined" && window.scrollY > 100) window.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
+  const showToast = useCallback(
+    (title: string, description: string, variant: ToastVariant = "success") => {
+      setToastConfig({ title, description, variant });
+      setToastStatus("visible");
+      if (typeof window !== "undefined" && window.scrollY > 100) window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    []
+  );
+
+  // Re-sync katalog dari database setiap kali role aktif berubah (BR-03)
+  useEffect(() => {
+    void syncProductsFromDatabase();
+  }, [activeRole]);
 
   useEffect(() => {
-    syncProductsFromDatabase();
-  }, []);
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const rawMode = (params.get("mode") || "").trim().toLowerCase();
+    const isServiceHittingProduct =
+      activeRole === "PARTNER_SERVICE" && (rawMode === "produk" || rawMode === "product");
+    const isProductHittingService =
+      activeRole === "PARTNER_PRODUCT" && (rawMode === "jasa" || rawMode === "service");
+    if (!isServiceHittingProduct && !isProductHittingService) return;
+
+    params.delete("mode");
+    const cleanUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}`;
+    window.history.replaceState(null, "", cleanUrl);
+    queueMicrotask(() =>
+      showToast(
+        isServiceHittingProduct ? "Akses Khusus Partner Produk" : "Akses Khusus Partner Jasa",
+        isServiceHittingProduct
+          ? "Akun Partner Jasa hanya dapat mengelola katalog layanan jasa."
+          : "Akun Partner Produk hanya dapat mengelola katalog produk barang.",
+        "warning"
+      )
+    );
+  }, [activeRole, showToast]);
 
   useEffect(() => {
     const consumeFlashToast = () => {
       try {
+        const deniedMsg = sessionStorage.getItem("araya_access_denied_msg");
+        if (deniedMsg) {
+          const deniedTitle = sessionStorage.getItem("araya_access_denied_title") || "Akses Dibatasi";
+          sessionStorage.removeItem("araya_access_denied_msg");
+          sessionStorage.removeItem("araya_access_denied_title");
+          showToast(deniedTitle, deniedMsg, "warning");
+          return;
+        }
         const flag = sessionStorage.getItem("araya_product_toast");
         if (!flag) return;
         const toastName = sessionStorage.getItem("araya_product_toast_name") || "Item katalog";
@@ -146,12 +199,10 @@ export default function ProdukPage() {
         sessionStorage.removeItem("araya_product_toast_name");
         sessionStorage.removeItem("araya_product_toast_category");
         if (flag === "updated") showToast("Perubahan katalog tersimpan", `Data "${toastName}" berhasil diperbarui.`);
-        else if (toastCategory === "Jasa" || businessMode === "Jasa") showToast("Jasa tersimpan", "Data sudah tersedia untuk penawaran.");
-        else if (toastCategory === "Produk" || businessMode === "Produk") showToast("Produk tersimpan", "Data sudah tersedia untuk invoice dan order.");
-        else showToast("Produk/jasa tersimpan", `Data "${toastName}" telah ditambahkan ke katalog penawaran dan tagihan.`);
-      } catch {
-        /* ignore */
-      }
+        else if (toastCategory === "Jasa" || businessMode === "Jasa") showToast("Produk/jasa tersimpan", `Layanan "${toastName}" sudah tersedia untuk penawaran.`);
+        else if (toastCategory === "Produk" || businessMode === "Produk") showToast("Produk/jasa tersimpan", `Produk "${toastName}" sudah tersedia untuk invoice dan order.`);
+        else showToast("Produk/jasa tersimpan", `Data "${toastName}" telah ditambahkan ke katalog penjualan.`);
+      } catch { /* ignore */ }
     };
     queueMicrotask(consumeFlashToast);
     window.addEventListener("araya-product-storage-update", consumeFlashToast);
@@ -164,7 +215,7 @@ export default function ProdukPage() {
   }, []);
 
   const products = useMemo(() => {
-    const hasDbSynced = savedProducts.some((p) => !p.id.startsWith("ITEM-"));
+    const hasDbSynced = rawDbSynced === "true" || savedProducts.some((p) => !p.id.startsWith("ITEM-"));
     const combined = hasDbSynced
       ? savedProducts
       : savedProducts.length > 0
@@ -172,21 +223,33 @@ export default function ProdukPage() {
         : initialProducts;
     const afterUpdates = combined.map((item) => (updatedProducts[item.id] ? { ...item, ...updatedProducts[item.id] } : item));
     return deletedProductIds.length > 0 ? afterUpdates.filter((item) => !deletedProductIds.includes(item.id)) : afterUpdates;
-  }, [savedProducts, updatedProducts, deletedProductIds]);
+  }, [rawDbSynced, savedProducts, updatedProducts, deletedProductIds]);
 
   const recentSavedProducts = useMemo(() => {
     if (currentTime === 0) return [];
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
     return savedProducts.filter((item) => {
       if (deletedProductIds.includes(item.id)) return false;
-      if (!item.id.startsWith("ITEM-")) return false;
-      if (!item.createdAt) return true;
+      if (!item.createdAt) return false;
       const createdTime = new Date(item.createdAt).getTime();
-      return !isNaN(createdTime) && currentTime - createdTime < ONE_DAY_MS;
+      return !isNaN(createdTime) && currentTime >= createdTime && currentTime - createdTime < ONE_DAY_MS;
     });
   }, [savedProducts, deletedProductIds, currentTime]);
 
-  const roleScopedProducts = useMemo(() => (businessMode === "Produk" ? products.filter((p) => p.category === "Produk") : businessMode === "Jasa" ? products.filter((p) => p.category === "Jasa") : products), [products, businessMode]);
+  const roleScopedProducts = useMemo(() => {
+    return products.filter((item) => {
+      if (businessMode === "Produk" && item.category !== "Produk") return false;
+      if (businessMode === "Jasa" && item.category !== "Jasa") return false;
+      if (activePartnerId) {
+        const itemPartner = (
+          item.partnerId ||
+          (item.category === "Jasa" ? SEEDED_PARTNER_JASA_ID : SEEDED_PARTNER_PRODUK_ID)
+        ).toLowerCase();
+        if (itemPartner !== activePartnerId.toLowerCase()) return false;
+      }
+      return true;
+    });
+  }, [products, businessMode, activePartnerId]);
 
   const metrics = useMemo(() => computeProductMetrics(roleScopedProducts, recentSavedProducts), [roleScopedProducts, recentSavedProducts]);
 
@@ -199,8 +262,9 @@ export default function ProdukPage() {
       selectedStock,
       selectedUnit: "Semua satuan",
       selectedPrice,
+      selectedPartnerId: activeRole === "ADMIN" ? selectedPartnerId : activePartnerId,
     });
-  }, [products, businessMode, searchTerm, selectedCategory, selectedStatus, selectedStock, selectedPrice]);
+  }, [products, businessMode, searchTerm, selectedCategory, selectedStatus, selectedStock, selectedPrice, activeRole, selectedPartnerId, activePartnerId]);
 
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE) || 1;
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -208,29 +272,23 @@ export default function ProdukPage() {
   const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, filteredProducts.length);
   const currentData = filteredProducts.slice(startIndex, endIndex);
 
-  const handleConfirmDeleteProduct = () => {
-    if (!productToDelete) return;
+  const handleConfirmDeleteProduct = async () => {
+    if (!productToDelete || isDeleting) return;
     const target = productToDelete;
-    deleteProductFromStorage(target.id);
-    setProductToDelete(null);
-    showToast("Item berhasil dihapus", `Data "${target.name}" telah dihapus dari katalog.`);
-  };
-
-  const handleImportItems = async (parsedItems: Omit<ProductItem, "id" | "createdAt">[]) => {
-    const nowIso = new Date().toISOString();
-    const baseTimestamp = Date.now();
-    const newItems: ProductItem[] = parsedItems.map((item, idx) => ({
-      ...item,
-      id: `ITEM-${baseTimestamp}-${idx}`,
-      createdAt: nowIso,
-    }));
-    const result = await saveImportedProductsToStorage(newItems);
-    if (!result.ok) {
-      return result;
+    setIsDeleting(true);
+    setActionError(null);
+    try {
+      const result = await deleteProductFromStorage(target.id);
+      setProductToDelete(null);
+      if (!result.ok) {
+        setActionError(result.message || `Gagal menghapus "${target.name}".`);
+        if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      showToast("Item berhasil dihapus", `Data "${target.name}" telah dihapus dari katalog.`);
+    } finally {
+      setIsDeleting(false);
     }
-    setIsImportModalOpen(false);
-    showToast("Data katalog berhasil diimpor", `${result.insertedCount} item baru telah disimpan ke katalog.`);
-    return result;
   };
 
   const handleConfirmExportProductPdf = () => {
@@ -238,6 +296,9 @@ export default function ProdukPage() {
       products: filteredProducts,
       totalCount: metrics.totalCount,
       activeCount: metrics.totalCount - metrics.inactiveCount,
+      businessMode,
+      isAdmin: activeRole === "ADMIN",
+      selectedPartnerId,
       selectedCategory: businessMode === "Semua" ? selectedCategory : businessMode,
       selectedStatus,
       searchTerm,
@@ -248,15 +309,28 @@ export default function ProdukPage() {
 
   const previewDateLabel = useMemo(() => {
     const refTime = currentTime > 0 ? new Date(currentTime) : new Date("2026-11-01T14:00:00+07:00");
-    return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(refTime);
+    return formatTanggalWaktu(refTime);
   }, [currentTime]);
 
   return (
     <>
       <Breadcrumb items={[{ label: businessMode === "Produk" ? "Katalog Produk" : businessMode === "Jasa" ? "Katalog Jasa" : "Katalog" }]} />
-      <ToastNotification status={toastStatus} title={toastConfig.title} description={toastConfig.description} onDismiss={handleDismissToast} />
+      <ToastNotification
+        status={toastStatus}
+        title={toastConfig.title}
+        description={toastConfig.description}
+        variant={toastConfig.variant}
+        onDismiss={handleDismissToast}
+      />
 
-      <ProductPageHeader businessMode={businessMode} />
+      <ProductPageHeader businessMode={businessMode} isAdmin={activeRole === "ADMIN"} />
+
+      <FormAlertBanner
+        visible={Boolean(actionError)}
+        title="Gagal menghapus item katalog"
+        description={actionError || ""}
+        onClose={() => setActionError(null)}
+      />
 
       <ProductTableCard
         metrics={metrics}
@@ -266,6 +340,7 @@ export default function ProdukPage() {
         selectedStatus={selectedStatus}
         selectedStock={selectedStock}
         selectedPrice={selectedPrice}
+        selectedPartnerId={selectedPartnerId}
         currentData={currentData}
         filteredCount={filteredProducts.length}
         safeCurrentPage={safeCurrentPage}
@@ -273,35 +348,21 @@ export default function ProdukPage() {
         startIndex={startIndex}
         endIndex={endIndex}
         onBusinessModeChange={handleBusinessModeChange}
-        onSearchChange={(val) => {
-          setSearchTerm(val);
-          setCurrentPage(1);
-        }}
-        onCategoryChange={(val) => {
-          setSelectedCategory(val);
-          setCurrentPage(1);
-          setSelectedStock("Semua stok");
-        }}
-        onStatusChange={(val) => {
-          setSelectedStatus(val);
-          setCurrentPage(1);
-        }}
-        onStockChange={(val) => {
-          setSelectedStock(val);
-          setCurrentPage(1);
-        }}
-        onPriceChange={(val) => {
-          setSelectedPrice(val);
-          setCurrentPage(1);
-        }}
+        onSearchChange={(val) => { setSearchTerm(val); setCurrentPage(1); }}
+        onCategoryChange={(val) => { setSelectedCategory(val); setCurrentPage(1); setSelectedStock("Semua stok"); }}
+        onStatusChange={(val) => { setSelectedStatus(val); setCurrentPage(1); }}
+        onStockChange={(val) => { setSelectedStock(val); setCurrentPage(1); }}
+        onPriceChange={(val) => { setSelectedPrice(val); setCurrentPage(1); }}
+        onPartnerFilterChange={(val) => { setSelectedPartnerId(val); setCurrentPage(1); }}
         onPageChange={(page) => page >= 1 && page <= totalPages && setCurrentPage(page)}
-        onOpenImportModal={() => setIsImportModalOpen(true)}
         onOpenExportModal={() => setIsExportPreviewOpen(true)}
         onRequestDelete={(item) => setProductToDelete(item)}
       />
 
       <ProductExportPdfModal
         open={isExportPreviewOpen}
+        isAdmin={activeRole === "ADMIN"}
+        selectedPartnerId={selectedPartnerId}
         onClose={() => setIsExportPreviewOpen(false)}
         onConfirmDownload={handleConfirmExportProductPdf}
         filteredProducts={filteredProducts}
@@ -313,9 +374,12 @@ export default function ProdukPage() {
         previewDateLabel={previewDateLabel}
       />
 
-      <ProductDeleteModal product={productToDelete} onCancel={() => setProductToDelete(null)} onConfirm={handleConfirmDeleteProduct} />
-
-      <ProductImportCsvModal key={`csv-import-${businessMode}`} open={isImportModalOpen} businessMode={businessMode} onClose={() => setIsImportModalOpen(false)} onImportItems={handleImportItems} />
+      <ProductDeleteModal
+        product={productToDelete}
+        isDeleting={isDeleting}
+        onCancel={() => setProductToDelete(null)}
+        onConfirm={() => void handleConfirmDeleteProduct()}
+      />
     </>
   );
 }
