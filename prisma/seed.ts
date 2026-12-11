@@ -198,6 +198,7 @@ async function main() {
       quote = await prisma.quotations.create({
         data: {
           quotation_number: q.number,
+          service_request_id: q.number === 'PNW-202611-0025' ? SERVICE_REQUEST_QUOTED_ID : null,
           customer_id: custId,
           partner_id: DEFAULT_PARTNER_ID,
           quotation_date: qDate,
@@ -212,6 +213,12 @@ async function main() {
           updated_at: qDate,
           quotation_items: { create: [{ product_service_id: prod.id, description: prod.name, ...itm, created_at: qDate }] },
         },
+        include: { quotation_items: true, invoices: true },
+      });
+    } else if (q.number === 'PNW-202611-0025' && quote.service_request_id !== SERVICE_REQUEST_QUOTED_ID) {
+      quote = await prisma.quotations.update({
+        where: { id: quote.id },
+        data: { service_request_id: SERVICE_REQUEST_QUOTED_ID },
         include: { quotation_items: true, invoices: true },
       });
     }
