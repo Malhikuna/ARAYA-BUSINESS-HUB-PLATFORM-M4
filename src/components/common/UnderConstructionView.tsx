@@ -15,7 +15,7 @@ export function UnderConstructionView({
   moduleName,
   icon: ModuleIcon,
   description,
-  badgeLabel = "Coming Soon",
+  badgeLabel = "Segera Hadir",
   highlights,
 }: UnderConstructionViewProps) {
   return (

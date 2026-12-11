@@ -15,7 +15,9 @@ export interface InvoiceLineItem {
   quantity: number;
   unit: string;
   unit_price: number;
+  unit_price_decimal?: string;
   subtotal: number;
+  subtotal_decimal?: string;
 }
 
 export interface InvoiceRecord {
@@ -27,7 +29,6 @@ export interface InvoiceRecord {
   quotation_id?: string;
   quotation_number?: string;
   customer_id: string;
-  customer_user_id: string;
   customer_name: string;
   customer_email?: string;
   customer_phone?: string;
@@ -40,9 +41,13 @@ export interface InvoiceRecord {
   due_date: string;
   status: InvoiceStatus;
   subtotal: number;
+  subtotal_decimal?: string;
+  discount_amount: number;
+  discount_decimal?: string;
   tax_rate: number;
   tax_amount: number;
   total_amount: number;
+  total_decimal?: string;
   paid_at?: string;
   payment_method?: string;
   snap_token?: string;
@@ -70,7 +75,6 @@ export interface OrderRecord {
   invoice_paid_at?: string;
   quotation_number?: string;
   customer_id: string;
-  customer_user_id: string;
   customer_name: string;
   customer_phone?: string;
   partner_id: string;
@@ -79,7 +83,12 @@ export interface OrderRecord {
   title: string;
   notes?: string;
   status: OrderStatus;
+  subtotal?: number;
+  subtotal_decimal?: string;
+  discount_amount?: number;
+  discount_decimal?: string;
   total_amount: number;
+  total_decimal?: string;
   items: InvoiceLineItem[];
   created_at: string;
   status_updated_at: string;
@@ -90,6 +99,6 @@ export interface OrderProcessGuardResult {
   canProcess: boolean;
   canComplete: boolean;
   isFinal: boolean;
-  blockedByUnpaidInvoice: boolean;
+  blockedByUnpaidInvoice?: boolean;
   reason: string | null;
 }
