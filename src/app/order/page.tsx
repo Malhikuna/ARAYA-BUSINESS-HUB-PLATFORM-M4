@@ -1,36 +1,39 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
-import { ConfirmationModal } from "@/components/common/ConfirmationModal";
 import { ModuleComingSoonView } from "@/components/common/ModuleComingSoonView";
 import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { PartnerOrderTable } from "@/components/order/PartnerOrderTable";
-import { OrderFilterStatus, OrderRecord, OrderStatus } from "@/types/invoice-order";
+import { OrderFilterStatus, OrderRecord } from "@/types/invoice-order";
 import { useDevRole } from "@/lib/auth/dev-role";
 import { isInvoiceOrderEnabled } from "@/lib/feature-flags";
-import { getOrderStatusLabel, normalizeOrderStatus } from "@/lib/invoice-order-helpers";
-import {
-  fetchPartnerOrdersApi,
-  updatePartnerOrderStatusApi,
-} from "@/lib/data/invoice-order-api";
+import { normalizeOrderStatus, resolveTrackingCode } from "@/lib/invoice-order-helpers";
+import { fetchPartnerOrdersApi } from "@/lib/data/invoice-order-api";
 import { subscribeInvoiceOrderStore } from "@/lib/data/mock-invoices-orders";
 
 function OrderPageContent() {
-  const { profile } = useDevRole();
+  const { activeRole } = useDevRole();
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<OrderFilterStatus>("ALL");
-  const [pendingAction, setPendingAction] = useState<{
-    order: OrderRecord;
-    nextStatus: OrderStatus;
-  } | null>(null);
-  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [toast, setToast] = useState<{
     status: ToastStatus;
     title: string;
     description: string;
   }>({ status: "hidden", title: "", description: "" });
+
+  const loadOrders = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const list = await fetchPartnerOrdersApi();
+      setOrders(list);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -45,51 +48,25 @@ function OrderPageContent() {
       active = false;
       unsub();
     };
-  }, []);
+  }, [activeRole]);
 
   const filteredOrders = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return orders.filter((ord) => {
       const canonical = normalizeOrderStatus(ord.status);
       const matchStatus = statusFilter === "ALL" || canonical === statusFilter;
+      const trackingCode = resolveTrackingCode(
+        ord.tracking_code,
+        ord.invoice_number || ord.order_number
+      );
       const matchQuery =
         !q ||
-        `${ord.order_number} ${ord.invoice_number} ${ord.title} ${ord.customer_name} ${ord.partner_name}`
+        `${ord.order_number} ${ord.invoice_number} ${trackingCode} ${ord.title} ${ord.customer_name} ${ord.partner_name}`
           .toLowerCase()
           .includes(q);
       return matchStatus && matchQuery;
     });
   }, [orders, searchTerm, statusFilter]);
-
-  const handleConfirmStatusChange = async () => {
-    if (!pendingAction || updatingOrderId) return;
-    const { order, nextStatus } = pendingAction;
-    setUpdatingOrderId(order.id);
-    try {
-      const result = await updatePartnerOrderStatusApi(
-        order,
-        nextStatus,
-        `${profile.name} (${profile.roleLabel})`
-      );
-      setPendingAction(null);
-      if (!result.ok) {
-        setToast({
-          status: "visible",
-          title: "Perubahan status ditolak",
-          description: result.message,
-        });
-        return;
-      }
-
-      setToast({
-        status: "visible",
-        title: "Status order diperbarui",
-        description: `Order ${order.order_number} kini berstatus ${getOrderStatusLabel(nextStatus)}.`,
-      });
-    } finally {
-      setUpdatingOrderId(null);
-    }
-  };
 
   return (
     <div className="space-y-6 pb-12">
@@ -102,13 +79,30 @@ function OrderPageContent() {
 
       <Breadcrumb items={[{ label: "Order" }]} />
 
-      <div>
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-heading font-bold tracking-tight text-slate-900">
-          Daftar order
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Kelola progres pengerjaan pesanan (Baru | Diproses | Selesai) dengan validasi pembayaran lunas (Aturan U-01).
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-heading font-bold tracking-tight text-slate-900">
+            Daftar order
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Kelola progres pengerjaan pesanan (Baru, Diproses, Selesai). Semua order terbentuk
+            otomatis setelah invoice lunas.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={isRefreshing}
+          onClick={() => void loadOrders()}
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+          suppressHydrationWarning
+        >
+          <RefreshCw
+            className={`w-3.5 h-3.5 text-[#0e7490] ${isRefreshing ? "animate-spin" : ""}`}
+            aria-hidden="true"
+          />
+          <span>{isRefreshing ? "Menyinkronkan..." : "Perbarui"}</span>
+        </button>
       </div>
 
       <PartnerOrderTable
@@ -116,59 +110,16 @@ function OrderPageContent() {
         filteredOrders={filteredOrders}
         searchTerm={searchTerm}
         statusFilter={statusFilter}
-        updatingOrderId={updatingOrderId}
         onSearchChange={setSearchTerm}
         onStatusFilterChange={setStatusFilter}
-        onRequestStatusChange={(order, nextStatus) => setPendingAction({ order, nextStatus })}
+        onCopyTrackingCode={(code) =>
+          setToast({
+            status: "visible",
+            title: "Kode lacak disalin",
+            description: `Kode lacak ${code} berhasil disalin ke clipboard.`,
+          })
+        }
       />
-
-      <ConfirmationModal
-        open={Boolean(pendingAction)}
-        title={
-          pendingAction?.nextStatus === "diproses"
-            ? "Proses order sekarang?"
-            : "Tandai order sebagai Selesai?"
-        }
-        subtitle="Konfirmasi pembaruan progres order (UC-08)"
-        description={
-          pendingAction?.nextStatus === "diproses"
-            ? "Status order akan berubah dari Baru menjadi Diproses dan waktu perubahan tercatat secara otomatis."
-            : "Status Selesai bersifat final (BR-09). Setelah diselesaikan, status order tidak dapat diubah kembali."
-        }
-        confirmLabel={
-          updatingOrderId
-            ? "Menyimpan..."
-            : pendingAction?.nextStatus === "diproses"
-            ? "Ya, proses order"
-            : "Ya, selesaikan order"
-        }
-        variant="primary"
-        onConfirm={() => void handleConfirmStatusChange()}
-        onCancel={() => !updatingOrderId && setPendingAction(null)}
-      >
-        {pendingAction && (
-          <div className="space-y-1.5 text-xs">
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500">Nomor order</span>
-              <span className="font-mono font-bold text-slate-900">
-                {pendingAction.order.order_number}
-              </span>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500">Pelanggan</span>
-              <span className="font-semibold text-slate-800">
-                {pendingAction.order.customer_name}
-              </span>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-slate-500">Status tujuan</span>
-              <span className="font-bold text-[#19376d]">
-                {getOrderStatusLabel(pendingAction.nextStatus)}
-              </span>
-            </div>
-          </div>
-        )}
-      </ConfirmationModal>
     </div>
   );
 }

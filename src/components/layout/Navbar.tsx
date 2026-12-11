@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User, Menu, ChevronDown, Check, ShieldCheck, Package, Wrench } from "lucide-react";
 import { GlobalSearchBar } from "@/components/layout/GlobalSearchBar";
+import { LocalThemeToggle } from "@/components/layout/LocalThemeToggle";
 import { useDevRole, DevUserRole, DEV_ROLE_PROFILES } from "@/lib/auth/dev-role";
 import { canAccessRoute } from "@/lib/auth/navigation-access";
 
@@ -64,8 +65,9 @@ export function Navbar({
       {/* Global Search Bar */}
       <GlobalSearchBar />
 
-      {/* User Account / Profile */}
+      {/* Local Theme Toggle + User Account / Profile */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <LocalThemeToggle />
         {!isDev ? (
           <div className="flex items-center gap-2 select-none shrink-0" title={profile.roleLabel}>
             <div className="hidden min-[390px]:flex w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#102a54] text-white items-center justify-center shrink-0">
