@@ -86,6 +86,7 @@ export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof
 export const Partner_profilesScalarFieldEnum = {
   partner_id: 'partner_id',
   user_id: 'user_id',
+  nama_usaha: 'nama_usaha',
   tipe_usaha: 'tipe_usaha',
   is_verified: 'is_verified',
   created_at: 'created_at',

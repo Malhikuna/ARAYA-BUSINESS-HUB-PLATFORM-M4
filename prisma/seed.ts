@@ -91,6 +91,7 @@ async function main() {
       where: { partner_id: partner.partner_id },
       update: {
         user_id: partner.user_id,
+        nama_usaha: partner.nama_usaha,
         tipe_usaha: partner.tipe_usaha,
         is_verified: partner.is_verified,
         updated_at: new Date(),
@@ -100,14 +101,8 @@ async function main() {
   }
   console.log(`   ✅ ${SEED_PARTNER_PROFILES.length} Partner Profile fallback M3 disinkronkan`);
 
-  // 1. Tax Rates (tabel legacy dipertahankan, default 0 di PRD v4.2)
-  console.log('1. Menyinkronkan Tax Rate...');
-  let ppn0 = await prisma.tax_rates.findFirst({ where: { name: 'PPN 0%' } });
-  if (!ppn0) {
-    ppn0 = await prisma.tax_rates.create({
-      data: { name: 'PPN 0%', rate: 0, description: 'Tanpa PPN (PRD v4.2)', is_active: true },
-    });
-  }
+  // 1. Tax Rates: dibiarkan kosong sesuai PRD v4.2 Bab 4.2 #1 (PPN = 0, tax_rate_id = NULL)
+  console.log('1. Melewati seeding tax_rates (dibiarkan kosong sesuai PRD v4.2)...');
 
   // 2. Customers (isolasi per partner_id + unik (partner_id, phone) sesuai PRD v4.2)
   console.log('2. Menyinkronkan Customers...');
@@ -153,8 +148,8 @@ async function main() {
     const ownerPartnerId = p.type === 'PRODUCT' ? PARTNER_PRODUK_ID : PARTNER_JASA_ID;
     const prod = await prisma.products_services.upsert({
       where: { sku: p.sku },
-      update: { partner_id: ownerPartnerId, name: p.name, description: p.description, price: p.price, stock: p.stock },
-      create: { ...p, partner_id: ownerPartnerId, tax_rate_id: ppn0.id, is_active: true },
+      update: { partner_id: ownerPartnerId, name: p.name, description: p.description, price: p.price, stock: p.stock, tax_rate_id: null },
+      create: { ...p, partner_id: ownerPartnerId, tax_rate_id: null, is_active: true },
     });
     productMap.set(p.sku, prod);
   }

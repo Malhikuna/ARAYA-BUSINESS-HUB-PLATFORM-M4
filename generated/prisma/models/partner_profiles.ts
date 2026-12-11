@@ -27,6 +27,7 @@ export type AggregatePartner_profiles = {
 export type Partner_profilesMinAggregateOutputType = {
   partner_id: string | null
   user_id: string | null
+  nama_usaha: string | null
   tipe_usaha: string | null
   is_verified: boolean | null
   created_at: Date | null
@@ -36,6 +37,7 @@ export type Partner_profilesMinAggregateOutputType = {
 export type Partner_profilesMaxAggregateOutputType = {
   partner_id: string | null
   user_id: string | null
+  nama_usaha: string | null
   tipe_usaha: string | null
   is_verified: boolean | null
   created_at: Date | null
@@ -45,6 +47,7 @@ export type Partner_profilesMaxAggregateOutputType = {
 export type Partner_profilesCountAggregateOutputType = {
   partner_id: number
   user_id: number
+  nama_usaha: number
   tipe_usaha: number
   is_verified: number
   created_at: number
@@ -56,6 +59,7 @@ export type Partner_profilesCountAggregateOutputType = {
 export type Partner_profilesMinAggregateInputType = {
   partner_id?: true
   user_id?: true
+  nama_usaha?: true
   tipe_usaha?: true
   is_verified?: true
   created_at?: true
@@ -65,6 +69,7 @@ export type Partner_profilesMinAggregateInputType = {
 export type Partner_profilesMaxAggregateInputType = {
   partner_id?: true
   user_id?: true
+  nama_usaha?: true
   tipe_usaha?: true
   is_verified?: true
   created_at?: true
@@ -74,6 +79,7 @@ export type Partner_profilesMaxAggregateInputType = {
 export type Partner_profilesCountAggregateInputType = {
   partner_id?: true
   user_id?: true
+  nama_usaha?: true
   tipe_usaha?: true
   is_verified?: true
   created_at?: true
@@ -156,6 +162,7 @@ export type partner_profilesGroupByArgs<ExtArgs extends runtime.Types.Extensions
 export type Partner_profilesGroupByOutputType = {
   partner_id: string
   user_id: string
+  nama_usaha: string | null
   tipe_usaha: string
   is_verified: boolean
   created_at: Date
@@ -186,6 +193,7 @@ export type partner_profilesWhereInput = {
   NOT?: Prisma.partner_profilesWhereInput | Prisma.partner_profilesWhereInput[]
   partner_id?: Prisma.UuidFilter<"partner_profiles"> | string
   user_id?: Prisma.UuidFilter<"partner_profiles"> | string
+  nama_usaha?: Prisma.StringNullableFilter<"partner_profiles"> | string | null
   tipe_usaha?: Prisma.StringFilter<"partner_profiles"> | string
   is_verified?: Prisma.BoolFilter<"partner_profiles"> | boolean
   created_at?: Prisma.DateTimeFilter<"partner_profiles"> | Date | string
@@ -201,6 +209,7 @@ export type partner_profilesWhereInput = {
 export type partner_profilesOrderByWithRelationInput = {
   partner_id?: Prisma.SortOrder
   user_id?: Prisma.SortOrder
+  nama_usaha?: Prisma.SortOrderInput | Prisma.SortOrder
   tipe_usaha?: Prisma.SortOrder
   is_verified?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
@@ -219,6 +228,7 @@ export type partner_profilesWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.partner_profilesWhereInput | Prisma.partner_profilesWhereInput[]
   OR?: Prisma.partner_profilesWhereInput[]
   NOT?: Prisma.partner_profilesWhereInput | Prisma.partner_profilesWhereInput[]
+  nama_usaha?: Prisma.StringNullableFilter<"partner_profiles"> | string | null
   tipe_usaha?: Prisma.StringFilter<"partner_profiles"> | string
   is_verified?: Prisma.BoolFilter<"partner_profiles"> | boolean
   created_at?: Prisma.DateTimeFilter<"partner_profiles"> | Date | string
@@ -234,6 +244,7 @@ export type partner_profilesWhereUniqueInput = Prisma.AtLeast<{
 export type partner_profilesOrderByWithAggregationInput = {
   partner_id?: Prisma.SortOrder
   user_id?: Prisma.SortOrder
+  nama_usaha?: Prisma.SortOrderInput | Prisma.SortOrder
   tipe_usaha?: Prisma.SortOrder
   is_verified?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
@@ -249,6 +260,7 @@ export type partner_profilesScalarWhereWithAggregatesInput = {
   NOT?: Prisma.partner_profilesScalarWhereWithAggregatesInput | Prisma.partner_profilesScalarWhereWithAggregatesInput[]
   partner_id?: Prisma.UuidWithAggregatesFilter<"partner_profiles"> | string
   user_id?: Prisma.UuidWithAggregatesFilter<"partner_profiles"> | string
+  nama_usaha?: Prisma.StringNullableWithAggregatesFilter<"partner_profiles"> | string | null
   tipe_usaha?: Prisma.StringWithAggregatesFilter<"partner_profiles"> | string
   is_verified?: Prisma.BoolWithAggregatesFilter<"partner_profiles"> | boolean
   created_at?: Prisma.DateTimeWithAggregatesFilter<"partner_profiles"> | Date | string
@@ -258,6 +270,7 @@ export type partner_profilesScalarWhereWithAggregatesInput = {
 export type partner_profilesCreateInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -273,6 +286,7 @@ export type partner_profilesCreateInput = {
 export type partner_profilesUncheckedCreateInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -288,6 +302,7 @@ export type partner_profilesUncheckedCreateInput = {
 export type partner_profilesUpdateInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -303,6 +318,7 @@ export type partner_profilesUpdateInput = {
 export type partner_profilesUncheckedUpdateInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -318,6 +334,7 @@ export type partner_profilesUncheckedUpdateInput = {
 export type partner_profilesCreateManyInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -327,6 +344,7 @@ export type partner_profilesCreateManyInput = {
 export type partner_profilesUpdateManyMutationInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -336,6 +354,7 @@ export type partner_profilesUpdateManyMutationInput = {
 export type partner_profilesUncheckedUpdateManyInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -345,6 +364,7 @@ export type partner_profilesUncheckedUpdateManyInput = {
 export type partner_profilesCountOrderByAggregateInput = {
   partner_id?: Prisma.SortOrder
   user_id?: Prisma.SortOrder
+  nama_usaha?: Prisma.SortOrder
   tipe_usaha?: Prisma.SortOrder
   is_verified?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
@@ -354,6 +374,7 @@ export type partner_profilesCountOrderByAggregateInput = {
 export type partner_profilesMaxOrderByAggregateInput = {
   partner_id?: Prisma.SortOrder
   user_id?: Prisma.SortOrder
+  nama_usaha?: Prisma.SortOrder
   tipe_usaha?: Prisma.SortOrder
   is_verified?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
@@ -363,6 +384,7 @@ export type partner_profilesMaxOrderByAggregateInput = {
 export type partner_profilesMinOrderByAggregateInput = {
   partner_id?: Prisma.SortOrder
   user_id?: Prisma.SortOrder
+  nama_usaha?: Prisma.SortOrder
   tipe_usaha?: Prisma.SortOrder
   is_verified?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
@@ -376,6 +398,10 @@ export type Partner_profilesScalarRelationFilter = {
 
 export type StringFieldUpdateOperationsInput = {
   set?: string
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type BoolFieldUpdateOperationsInput = {
@@ -473,6 +499,7 @@ export type partner_profilesUpdateOneRequiredWithoutQuotationsNestedInput = {
 export type partner_profilesCreateWithoutService_requestsInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -487,6 +514,7 @@ export type partner_profilesCreateWithoutService_requestsInput = {
 export type partner_profilesUncheckedCreateWithoutService_requestsInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -517,6 +545,7 @@ export type partner_profilesUpdateToOneWithWhereWithoutService_requestsInput = {
 export type partner_profilesUpdateWithoutService_requestsInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -531,6 +560,7 @@ export type partner_profilesUpdateWithoutService_requestsInput = {
 export type partner_profilesUncheckedUpdateWithoutService_requestsInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -545,6 +575,7 @@ export type partner_profilesUncheckedUpdateWithoutService_requestsInput = {
 export type partner_profilesCreateWithoutCustomersInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -559,6 +590,7 @@ export type partner_profilesCreateWithoutCustomersInput = {
 export type partner_profilesUncheckedCreateWithoutCustomersInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -589,6 +621,7 @@ export type partner_profilesUpdateToOneWithWhereWithoutCustomersInput = {
 export type partner_profilesUpdateWithoutCustomersInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -603,6 +636,7 @@ export type partner_profilesUpdateWithoutCustomersInput = {
 export type partner_profilesUncheckedUpdateWithoutCustomersInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -617,6 +651,7 @@ export type partner_profilesUncheckedUpdateWithoutCustomersInput = {
 export type partner_profilesCreateWithoutInvoicesInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -631,6 +666,7 @@ export type partner_profilesCreateWithoutInvoicesInput = {
 export type partner_profilesUncheckedCreateWithoutInvoicesInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -661,6 +697,7 @@ export type partner_profilesUpdateToOneWithWhereWithoutInvoicesInput = {
 export type partner_profilesUpdateWithoutInvoicesInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -675,6 +712,7 @@ export type partner_profilesUpdateWithoutInvoicesInput = {
 export type partner_profilesUncheckedUpdateWithoutInvoicesInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -689,6 +727,7 @@ export type partner_profilesUncheckedUpdateWithoutInvoicesInput = {
 export type partner_profilesCreateWithoutOrdersInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -703,6 +742,7 @@ export type partner_profilesCreateWithoutOrdersInput = {
 export type partner_profilesUncheckedCreateWithoutOrdersInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -733,6 +773,7 @@ export type partner_profilesUpdateToOneWithWhereWithoutOrdersInput = {
 export type partner_profilesUpdateWithoutOrdersInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -747,6 +788,7 @@ export type partner_profilesUpdateWithoutOrdersInput = {
 export type partner_profilesUncheckedUpdateWithoutOrdersInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -761,6 +803,7 @@ export type partner_profilesUncheckedUpdateWithoutOrdersInput = {
 export type partner_profilesCreateWithoutProducts_servicesInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -775,6 +818,7 @@ export type partner_profilesCreateWithoutProducts_servicesInput = {
 export type partner_profilesUncheckedCreateWithoutProducts_servicesInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -805,6 +849,7 @@ export type partner_profilesUpdateToOneWithWhereWithoutProducts_servicesInput = 
 export type partner_profilesUpdateWithoutProducts_servicesInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -819,6 +864,7 @@ export type partner_profilesUpdateWithoutProducts_servicesInput = {
 export type partner_profilesUncheckedUpdateWithoutProducts_servicesInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -833,6 +879,7 @@ export type partner_profilesUncheckedUpdateWithoutProducts_servicesInput = {
 export type partner_profilesCreateWithoutQuotationsInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -847,6 +894,7 @@ export type partner_profilesCreateWithoutQuotationsInput = {
 export type partner_profilesUncheckedCreateWithoutQuotationsInput = {
   partner_id?: string
   user_id: string
+  nama_usaha?: string | null
   tipe_usaha: string
   is_verified?: boolean
   created_at?: Date | string
@@ -877,6 +925,7 @@ export type partner_profilesUpdateToOneWithWhereWithoutQuotationsInput = {
 export type partner_profilesUpdateWithoutQuotationsInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -891,6 +940,7 @@ export type partner_profilesUpdateWithoutQuotationsInput = {
 export type partner_profilesUncheckedUpdateWithoutQuotationsInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   user_id?: Prisma.StringFieldUpdateOperationsInput | string
+  nama_usaha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipe_usaha?: Prisma.StringFieldUpdateOperationsInput | string
   is_verified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -981,6 +1031,7 @@ export type Partner_profilesCountOutputTypeCountService_requestsArgs<ExtArgs ext
 export type partner_profilesSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   partner_id?: boolean
   user_id?: boolean
+  nama_usaha?: boolean
   tipe_usaha?: boolean
   is_verified?: boolean
   created_at?: boolean
@@ -997,6 +1048,7 @@ export type partner_profilesSelect<ExtArgs extends runtime.Types.Extensions.Inte
 export type partner_profilesSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   partner_id?: boolean
   user_id?: boolean
+  nama_usaha?: boolean
   tipe_usaha?: boolean
   is_verified?: boolean
   created_at?: boolean
@@ -1006,6 +1058,7 @@ export type partner_profilesSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
 export type partner_profilesSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   partner_id?: boolean
   user_id?: boolean
+  nama_usaha?: boolean
   tipe_usaha?: boolean
   is_verified?: boolean
   created_at?: boolean
@@ -1015,13 +1068,14 @@ export type partner_profilesSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
 export type partner_profilesSelectScalar = {
   partner_id?: boolean
   user_id?: boolean
+  nama_usaha?: boolean
   tipe_usaha?: boolean
   is_verified?: boolean
   created_at?: boolean
   updated_at?: boolean
 }
 
-export type partner_profilesOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"partner_id" | "user_id" | "tipe_usaha" | "is_verified" | "created_at" | "updated_at", ExtArgs["result"]["partner_profiles"]>
+export type partner_profilesOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"partner_id" | "user_id" | "nama_usaha" | "tipe_usaha" | "is_verified" | "created_at" | "updated_at", ExtArgs["result"]["partner_profiles"]>
 export type partner_profilesInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   customers?: boolean | Prisma.partner_profiles$customersArgs<ExtArgs>
   products_services?: boolean | Prisma.partner_profiles$products_servicesArgs<ExtArgs>
@@ -1047,6 +1101,7 @@ export type $partner_profilesPayload<ExtArgs extends runtime.Types.Extensions.In
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     partner_id: string
     user_id: string
+    nama_usaha: string | null
     tipe_usaha: string
     is_verified: boolean
     created_at: Date
@@ -1482,6 +1537,7 @@ export interface Prisma__partner_profilesClient<T, Null = never, ExtArgs extends
 export interface partner_profilesFieldRefs {
   readonly partner_id: Prisma.FieldRef<"partner_profiles", 'String'>
   readonly user_id: Prisma.FieldRef<"partner_profiles", 'String'>
+  readonly nama_usaha: Prisma.FieldRef<"partner_profiles", 'String'>
   readonly tipe_usaha: Prisma.FieldRef<"partner_profiles", 'String'>
   readonly is_verified: Prisma.FieldRef<"partner_profiles", 'Boolean'>
   readonly created_at: Prisma.FieldRef<"partner_profiles", 'DateTime'>

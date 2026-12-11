@@ -16,18 +16,21 @@ export const SEED_PARTNER_PROFILES = [
   {
     partner_id: PARTNER_JASA_ID,
     user_id: USER_PARTNER_JASA_ID,
+    nama_usaha: 'Studio Kreasi Mandiri',
     tipe_usaha: 'jasa',
     is_verified: true,
   },
   {
     partner_id: PARTNER_PRODUK_ID,
     user_id: USER_PARTNER_PRODUK_ID,
+    nama_usaha: 'Mitra Retail Nusantara',
     tipe_usaha: 'produk',
     is_verified: true,
   },
   {
     partner_id: PARTNER_UNVERIFIED_ID,
     user_id: USER_PARTNER_UNVERIFIED_ID,
+    nama_usaha: 'Toko Menunggu Verifikasi',
     tipe_usaha: 'produk',
     is_verified: false,
   },

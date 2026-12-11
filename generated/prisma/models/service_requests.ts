@@ -505,10 +505,6 @@ export type service_requestsUncheckedUpdateManyWithoutPartner_profilesNestedInpu
   deleteMany?: Prisma.service_requestsScalarWhereInput | Prisma.service_requestsScalarWhereInput[]
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type service_requestsCreateNestedManyWithoutCustomersInput = {
   create?: Prisma.XOR<Prisma.service_requestsCreateWithoutCustomersInput, Prisma.service_requestsUncheckedCreateWithoutCustomersInput> | Prisma.service_requestsCreateWithoutCustomersInput[] | Prisma.service_requestsUncheckedCreateWithoutCustomersInput[]
   connectOrCreate?: Prisma.service_requestsCreateOrConnectWithoutCustomersInput | Prisma.service_requestsCreateOrConnectWithoutCustomersInput[]
