@@ -1,9 +1,5 @@
 import { prisma } from '../prisma';
-import {
-  MIN_PHONE_DIGITS,
-  MAX_PHONE_DIGITS,
-  getPhoneLookupVariants,
-} from '../phone-format';
+import { getPhoneLookupVariants, validateIndonesianPhone } from '../phone-format';
 import {
   getPartnerProfileById,
   partnerExistsInDb,
@@ -103,7 +99,7 @@ export function validateCustomerInput(
   const hasEmailProp = input.email !== undefined;
   const rawEmail = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
   const email = hasEmailProp ? (rawEmail || null) : undefined;
-  const phone = input.phone?.trim();
+  const rawPhone = input.phone?.trim();
   const hasAddressProp = input.address !== undefined;
   const rawAddress = typeof input.address === 'string' ? input.address.trim() : '';
   const address = hasAddressProp ? (rawAddress || null) : undefined;
@@ -131,40 +127,26 @@ export function validateCustomerInput(
     }
   }
 
+  // PRD Bab 4.5 #2 & BR-04: format tunggal WhatsApp Indonesia +62 (10-14 digit termasuk kode negara 62, selaras dengan FE).
   if (!isUpdate || input.phone !== undefined) {
-    if (!phone) {
+    if (!rawPhone) {
       fields.phone = 'Nomor telepon pelanggan wajib diisi.';
-    } else if (phone.length > 20) {
-      fields.phone = 'Nomor telepon maksimal 20 karakter.';
-    } else if (/\s/.test(phone)) {
-      fields.phone = 'Nomor telepon tidak boleh mengandung spasi.';
-    } else if (!/^\+?[0-9-]+$/.test(phone)) {
-      fields.phone = 'Nomor telepon hanya boleh angka, tanda hubung (-), atau tanda + di awal.';
     } else {
-      const digitsOnly = phone.replace(/\D/g, '');
-      const compactPhone = phone.replace(/-/g, '');
-      if (digitsOnly.length < MIN_PHONE_DIGITS) {
-        fields.phone = `Nomor telepon minimal ${MIN_PHONE_DIGITS} digit.`;
-      } else if (digitsOnly.length > MAX_PHONE_DIGITS) {
-        fields.phone = `Nomor telepon maksimal ${MAX_PHONE_DIGITS} digit.`;
-      } else if (!/^(?:\+628|08)[1-9]/.test(compactPhone)) {
-        fields.phone = 'Nomor telepon harus diawali +628 (atau 08) dengan kode operator valid (81–89).';
+      const phoneError = validateIndonesianPhone(rawPhone);
+      if (phoneError) {
+        fields.phone = phoneError;
       }
     }
   }
 
-  if (!isUpdate && partnerId && !UUID_REGEX.test(partnerId)) {
-    fields.partner_id = 'Partner pemilik tidak valid.';
-  }
-
   if (Object.keys(fields).length > 0) {
-    throw new CustomerValidationError('Data pelanggan tidak valid.', fields);
+    throw new CustomerValidationError('Data belum lengkap atau tidak valid.', fields);
   }
 
   return {
     name,
     email,
-    phone,
+    phone: rawPhone ? `+${rawPhone.replace(/\D/g, '')}` : undefined,
     address,
     partner_id: partnerId || undefined,
   };
@@ -176,8 +158,15 @@ export async function getCustomers(query: GetCustomersQuery = {}) {
   const skip = (page - 1) * limit;
   const search = query.search?.trim();
 
+  if (query.partner_id && !UUID_REGEX.test(query.partner_id)) {
+    return {
+      items: [],
+      meta: { page, limit, total: 0, totalPages: 1 },
+    };
+  }
+
   const where: Record<string, unknown> = {};
-  if (query.partner_id && UUID_REGEX.test(query.partner_id)) {
+  if (query.partner_id) {
     where.partner_id = query.partner_id.toLowerCase();
   }
   if (search) {
@@ -189,15 +178,34 @@ export async function getCustomers(query: GetCustomersQuery = {}) {
     ];
   }
 
-  const [items, total] = await Promise.all([
+  const [rawItems, total] = await Promise.all([
     prisma.customers.findMany({
       where,
       skip,
       take: limit,
+      include: {
+        _count: {
+          select: {
+            service_requests: true,
+            orders: true,
+            invoices: { where: { quotation_id: null, shipping_address: { not: null } } },
+          },
+        },
+      },
       orderBy: { created_at: 'desc' },
     }),
     prisma.customers.count({ where }),
   ]);
+
+  const items = rawItems.map(({ _count, ...row }) => ({
+    ...row,
+    source:
+      _count.service_requests > 0
+        ? ('Permintaan jasa' as const)
+        : _count.orders > 0 || _count.invoices > 0
+        ? ('Checkout katalog' as const)
+        : ('Input partner' as const),
+  }));
 
   return {
     items,
@@ -211,6 +219,9 @@ export async function getCustomers(query: GetCustomersQuery = {}) {
 }
 
 export async function getCustomerById(id: string) {
+  if (!UUID_REGEX.test(id)) {
+    throw new CustomerNotFoundError(id);
+  }
   const customer = await prisma.customers.findUnique({
     where: { id },
   });
@@ -245,6 +256,11 @@ export async function createCustomer(
         { partner_id: 'Field partner_id wajib diisi untuk Administrator Penjualan.' }
       );
     }
+    if (!UUID_REGEX.test(valid.partner_id)) {
+      throw new CustomerUnprocessableError('Partner pemilik tidak valid.', {
+        partner_id: `Format partner_id '${valid.partner_id}' harus berupa UUID valid.`,
+      });
+    }
     const profile = await getPartnerProfileById(valid.partner_id);
     if (!profile) {
       throw new CustomerUnprocessableError('Partner pemilik tidak ditemukan.', {
@@ -258,6 +274,11 @@ export async function createCustomer(
     }
     partnerId = profile.partner_id;
   } else {
+    if (valid.partner_id && !UUID_REGEX.test(valid.partner_id)) {
+      throw new CustomerValidationError('Data belum lengkap atau tidak valid.', {
+        partner_id: 'Partner pemilik tidak valid.',
+      });
+    }
     partnerId = valid.partner_id ?? SEEDED_PARTNER_JASA_ID;
     const partnerValid = await partnerExistsInDb(partnerId);
     if (!partnerValid) {
@@ -277,7 +298,7 @@ export async function createCustomer(
   if (existingPhone) {
     throw new DuplicateCustomerError(
       'phone',
-      'Pelanggan dengan nomor WhatsApp tersebut sudah terdaftar pada partner ini.'
+      'Nomor WhatsApp sudah terdaftar. Gunakan nomor lain.'
     );
   }
 
@@ -308,7 +329,7 @@ export async function updateCustomer(id: string, rawInput: Partial<CustomerInput
     if (existingPhone) {
       throw new DuplicateCustomerError(
         'phone',
-        'Pelanggan dengan nomor WhatsApp tersebut sudah terdaftar pada partner ini.'
+        'Nomor WhatsApp sudah terdaftar. Gunakan nomor lain.'
       );
     }
   }
@@ -328,14 +349,16 @@ export async function updateCustomer(id: string, rawInput: Partial<CustomerInput
 export async function deleteCustomer(id: string) {
   await getCustomerById(id);
 
-  const [quotationCount, invoiceCount] = await Promise.all([
+  const [quotationCount, invoiceCount, orderCount, serviceRequestCount] = await Promise.all([
     prisma.quotations.count({ where: { customer_id: id } }),
     prisma.invoices.count({ where: { customer_id: id } }),
+    prisma.orders.count({ where: { customer_id: id } }),
+    prisma.service_requests.count({ where: { customer_id: id } }),
   ]);
 
-  if (quotationCount > 0 || invoiceCount > 0) {
+  if (quotationCount > 0 || invoiceCount > 0 || orderCount > 0 || serviceRequestCount > 0) {
     throw new CustomerHasTransactionsError(
-      'Pelanggan tidak dapat dihapus karena memiliki riwayat transaksi penawaran atau tagihan aktif.'
+      'Pelanggan tidak dapat dihapus karena memiliki riwayat permintaan, penawaran, tagihan, atau pesanan aktif.'
     );
   }
 
