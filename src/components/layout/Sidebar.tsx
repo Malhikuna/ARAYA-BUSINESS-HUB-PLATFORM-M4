@@ -50,6 +50,7 @@ export function Sidebar({
   );
   const badgeLabel = formatBadgeCount(newPermintaanCount);
 
+
   const desktopOpen = isDesktopOpen !== undefined ? isDesktopOpen : isOpen;
   const mobileOpen = isMobileOpen !== undefined ? isMobileOpen : false;
 
@@ -96,13 +97,14 @@ export function Sidebar({
             onClick={onCloseMobile}
             aria-label="Tutup menu sidebar"
             className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+            suppressHydrationWarning
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
       <div className="text-xs font-semibold text-slate-600 px-3 py-2 whitespace-nowrap">
-        Penawaran &amp; tagihan penjualan
+        Penjualan
       </div>
       <nav aria-label="Menu modul penjualan" className="space-y-1 mt-1 text-sm">
         {filteredMenuItems.map((item) => {
