@@ -8,9 +8,8 @@ import {
   toCanonicalIndonesianPhone,
   validateIndonesianPhone,
 } from "@/lib/phone-format";
+import { sanitizePhoneForApi } from "@/lib/data/mock-customers";
 import { validateCustomerInput, CustomerValidationError } from "@/lib/services/customer.service";
-
-const sanitizePhoneForApi = (phone: string): string => phone.trim().replace(/\s+/g, "");
 
 describe("Format & Validasi Nomor Telepon Indonesia (+62, 10–14 digit)", () => {
   it("langsung memunculkan +62 saat user mengetik 1 digit pertama yaitu angka 8", () => {

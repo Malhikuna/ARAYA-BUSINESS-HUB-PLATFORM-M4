@@ -5,29 +5,44 @@ import { useFreshForm } from "@/lib/use-fresh-form";
 import {
   getCustomerInitials,
   detectCityFromAddress,
+  sanitizePhoneForApi,
   saveNewCustomerToStorage,
 } from "@/lib/data/mock-customers";
-import { Customer, CustomerForm, CustomerSource } from "@/types/customer";
+import { Customer, CustomerForm, CustomerPartnerRole, CustomerSource } from "@/types/customer";
 import { CustomerFormView } from "@/components/pelanggan/CustomerFormView";
-import { useDevRole } from "@/lib/auth/dev-role";
+import { buildClientAuthHeaders } from "@/lib/auth/client-auth-header";
+import { useDevRole, saveCustomerPartnerRole } from "@/lib/auth/dev-role";
+import { partnerService } from "@/lib/services/partner-directory";
 import { parseCustomerApiError } from "@/lib/customer-api-error";
 
 export default function TambahPelangganPage() {
   const { formKey, leaveForm } = useFreshForm();
   const { activeRole } = useDevRole();
   const customerSource: CustomerSource = activeRole === "ADMIN" ? "Input admin" : "Input partner";
+  const defaultPartnerRecord =
+    activeRole === "PARTNER_SERVICE" || activeRole === "PARTNER_PRODUCT"
+      ? partnerService.resolveDefaultPartnerForRole(activeRole)
+      : undefined;
 
   const handleConfirmSave = async (form: CustomerForm) => {
     const cleanEmail = form.email.trim().toLowerCase();
+    const cleanPhone = sanitizePhoneForApi(form.phone);
+    const cleanAddress = form.address.trim();
+    const selectedPartner =
+      partnerService.findVerifiedById(form.partnerId) ?? defaultPartnerRecord;
+    const resolvedPartnerId = selectedPartner?.partner_id;
+    const resolvedPartnerRole: CustomerPartnerRole | undefined = selectedPartner?.partnerRole;
+
     try {
       const res = await fetch("/api/m4/v1/customers", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer mock-admin-token" },
+        headers: buildClientAuthHeaders(true),
         body: JSON.stringify({
           name: form.name.trim(),
-          email: cleanEmail,
-          phone: form.phone.trim(),
-          address: form.address.trim(),
+          email: cleanEmail || null,
+          phone: cleanPhone,
+          address: cleanAddress || null,
+          partner_id: resolvedPartnerId,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -37,18 +52,23 @@ export default function TambahPelangganPage() {
 
       const newCust: Customer = {
         id: json.data?.id || `CUST-${Date.now()}`,
+        partnerId: json.data?.partner_id || resolvedPartnerId,
         name: form.name.trim(),
         initials: getCustomerInitials(form.name, 2),
         avatarBg: "bg-blue-100 text-blue-700",
-        phone: form.phone.trim(),
+        phone: cleanPhone,
         email: cleanEmail,
-        address: form.address.trim(),
-        city: detectCityFromAddress(form.address.trim(), "Bandung"),
+        address: cleanAddress,
+        city: detectCityFromAddress(cleanAddress, ""),
         source: customerSource,
+        partnerRole: resolvedPartnerRole,
         isNew: true,
         createdAt: new Date().toISOString(),
       };
 
+      if (resolvedPartnerRole) {
+        saveCustomerPartnerRole(newCust.id, newCust.phone, resolvedPartnerRole);
+      }
       saveNewCustomerToStorage(newCust, true);
       leaveForm("/pelanggan");
     } catch {

@@ -1,4 +1,4 @@
-export type CustomerSource = "Input partner" | "Akun customer" | "Permintaan jasa" | "Checkout katalog" | "Input admin";
+export type CustomerSource = "Input partner" | "Permintaan jasa" | "Checkout katalog" | "Input admin";
 
 export type CustomerPartnerRole = "PARTNER_PRODUCT" | "PARTNER_SERVICE";
 
