@@ -1,6 +1,7 @@
 export const QUOTATION_TOAST_TYPE_KEY = "araya_show_quotation_toast";
 export const QUOTATION_TOAST_NUMBER_KEY = "araya_show_quotation_toast_number";
-export const DEFAULT_PPN_RATE = 11;
+/** PRD v4.2: PPN dihapus dari UI & perhitungan M4 — selalu 0%. */
+export const DEFAULT_PPN_RATE = 0;
 
 /**
  * Hitung PPN per baris dengan pembulatan Round-Half-Up berbasis integer (BigInt),
@@ -40,27 +41,24 @@ export function calculateQuotationTaxSummary(
   };
 }
 
-export type CanonicalQuotationStatus = "DRAFT" | "SENT" | "APPROVED" | "REJECTED";
+export type CanonicalQuotationStatus = "DRAFT" | "SENT" | "APPROVED";
 
 /**
- * Menormalkan status penawaran (baik enum uppercase backend maupun lowercase SRS)
- * ke 4 status kanonis: DRAFT, SENT, APPROVED, REJECTED.
+ * Menormalkan status penawaran ke 3 status resmi v4.2: DRAFT (Draf), SENT (Terkirim), APPROVED (Disetujui).
  */
 export function normalizeQuotationStatus(status?: string | null): CanonicalQuotationStatus {
   const lower = String(status || "").trim().toLowerCase();
   if (lower === "approved" || lower === "disetujui") return "APPROVED";
   if (lower === "draft" || lower === "draf") return "DRAFT";
-  if (lower === "rejected" || lower === "ditolak") return "REJECTED";
   return "SENT";
 }
 
 export function getQuotationStatusLabel(
   status?: string | null
-): "Draf" | "Terkirim" | "Disetujui" | "Ditolak" {
+): "Draf" | "Terkirim" | "Disetujui" {
   const canonical = normalizeQuotationStatus(status);
   if (canonical === "APPROVED") return "Disetujui";
   if (canonical === "DRAFT") return "Draf";
-  if (canonical === "REJECTED") return "Ditolak";
   return "Terkirim";
 }
 
@@ -122,8 +120,37 @@ export function calculateValidUntil(dateStr: string, days = 14): string {
   return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, "0")}-${String(target.getDate()).padStart(2, "0")}`;
 }
 
+const WIB_TIME_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Jakarta",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function extractWibParts(d: Date): {
+  day: number;
+  monthIdx: number;
+  year: string;
+  hours: string;
+  minutes: string;
+} {
+  const parts = WIB_TIME_FORMATTER.formatToParts(d);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value || "";
+  const rawHour = get("hour");
+  return {
+    day: Number(get("day")),
+    monthIdx: Number(get("month")) - 1,
+    year: get("year"),
+    hours: rawHour === "24" ? "00" : rawHour,
+    minutes: get("minute"),
+  };
+}
+
 /**
- * Format timestamp database (created_at / updated_at) ke teks waktu Indonesia (WIB).
+ * Format timestamp database (created_at / updated_at) ke teks waktu Indonesia (Asia/Jakarta WIB).
  */
 export function formatWaktuPembaruan(dateInput?: string | Date): string {
   if (!dateInput) return "-";
@@ -131,25 +158,22 @@ export function formatWaktuPembaruan(dateInput?: string | Date): string {
     const d = new Date(dateInput);
     if (!Number.isFinite(d.getTime())) return String(dateInput);
     const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-    const day = d.getDate();
-    const month = months[d.getMonth()];
-    const year = d.getFullYear();
-    const hours = String(d.getHours()).padStart(2, "0");
-    const minutes = String(d.getMinutes()).padStart(2, "0");
-    return `${day} ${month} ${year}, ${hours}:${minutes} WIB`;
+    const { day, monthIdx, year, hours, minutes } = extractWibParts(d);
+    return `${day} ${months[monthIdx] || ""} ${year}, ${hours}.${minutes} WIB`.trim();
   } catch {
     return "-";
   }
 }
 
 /**
- * Format jam singkat HH:mm dari timestamp valid; mengembalikan string kosong bila tidak valid.
+ * Format jam singkat HH:mm (Asia/Jakarta WIB) dari timestamp valid; mengembalikan string kosong bila tidak valid.
  */
 export function formatJamSingkat(dateInput?: string | Date): string {
   if (!dateInput) return "";
   const d = new Date(dateInput);
   if (!Number.isFinite(d.getTime())) return "";
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const { hours, minutes } = extractWibParts(d);
+  return `${hours}.${minutes}`;
 }
 
 /**
@@ -186,7 +210,7 @@ export function hitungMasaBerlaku(quotationDateStr: string, validUntilStr?: stri
   } else if (sisaHari === 0) {
     sisaHariLabel = "Hari terakhir";
   } else {
-    sisaHariLabel = "Kedaluwarsa";
+    sisaHariLabel = "Lewat batas berlaku";
   }
 
   return { durasiHari, labelMasaBerlaku, sisaHariLabel };

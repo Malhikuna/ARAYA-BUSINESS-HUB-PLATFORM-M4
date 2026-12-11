@@ -4,10 +4,10 @@ import { DbQuotationRow, Quotation, QuotationFormItem } from "@/types/quotation"
 import {
   applyQuotationStorageOverlay,
   mapDatabaseRowToQuotation,
-  markQuotationAsSentInStorage,
   saveNewQuotationToStorage,
 } from "@/lib/data/mock-quotations";
-import { getStoredPermintaan, updatePermintaanStatus } from "@/lib/data/mock-permintaan";
+import { getStoredPermintaan, hasCachedDbPermintaan, updatePermintaanStatus } from "@/lib/data/mock-permintaan";
+import { isServiceRequestApiId } from "@/lib/data/service-requests-mappers";
 import {
   ApiServiceRequestPrefillRow,
   buildCustomerApprovalWhatsAppUrl,
@@ -20,57 +20,96 @@ import {
   normalizeWhatsAppTo62,
   resolveQuotationAuthHeader,
 } from "@/lib/quotation-workflow-helpers";
+import {
+  approveQuotationByPartnerApi,
+  buildQuotationAuthHeaders,
+  buildQuotationJsonHeaders,
+  downloadQuotationPdfFromApi,
+  sendQuotationViaWhatsAppApi,
+  updateQuotationViaApi,
+  type QuotationActionResult,
+} from "@/lib/data/quotation-workflow-mutations";
 
 export {
+  approveQuotationByPartnerApi,
   buildCustomerApprovalWhatsAppUrl,
   calculateLinePpnRupiah,
   DEFAULT_QUOTATION_PPN_RATE,
+  downloadQuotationPdfFromApi,
   filterActivePartnerServices,
   formatRequestDisplayCode,
   isUuid,
   mapServiceRequestRowToPrefill,
   normalizeWhatsAppTo62,
   resolveQuotationAuthHeader,
+  sendQuotationViaWhatsAppApi,
+  updateQuotationViaApi,
+  type QuotationActionResult,
 };
 
-export type QuotationActionResult<T = Quotation> =
-  | { ok: true; data: T; whatsappUrl?: string }
+export type FetchServiceRequestPrefillResult =
+  | { ok: true; item: PermintaanItem }
   | { ok: false; status: number; message: string };
+
+export async function fetchServiceRequestPrefillResult(
+  requestId: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<FetchServiceRequestPrefillResult> {
+  const trimmed = requestId.trim();
+  if (!trimmed) return { ok: false, status: 404, message: "Permintaan tidak ditemukan." };
+
+  if (isServiceRequestApiId(trimmed)) {
+    try {
+      const res = await fetchImpl(`/api/m4/v1/service-requests/${encodeURIComponent(trimmed)}`, {
+        headers: buildQuotationAuthHeaders(),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success && json.data) {
+        return {
+          ok: true,
+          item: mapServiceRequestRowToPrefill(json.data as ApiServiceRequestPrefillRow),
+        };
+      }
+      const apiMsg =
+        typeof json?.error?.message === "string" && json.error.message.trim()
+          ? json.error.message.trim()
+          : res.status === 403
+          ? "Anda tidak memiliki izin untuk membuat penawaran dari permintaan milik partner lain."
+          : "Data permintaan jasa tidak ditemukan.";
+      if (res.status === 403 || res.status === 404) {
+        return { ok: false, status: res.status, message: apiMsg };
+      }
+    } catch {
+      /* fallback ke cache lokal bila tersedia */
+    }
+  }
+
+  if (hasCachedDbPermintaan() || !isServiceRequestApiId(trimmed)) {
+    const local =
+      getStoredPermintaan().find(
+        (p) =>
+          p.id.toLowerCase() === trimmed.toLowerCase() ||
+          (p.displayCode || "").toLowerCase() === trimmed.toLowerCase()
+      ) || null;
+    if (local) return { ok: true, item: local };
+  }
+  return { ok: false, status: 404, message: "Data permintaan jasa tidak ditemukan." };
+}
 
 export async function fetchServiceRequestPrefill(
   requestId: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<PermintaanItem | null> {
-  const trimmed = requestId.trim();
-  if (!trimmed) return null;
-
-  if (isUuid(trimmed)) {
-    const authHeader = resolveQuotationAuthHeader();
-    try {
-      const res = await fetchImpl(`/api/m4/v1/service-requests/${encodeURIComponent(trimmed)}`, {
-        headers: authHeader ? { Authorization: authHeader } : undefined,
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.success && json.data) {
-          return mapServiceRequestRowToPrefill(json.data as ApiServiceRequestPrefillRow);
-        }
-      }
-    } catch {
-      /* fallback ke storage lokal */
-    }
-  }
-
-  return getStoredPermintaan().find((p) => p.id.toLowerCase() === trimmed.toLowerCase()) || null;
+  const res = await fetchServiceRequestPrefillResult(requestId, fetchImpl);
+  return res.ok ? res.item : null;
 }
 
 export async function fetchPartnerActiveServices(
   fetchImpl: typeof fetch = fetch
 ): Promise<ProductItem[]> {
-  const authHeader = resolveQuotationAuthHeader();
   try {
     const res = await fetchImpl("/api/m4/v1/products?type=SERVICE&is_active=true&limit=100", {
-      headers: authHeader ? { Authorization: authHeader } : undefined,
+      headers: buildQuotationAuthHeaders(),
     });
     if (!res.ok) return [];
     const json = await res.json();
@@ -124,10 +163,8 @@ export async function createQuotationViaApi(
   },
   fetchImpl: typeof fetch = fetch
 ): Promise<QuotationActionResult<Quotation>> {
-  const effectiveTaxRate = params.taxRate ?? DEFAULT_QUOTATION_PPN_RATE;
-  const effectiveTaxAmount =
-    params.taxAmount ??
-    params.items.reduce((sum, it) => sum + calculateLinePpnRupiah(it.subtotal, effectiveTaxRate), 0);
+  const effectiveTaxRate = 0;
+  const effectiveTaxAmount = 0;
   const canCallApi =
     (isUuid(params.permintaan.id) || isUuid(params.customerId)) &&
     params.items.every((it) => isUuid(it.product_service_id));
@@ -151,13 +188,9 @@ export async function createQuotationViaApi(
     };
 
     try {
-      const authHeader = resolveQuotationAuthHeader();
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (authHeader) headers.Authorization = authHeader;
-
       const res = await fetchImpl("/api/m4/v1/quotations", {
         method: "POST",
-        headers,
+        headers: buildQuotationJsonHeaders(),
         body: JSON.stringify(body),
       });
       const json = await res.json().catch(() => ({}));
@@ -215,73 +248,77 @@ export async function createQuotationViaApi(
   return { ok: true, data: localQuo };
 }
 
-export async function sendQuotationViaWhatsAppApi(
-  quotation: Quotation,
-  senderName: string,
+export type FetchPartnerQuotationsResult =
+  | { ok: true; items: Quotation[] }
+  | { ok: false; status: number; message: string };
+
+export async function fetchPartnerQuotationsResultApi(
   fetchImpl: typeof fetch = fetch
-): Promise<QuotationActionResult<Quotation>> {
-  const fallbackWaUrl = buildCustomerApprovalWhatsAppUrl({
-    phone: quotation.customer_phone,
-    customerName: quotation.customer_name,
-    senderName,
-    quotationId: quotation.id,
-    quotationNumber: quotation.quotation_number,
-    title: quotation.permintaan_title || quotation.items[0]?.name || "layanan jasa",
-    totalAmount: quotation.total_amount,
-    validUntil: quotation.valid_until,
-  });
-
-  if (!fallbackWaUrl) {
-    return { ok: false, status: 422, message: "Nomor WhatsApp pelanggan tidak valid atau belum tersedia." };
-  }
-
-  if (isUuid(quotation.id)) {
-    const authHeader = resolveQuotationAuthHeader();
-    try {
-      const res = await fetchImpl(`/api/m4/v1/quotations/${encodeURIComponent(quotation.id)}/send-whatsapp`, {
-        method: "POST",
-        headers: authHeader ? { Authorization: authHeader } : undefined,
-      });
-      if (res.ok) {
-        const json = await res.json().catch(() => ({}));
-        const data = json?.data || {};
-        const updated = data.quotation
-          ? mapDatabaseRowToQuotation(data.quotation as DbQuotationRow)
-          : { ...quotation, status: "terkirim" as const, sent_at: quotation.sent_at || new Date().toISOString() };
-        markQuotationAsSentInStorage(quotation.id, updated.sent_at);
-        return {
-          ok: true,
-          data: updated,
-          whatsappUrl: typeof data.whatsapp_url === "string" && data.whatsapp_url ? data.whatsapp_url : fallbackWaUrl,
-        };
-      }
-
-      const errJson = await res.json().catch(() => ({}));
-      return { ok: false, status: res.status, message: String(errJson?.error?.message || "Gagal mengirim penawaran ke WhatsApp.") };
-    } catch {
-      return { ok: false, status: 0, message: "Tidak dapat terhubung ke endpoint kirim WhatsApp." };
+): Promise<FetchPartnerQuotationsResult> {
+  try {
+    const res = await fetchImpl("/api/m4/v1/quotations?limit=100", {
+      headers: buildQuotationAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const apiMsg =
+        json?.error && typeof json.error === "object" && typeof json.error.message === "string"
+          ? json.error.message
+          : res.status === 401
+          ? "Sesi autentikasi tidak valid atau telah berakhir. Silakan login ulang."
+          : res.status === 403
+          ? "Anda tidak memiliki izin untuk memuat daftar penawaran."
+          : `Gagal memuat daftar penawaran (HTTP ${res.status}).`;
+      return { ok: false, status: res.status, message: apiMsg };
     }
+    if (!json?.success || !Array.isArray(json.data)) {
+      return { ok: false, status: res.status, message: "Format respons API penawaran tidak valid." };
+    }
+    return {
+      ok: true,
+      items: applyQuotationStorageOverlay((json.data as DbQuotationRow[]).map(mapDatabaseRowToQuotation)),
+    };
+  } catch {
+    return { ok: false, status: 0, message: "Tidak dapat terhubung ke server API penawaran." };
   }
-
-  const now = quotation.sent_at || new Date().toISOString();
-  markQuotationAsSentInStorage(quotation.id, now);
-  return { ok: true, data: { ...quotation, status: "terkirim", sent_at: now, updated_at: now }, whatsappUrl: fallbackWaUrl };
 }
 
 export async function fetchPartnerQuotationsApi(
   fetchImpl: typeof fetch = fetch
 ): Promise<Quotation[]> {
-  const authHeader = resolveQuotationAuthHeader();
+  const result = await fetchPartnerQuotationsResultApi(fetchImpl);
+  return result.ok ? result.items : [];
+}
+
+export type FetchPartnerQuotationDetailResult =
+  | { ok: true; item: Quotation }
+  | { ok: false; status: number; message: string };
+
+export async function fetchPartnerQuotationDetailResultApi(
+  id: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<FetchPartnerQuotationDetailResult> {
+  if (!id) return { ok: false, status: 404, message: "Data penawaran tidak ditemukan." };
   try {
-    const res = await fetchImpl("/api/m4/v1/quotations?limit=100", {
-      headers: authHeader ? { Authorization: authHeader } : undefined,
+    const res = await fetchImpl(`/api/m4/v1/quotations/${encodeURIComponent(id)}`, {
+      headers: buildQuotationAuthHeaders(),
     });
-    if (!res.ok) return [];
-    const json = await res.json();
-    if (!json?.success || !Array.isArray(json.data)) return [];
-    return applyQuotationStorageOverlay((json.data as DbQuotationRow[]).map(mapDatabaseRowToQuotation));
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success && json.data) {
+      const mapped = applyQuotationStorageOverlay([
+        mapDatabaseRowToQuotation(json.data as DbQuotationRow),
+      ])[0];
+      if (mapped) return { ok: true, item: mapped };
+    }
+    const apiMsg =
+      typeof json?.error?.message === "string" && json.error.message.trim()
+        ? json.error.message.trim()
+        : res.status === 403
+        ? "Anda tidak memiliki izin untuk mengakses penawaran milik partner lain."
+        : "Data penawaran tidak ditemukan.";
+    return { ok: false, status: res.status, message: apiMsg };
   } catch {
-    return [];
+    return { ok: false, status: 0, message: "Tidak dapat terhubung ke server penawaran." };
   }
 }
 
@@ -289,17 +326,6 @@ export async function fetchPartnerQuotationDetailApi(
   id: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<Quotation | null> {
-  if (!id) return null;
-  const authHeader = resolveQuotationAuthHeader();
-  try {
-    const res = await fetchImpl(`/api/m4/v1/quotations/${encodeURIComponent(id)}`, {
-      headers: authHeader ? { Authorization: authHeader } : undefined,
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    if (!json?.success || !json.data) return null;
-    return applyQuotationStorageOverlay([mapDatabaseRowToQuotation(json.data as DbQuotationRow)])[0] || null;
-  } catch {
-    return null;
-  }
+  const result = await fetchPartnerQuotationDetailResultApi(id, fetchImpl);
+  return result.ok ? result.item : null;
 }

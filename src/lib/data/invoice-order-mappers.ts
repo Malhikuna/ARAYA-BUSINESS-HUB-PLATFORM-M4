@@ -5,7 +5,10 @@ import {
   OrderRecord,
   OrderTimelineEntry,
 } from "@/types/invoice-order";
-import { normalizeOrderStatus } from "@/lib/invoice-order-helpers";
+import {
+  computeDefaultInvoiceDueDate,
+  normalizeOrderStatus,
+} from "@/lib/invoice-order-helpers";
 
 function toSafeNumber(val: unknown, fallback = 0): number {
   if (typeof val === "number") return Number.isFinite(val) ? val : fallback;
@@ -80,12 +83,16 @@ export function mapApiInvoiceRowToRecord(rawRow: unknown): InvoiceRecord {
   const taxRate = toSafeNumber(row.tax_rate, subtotal > 0 && taxAmount > 0 ? Math.round((taxAmount / subtotal) * 100) : 0);
   const nowIso = new Date().toISOString();
   const invoiceDate = toSafeString(row.invoice_date || row.created_at, nowIso).split("T")[0];
-  const dueDate = toSafeString(row.due_date, invoiceDate).split("T")[0];
+  const dueDate = toSafeString(
+    row.due_date,
+    computeDefaultInvoiceDueDate(invoiceDate)
+  ).split("T")[0];
   const invNumber = toSafeString(row.invoice_number, toSafeString(row.id, "INV-UNKNOWN"));
 
   return {
     id: toSafeString(row.id, invNumber),
     invoice_number: invNumber,
+    tracking_code: toSafeString(row.tracking_code) || undefined,
     order_id: toSafeString(row.order_id || order?.id) || undefined,
     order_number: toSafeString(row.order_number || order?.order_number) || undefined,
     quotation_id: toSafeString(row.quotation_id || quotation?.id) || undefined,
@@ -103,6 +110,7 @@ export function mapApiInvoiceRowToRecord(rawRow: unknown): InvoiceRecord {
       toSafeString(quotation?.notes) ||
       items[0]?.name ||
       `Tagihan ${invNumber}`,
+    notes: toSafeString(row.notes || quotation?.notes) || undefined,
     invoice_date: invoiceDate,
     due_date: dueDate,
     status: normalizeRawInvoiceStatus(row.status),
@@ -150,7 +158,7 @@ export function mapApiOrderRowToRecord(rawRow: unknown): OrderRecord {
             status: normalizeOrderStatus(toSafeString(item.status, status)),
             title: toSafeString(item.title, "Pembaruan status pesanan"),
             description: toSafeString(item.description),
-            actor_label: toSafeString(item.actor_label, "Sistem M4"),
+            actor_label: toSafeString(item.actor_label, "Sistem"),
             timestamp: toSafeString(item.timestamp, statusUpdatedAt),
           };
         })
@@ -165,7 +173,7 @@ export function mapApiOrderRowToRecord(rawRow: unknown): OrderRecord {
                 ? "Pesanan sedang diproses"
                 : "Pesanan dibuat",
             description: `Status terkini pesanan ${orderNumber}.`,
-            actor_label: toSafeString(row.partner_name || partner?.name, "Sistem M4"),
+            actor_label: toSafeString(row.partner_name || partner?.name, "Sistem"),
             timestamp: statusUpdatedAt,
           },
         ];
@@ -173,9 +181,11 @@ export function mapApiOrderRowToRecord(rawRow: unknown): OrderRecord {
   return {
     id: toSafeString(row.id, orderNumber),
     order_number: orderNumber,
+    tracking_code: toSafeString(row.tracking_code || invoice?.tracking_code) || undefined,
     invoice_id: toSafeString(row.invoice_id || invoice?.id),
     invoice_number: toSafeString(row.invoice_number || invoice?.invoice_number, "-"),
     invoice_status: normalizeRawInvoiceStatus(row.invoice_status ?? invoice?.status),
+    invoice_paid_at: toSafeString(row.invoice_paid_at || invoice?.paid_at) || undefined,
     quotation_number: toSafeString(row.quotation_number || quotation?.quotation_number) || undefined,
     customer_id: toSafeString(row.customer_id || customer?.id),
     customer_user_id: toSafeString(row.customer_user_id || customer?.user_id),

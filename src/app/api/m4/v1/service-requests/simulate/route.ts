@@ -6,6 +6,7 @@ import {
   resolveVerifiedServicePartner,
   SEEDED_PARTNER_JASA_ID,
   ServiceRequestForbiddenError,
+  ServiceRequestUnprocessableError,
   ServiceRequestValidationError,
 } from '@/lib/services/service-request.service';
 
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     } else if (!caller.isServiceCaller) {
       return createAuthErrorResponse(
         'FORBIDDEN',
-        'Simulator M5 hanya dapat dijalankan oleh Partner Jasa terverifikasi atau panggilan X-Service-Key (BR-03).',
+        'Simulasi permintaan jasa hanya dapat dijalankan oleh Partner Jasa terverifikasi atau layanan internal.',
         traceId,
         403
       );
@@ -60,6 +61,9 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof ServiceRequestValidationError) {
       return createAuthErrorResponse(error.code, error.message, traceId, 400, error.fields);
+    }
+    if (error instanceof ServiceRequestUnprocessableError) {
+      return createAuthErrorResponse(error.code, error.message, traceId, 422);
     }
     if (error instanceof ServiceRequestForbiddenError) {
       return createAuthErrorResponse(error.code, error.message, traceId, 403);

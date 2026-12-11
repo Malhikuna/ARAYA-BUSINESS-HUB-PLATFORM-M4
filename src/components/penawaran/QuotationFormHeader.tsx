@@ -12,7 +12,7 @@ export interface QuotationFormHeaderProps {
 /**
  * Header halaman Buat Penawaran: Judul, badge mitra, deskripsi, dan info penyusun.
  */
-export function QuotationFormHeader({ isError, permintaanId }: QuotationFormHeaderProps) {
+export function QuotationFormHeader({ permintaanId }: QuotationFormHeaderProps) {
   const { profile } = useDevRole();
 
   return (
@@ -20,7 +20,7 @@ export function QuotationFormHeader({ isError, permintaanId }: QuotationFormHead
       <div>
         <div className="flex items-center gap-3 flex-wrap">
           <h1 className="text-2xl font-heading font-bold tracking-tight text-slate-900">
-            {isError ? "Validasi error — Buat penawaran" : "Buat penawaran"}
+            Buat penawaran
           </h1>
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#eef4ff] text-[#19376d]">
             Mitra: {profile.name} | {profile.businessMode}

@@ -12,6 +12,7 @@ import {
   resolveQuotationAuthHeader,
   sendQuotationViaWhatsAppApi,
 } from "@/lib/data/quotation-workflow-api";
+import { mapDatabaseRowToQuotation } from "@/lib/data/mock-quotations";
 import { ProductItem } from "@/types/product";
 import { Quotation } from "@/types/quotation";
 
@@ -50,7 +51,7 @@ describe("PRO-311: Prefill service_request, Jasa-only lock & WhatsApp helper (M4
     assert.equal(prefill.id, SAMPLE_REQUEST_UUID);
     assert.equal(prefill.customerId, SAMPLE_CUSTOMER_UUID);
     assert.equal(prefill.customerName, "Dudi Santoso");
-    assert.equal(prefill.whatsapp, "081711223344");
+    assert.equal(prefill.whatsapp, "+62 817 1122 3344");
     assert.equal(prefill.status, "Baru");
     assert.equal(formatRequestDisplayCode(prefill.id), "SR-30000000");
   });
@@ -87,8 +88,8 @@ describe("PRO-311: Prefill service_request, Jasa-only lock & WhatsApp helper (M4
   });
 });
 
-describe("PRO-311: Alur API Partner Jasa UC-04 (POST /quotations PPN 11% & POST /send-whatsapp)", () => {
-  it("POST /api/m4/v1/quotations mengirim service_request_id, status draf, dan PPN 11% tanpa fallback legacy DRAFT", async () => {
+describe("PRO-311 / v4.2: Alur API Partner Jasa UC-04 (POST /quotations tanpa PPN & POST /send-whatsapp)", () => {
+  it("POST /api/m4/v1/quotations mengirim service_request_id, status draf, dan tax_rate 0 sesuai v4.2", async () => {
     const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
     const mockFetch: typeof fetch = async (input, init) => {
       const url = String(input);
@@ -108,8 +109,8 @@ describe("PRO-311: Alur API Partner Jasa UC-04 (POST /quotations PPN 11% & POST 
             status: "draf",
             subtotal: "1000000.00",
             discount_amount: "0.00",
-            tax_amount: "110000.00",
-            total_amount: "1110000.00",
+            tax_amount: "0.00",
+            total_amount: "1000000.00",
             customers: { name: "Dudi Santoso", phone: "081711223344", email: "dudi@example.com" },
             quotation_items: [],
           },
@@ -148,9 +149,9 @@ describe("PRO-311: Alur API Partner Jasa UC-04 (POST /quotations PPN 11% & POST 
           },
         ],
         subtotal: 1000000,
-        taxRate: 11,
-        taxAmount: 110000,
-        totalAmount: 1110000,
+        taxRate: 0,
+        taxAmount: 0,
+        totalAmount: 1000000,
       },
       mockFetch
     );
@@ -160,15 +161,15 @@ describe("PRO-311: Alur API Partner Jasa UC-04 (POST /quotations PPN 11% & POST 
     assert.equal(calls[0].body.service_request_id, SAMPLE_REQUEST_UUID);
     assert.equal(calls[0].body.status, "draf");
     const sentItems = calls[0].body.items as Array<{ tax_rate: number }>;
-    assert.equal(sentItems[0].tax_rate, 11);
+    assert.equal(sentItems[0].tax_rate, 0);
     if (result.ok) {
       assert.equal(result.data.id, SAMPLE_QUOTATION_UUID);
-      assert.equal(result.data.tax_amount, 110000);
-      assert.equal(result.data.total_amount, 1110000);
+      assert.equal(result.data.tax_amount, 0);
+      assert.equal(result.data.total_amount, 1000000);
     }
   });
 
-  it("POST /send-whatsapp memanggil endpoint resmi PR #81 tanpa fallback PATCH /status dan tanpa eskalasi mock-admin-token", async () => {
+  it("POST /send memanggil endpoint baku PRD §6.2 tanpa fallback PATCH /status dan tanpa eskalasi mock-admin-token", async () => {
     const sampleQuo: Quotation = {
       id: SAMPLE_QUOTATION_UUID,
       quotation_number: "PNW-202611-0010",
@@ -247,5 +248,39 @@ describe("PRO-311: Alur API Partner Jasa UC-04 (POST /quotations PPN 11% & POST 
 
     assert.equal(resolveQuotationAuthHeader({ allowMockFallback: false, storedToken: null }), undefined);
     assert.equal(resolveQuotationAuthHeader({ allowMockFallback: false, storedToken: "jwt-123" }), "Bearer jwt-123");
+  });
+
+  it("mapDatabaseRowToQuotation menangani objek Date Prisma, menjaga nama jasa katalog, dan tidak mencampur notes ke permintaan_title", () => {
+    const mapped = mapDatabaseRowToQuotation({
+      id: SAMPLE_QUOTATION_UUID,
+      quotation_number: "PNW-202612-0099",
+      customer_id: SAMPLE_CUSTOMER_UUID,
+      quotation_date: new Date("2026-12-03T00:00:00.000Z"),
+      valid_until: new Date("2027-01-02T00:00:00.000Z"),
+      status: "draf",
+      subtotal: "12500000.00",
+      discount_amount: "0.00",
+      tax_amount: "0.00",
+      total_amount: "12500000.00",
+      notes: "Catatan khusus customer",
+      customers: { name: "PT Pasundan Digital Niaga", phone: "+62 821 1234 5678" },
+      quotation_items: [
+        {
+          id: "qi-1",
+          product_service_id: SAMPLE_SERVICE_UUID,
+          description: "Ruang lingkup audit server",
+          quantity: "1",
+          unit_price: "12500000.00",
+          subtotal: "12500000.00",
+          products_services: { name: "Jasa Audit Keamanan", type: "SERVICE", unit: "Proyek" },
+        },
+      ],
+    });
+
+    assert.equal(mapped.quotation_date, "2026-12-03");
+    assert.equal(mapped.valid_until, "2027-01-02");
+    assert.equal(mapped.permintaan_title, undefined);
+    assert.equal(mapped.items[0].name, "Jasa Audit Keamanan");
+    assert.equal(mapped.items[0].description, "Ruang lingkup audit server");
   });
 });

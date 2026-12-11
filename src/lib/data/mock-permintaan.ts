@@ -26,6 +26,21 @@ export function getStoredPermintaan(): PermintaanItem[] {
   return cloneInitialPermintaan();
 }
 
+export function hasCachedDbPermintaan(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const parsed: unknown = JSON.parse(raw);
+    return (
+      Array.isArray(parsed) &&
+      (parsed.length === 0 || (parsed as PermintaanItem[]).every((i) => !i.id.startsWith("PMT-")))
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function getNewPermintaanCount(): number {
   if (typeof window === "undefined") return 0;
   try {
@@ -34,6 +49,15 @@ export function getNewPermintaanCount(): number {
   } catch {
     return 0;
   }
+}
+
+/**
+ * Menghitung permintaan berstatus "Baru" hanya dari data DB tersinkron (bukan fallback mock 8 item)
+ * agar badge sidebar tidak pernah berkedip menampilkan angka dummy.
+ */
+export function getSyncedNewPermintaanCount(): number {
+  if (!hasCachedDbPermintaan()) return 0;
+  return getNewPermintaanCount();
 }
 
 export const getServerNewPermintaanCount = (): number => 0;

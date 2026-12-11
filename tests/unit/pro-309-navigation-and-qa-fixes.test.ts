@@ -126,10 +126,10 @@ describe("PRO-309: Parser error 409 Pelanggan (TC-M4US1-06)", () => {
   });
 });
 
-describe("PRO-309: Default PPN 11% Round-Half-Up di UI Penawaran (TC-M4US2-06)", () => {
-  it("menggunakan default tarif PPN 11% dan menghitung pajak per baris dengan pembulatan Round-Half-Up", () => {
-    assert.equal(DEFAULT_PPN_RATE, 11);
-    assert.equal(calculateLineTaxRupiah(2_500_000), 275_000);
+describe("PRO-309 / v4.2: PPN Dihapus (Default 0%) & Round-Half-Up Helper", () => {
+  it("menggunakan default tarif PPN 0% sesuai PRD v4.2 dan tetap presisi saat helper dipanggil eksplisit", () => {
+    assert.equal(DEFAULT_PPN_RATE, 0);
+    assert.equal(calculateLineTaxRupiah(2_500_000), 0);
     assert.equal(calculateLineTaxRupiah(50, 11), 6); // 5.5 -> Round-Half-Up = 6
     assert.equal(calculateLineTaxRupiah(100, 0), 0);
 
@@ -138,7 +138,7 @@ describe("PRO-309: Default PPN 11% Round-Half-Up di UI Penawaran (TC-M4US2-06)",
       { subtotal: 1_500_000 },
     ]);
     assert.equal(summary.subtotal, 4_000_000);
-    assert.equal(summary.taxAmount, 440_000);
-    assert.equal(summary.totalAmount, 4_440_000);
+    assert.equal(summary.taxAmount, 0);
+    assert.equal(summary.totalAmount, 4_000_000);
   });
 });
