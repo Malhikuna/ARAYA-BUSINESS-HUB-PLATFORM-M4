@@ -39,6 +39,19 @@ describe('Batch 3 + Batch 5 E2E Jasa, Lacak, Midtrans Webhook & BR-03 Suite (Loc
       },
     });
 
+    const serviceReq = await prisma.service_requests.create({
+      data: {
+        request_number: `PMT-V42-${String(suffix).slice(-5)}`,
+        partner_id: SEEDED_PARTNER_JASA_ID,
+        customer_id: customer.id,
+        customer_name: customer.name,
+        customer_email: `v42-${suffix}@example.com`,
+        customer_phone: customer.phone,
+        title: 'Permintaan Uji Alur Jasa V42',
+        status: 'baru',
+      },
+    });
+
     let quotationId: string | undefined;
     let invoiceId: string | undefined;
     let orderId: string | undefined;
@@ -51,6 +64,7 @@ describe('Batch 3 + Batch 5 E2E Jasa, Lacak, Midtrans Webhook & BR-03 Suite (Loc
           method: 'POST',
           headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
           body: JSON.stringify({
+            service_request_id: serviceReq.id,
             customer_id: customer.id,
             notes: 'Penawaran negosiasi awal',
             items: [{ product_service_id: serviceItem.id, quantity: 2, unit_price: negotiatedPrice, tax_rate: 11 }],
@@ -352,6 +366,7 @@ describe('Batch 3 + Batch 5 E2E Jasa, Lacak, Midtrans Webhook & BR-03 Suite (Loc
         await prisma.quotation_items.deleteMany({ where: { quotation_id: quotationId } });
         await prisma.quotations.delete({ where: { id: quotationId } }).catch(() => undefined);
       }
+      await prisma.service_requests.delete({ where: { id: serviceReq.id } }).catch(() => undefined);
       await prisma.customers.delete({ where: { id: customer.id } }).catch(() => undefined);
     }
   });

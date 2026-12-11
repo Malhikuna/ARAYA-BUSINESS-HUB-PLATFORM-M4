@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     if (!auth.partnerProfile) {
       return createAuthErrorResponse(
         'FORBIDDEN',
-        'Hanya Partner Jasa pemilik penawaran yang dapat menandai penawaran disetujui (BR-03).',
+        'Hanya Partner Jasa pemilik penawaran yang dapat menandai penawaran disetujui.',
         traceId,
         403
       );
