@@ -12,6 +12,8 @@ import { GET as getCustomersHandler, POST as createCustomerHandler } from '../..
 import { GET as getCustomerByIdHandler, PATCH as updateCustomerHandler } from '../../src/app/api/m4/v1/customers/[id]/route';
 import { GET as getVerifiedPartnersHandler } from '../../src/app/api/m4/v1/partners/verified/route';
 import { GET as getDashboardSummaryHandler } from '../../src/app/api/m4/v1/dashboard-summary/route';
+import { buildProductReportPdfBytes } from '../../src/lib/export-product-pdf';
+import { buildCustomerReportPdfBytes } from '../../src/lib/export-customer-pdf';
 
 const ADMIN_HEADERS = {
   'Content-Type': 'application/json',
@@ -238,6 +240,64 @@ describe('Administrator Penjualan PRD v4.2 Compliance Suite', () => {
       json.data.some((p: { partner_id: string }) => p.partner_id === SEEDED_PARTNER_UNVERIFIED_ID),
       false
     );
+  });
+
+  it('Ekspor PDF Katalog & Pelanggan mode Administrator menyertakan kolom Partner dan filter Partner (B1)', () => {
+    const prodPdf = new TextDecoder('latin1').decode(
+      buildProductReportPdfBytes({
+        products: [
+          {
+            id: '1',
+            partnerId: SEEDED_PARTNER_PRODUK_ID,
+            sku: 'PRD-202612-1001',
+            name: 'Router Kantor',
+            category: 'Produk',
+            price: '1250000.00',
+            description: 'Router jaringan dual band',
+            status: 'Aktif',
+            stock: 10,
+            unit: 'Unit',
+          },
+        ],
+        totalCount: 1,
+        activeCount: 1,
+        businessMode: 'Semua',
+        isAdmin: true,
+        selectedPartnerId: SEEDED_PARTNER_PRODUK_ID,
+        selectedCategory: 'Semua kategori',
+        selectedStatus: 'Semua status',
+        searchTerm: '',
+      })
+    );
+    assert.ok(prodPdf.includes('Partner: Mitra Retail Nusantara'));
+    assert.ok(prodPdf.includes('Mitra Retail'));
+
+    const custPdf = new TextDecoder('latin1').decode(
+      buildCustomerReportPdfBytes({
+        customers: [
+          {
+            id: 'c1',
+            partnerId: SEEDED_PARTNER_JASA_ID,
+            name: 'PT Sinar Maju',
+            initials: 'SM',
+            avatarBg: 'bg-blue-100',
+            phone: '+6281234567890',
+            email: 'halo@sinarmaju.id',
+            address: 'Jl. Dago No. 1, Bandung',
+            city: 'Bandung',
+          },
+        ],
+        totalRegistered: 1,
+        activeCustomers: 1,
+        selectedCity: 'Semua kota',
+        searchTerm: '',
+        isAdmin: true,
+        selectedPartnerId: SEEDED_PARTNER_JASA_ID,
+      })
+    );
+    assert.ok(custPdf.includes('Partner: Studio Kreasi Mandiri'));
+    assert.ok(/nomor whatsapp/i.test(custPdf));
+    assert.ok(custPdf.includes('Studio Kreasi'));
   });
 
   it('Minor guards: non-UUID 404/empty, Partner Jasa search tidak cocok SKU (TB-06), derived customer source, & GET /dashboard-summary (K-03)', async () => {

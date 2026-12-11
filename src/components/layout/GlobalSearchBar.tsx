@@ -10,6 +10,8 @@ import {
   subscribeCustomerStorage,
   getStoredCustomers,
   getServerStoredCustomers,
+  getCustomersDbSynced,
+  getServerCustomersDbSynced,
 } from "@/lib/data/mock-customers";
 import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { Customer } from "@/types/customer";
@@ -38,6 +40,7 @@ export function GlobalSearchBar() {
   const router = useRouter();
   const { isDev, activeRole, activePartnerId, tipeUsaha } = useDevRole();
   const rawSaved = useSyncExternalStore(subscribeCustomerStorage, getStoredCustomers, getServerStoredCustomers);
+  const rawDbSynced = useSyncExternalStore(subscribeCustomerStorage, getCustomersDbSynced, getServerCustomersDbSynced);
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -78,7 +81,7 @@ export function GlobalSearchBar() {
 
     let savedList: Customer[] = [];
     try { savedList = JSON.parse(rawSaved); } catch { savedList = []; }
-    const hasDbSynced = savedList.some((c) => !c.id.startsWith("CUST-"));
+    const hasDbSynced = rawDbSynced === "true" || savedList.some((c) => !c.id.startsWith("CUST-"));
     const allCustomers = hasDbSynced
       ? savedList
       : [
@@ -120,7 +123,7 @@ export function GlobalSearchBar() {
       });
 
     return [...customerMatches, ...navMatches];
-  }, [normalizedQuery, isDev, activeRole, activePartnerId, tipeUsaha, rawSaved]);
+  }, [normalizedQuery, isDev, activeRole, activePartnerId, tipeUsaha, rawSaved, rawDbSynced]);
 
   const handleSelectRoute = (href: string) => {
     setIsOpen(false);

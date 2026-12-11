@@ -6,6 +6,7 @@ import {
   SEEDED_PARTNER_PRODUK_ID,
 } from '../../src/lib/services/partner-directory';
 import { validateCustomerInput, CustomerValidationError } from '../../src/lib/services/customer.service';
+import { deleteCustomerFromStorage } from '../../src/lib/data/mock-customers';
 import { GET as getCustomersHandler, POST as createCustomerHandler } from '../../src/app/api/m4/v1/customers/route';
 import {
   GET as getCustomerByIdHandler,
@@ -320,6 +321,26 @@ describe('Customer API & Validation Test Suite (M4-US1 / PRO-13)', () => {
         if (orderId) await prisma.orders.deleteMany({ where: { id: orderId } });
         if (customerId) await prisma.customers.deleteMany({ where: { id: customerId } });
       }
+    });
+
+    it('deleteCustomerFromStorage melaporkan error jujur saat server menolak 400/403/network', async () => {
+      const uuid = '22222222-2222-4222-8222-222222222222';
+      const txFailFetch: typeof fetch = async () =>
+        new Response(
+          JSON.stringify({
+            success: false,
+            error: { code: 'CANNOT_DELETE_CUSTOMER', message: 'Pelanggan memiliki riwayat transaksi.' },
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } }
+        );
+      const res400 = await deleteCustomerFromStorage(uuid, txFailFetch);
+      assert.equal(res400.ok, false);
+      assert.equal(res400.code, 'CANNOT_DELETE_CUSTOMER');
+
+      const netFailFetch: typeof fetch = async () => { throw new Error('ECONNREFUSED'); };
+      const resNet = await deleteCustomerFromStorage(uuid, netFailFetch);
+      assert.equal(resNet.ok, false);
+      assert.equal(resNet.code, 'NETWORK_ERROR');
     });
   });
 });
