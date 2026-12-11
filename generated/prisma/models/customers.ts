@@ -26,7 +26,7 @@ export type AggregateCustomers = {
 
 export type CustomersMinAggregateOutputType = {
   id: string | null
-  user_id: string | null
+  partner_id: string | null
   name: string | null
   email: string | null
   phone: string | null
@@ -37,7 +37,7 @@ export type CustomersMinAggregateOutputType = {
 
 export type CustomersMaxAggregateOutputType = {
   id: string | null
-  user_id: string | null
+  partner_id: string | null
   name: string | null
   email: string | null
   phone: string | null
@@ -48,7 +48,7 @@ export type CustomersMaxAggregateOutputType = {
 
 export type CustomersCountAggregateOutputType = {
   id: number
-  user_id: number
+  partner_id: number
   name: number
   email: number
   phone: number
@@ -61,7 +61,7 @@ export type CustomersCountAggregateOutputType = {
 
 export type CustomersMinAggregateInputType = {
   id?: true
-  user_id?: true
+  partner_id?: true
   name?: true
   email?: true
   phone?: true
@@ -72,7 +72,7 @@ export type CustomersMinAggregateInputType = {
 
 export type CustomersMaxAggregateInputType = {
   id?: true
-  user_id?: true
+  partner_id?: true
   name?: true
   email?: true
   phone?: true
@@ -83,7 +83,7 @@ export type CustomersMaxAggregateInputType = {
 
 export type CustomersCountAggregateInputType = {
   id?: true
-  user_id?: true
+  partner_id?: true
   name?: true
   email?: true
   phone?: true
@@ -167,9 +167,9 @@ export type customersGroupByArgs<ExtArgs extends runtime.Types.Extensions.Intern
 
 export type CustomersGroupByOutputType = {
   id: string
-  user_id: string | null
+  partner_id: string
   name: string
-  email: string
+  email: string | null
   phone: string
   address: string | null
   created_at: Date
@@ -199,13 +199,14 @@ export type customersWhereInput = {
   OR?: Prisma.customersWhereInput[]
   NOT?: Prisma.customersWhereInput | Prisma.customersWhereInput[]
   id?: Prisma.UuidFilter<"customers"> | string
-  user_id?: Prisma.UuidNullableFilter<"customers"> | string | null
+  partner_id?: Prisma.UuidFilter<"customers"> | string
   name?: Prisma.StringFilter<"customers"> | string
-  email?: Prisma.StringFilter<"customers"> | string
+  email?: Prisma.StringNullableFilter<"customers"> | string | null
   phone?: Prisma.StringFilter<"customers"> | string
   address?: Prisma.StringNullableFilter<"customers"> | string | null
   created_at?: Prisma.DateTimeFilter<"customers"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"customers"> | Date | string
+  partner_profiles?: Prisma.XOR<Prisma.Partner_profilesScalarRelationFilter, Prisma.partner_profilesWhereInput>
   invoices?: Prisma.InvoicesListRelationFilter
   orders?: Prisma.OrdersListRelationFilter
   quotations?: Prisma.QuotationsListRelationFilter
@@ -214,13 +215,14 @@ export type customersWhereInput = {
 
 export type customersOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  user_id?: Prisma.SortOrderInput | Prisma.SortOrder
+  partner_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
-  email?: Prisma.SortOrder
+  email?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrder
   address?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
+  partner_profiles?: Prisma.partner_profilesOrderByWithRelationInput
   invoices?: Prisma.invoicesOrderByRelationAggregateInput
   orders?: Prisma.ordersOrderByRelationAggregateInput
   quotations?: Prisma.quotationsOrderByRelationAggregateInput
@@ -229,27 +231,29 @@ export type customersOrderByWithRelationInput = {
 
 export type customersWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  email?: string
-  phone?: string
+  partner_id_phone?: Prisma.customersPartner_idPhoneCompoundUniqueInput
   AND?: Prisma.customersWhereInput | Prisma.customersWhereInput[]
   OR?: Prisma.customersWhereInput[]
   NOT?: Prisma.customersWhereInput | Prisma.customersWhereInput[]
-  user_id?: Prisma.UuidNullableFilter<"customers"> | string | null
+  partner_id?: Prisma.UuidFilter<"customers"> | string
   name?: Prisma.StringFilter<"customers"> | string
+  email?: Prisma.StringNullableFilter<"customers"> | string | null
+  phone?: Prisma.StringFilter<"customers"> | string
   address?: Prisma.StringNullableFilter<"customers"> | string | null
   created_at?: Prisma.DateTimeFilter<"customers"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"customers"> | Date | string
+  partner_profiles?: Prisma.XOR<Prisma.Partner_profilesScalarRelationFilter, Prisma.partner_profilesWhereInput>
   invoices?: Prisma.InvoicesListRelationFilter
   orders?: Prisma.OrdersListRelationFilter
   quotations?: Prisma.QuotationsListRelationFilter
   service_requests?: Prisma.Service_requestsListRelationFilter
-}, "id" | "email" | "phone">
+}, "id" | "partner_id_phone">
 
 export type customersOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  user_id?: Prisma.SortOrderInput | Prisma.SortOrder
+  partner_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
-  email?: Prisma.SortOrder
+  email?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrder
   address?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
@@ -264,9 +268,9 @@ export type customersScalarWhereWithAggregatesInput = {
   OR?: Prisma.customersScalarWhereWithAggregatesInput[]
   NOT?: Prisma.customersScalarWhereWithAggregatesInput | Prisma.customersScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"customers"> | string
-  user_id?: Prisma.UuidNullableWithAggregatesFilter<"customers"> | string | null
+  partner_id?: Prisma.UuidWithAggregatesFilter<"customers"> | string
   name?: Prisma.StringWithAggregatesFilter<"customers"> | string
-  email?: Prisma.StringWithAggregatesFilter<"customers"> | string
+  email?: Prisma.StringNullableWithAggregatesFilter<"customers"> | string | null
   phone?: Prisma.StringWithAggregatesFilter<"customers"> | string
   address?: Prisma.StringNullableWithAggregatesFilter<"customers"> | string | null
   created_at?: Prisma.DateTimeWithAggregatesFilter<"customers"> | Date | string
@@ -275,13 +279,13 @@ export type customersScalarWhereWithAggregatesInput = {
 
 export type customersCreateInput = {
   id?: string
-  user_id?: string | null
   name: string
-  email: string
+  email?: string | null
   phone: string
   address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
+  partner_profiles?: Prisma.partner_profilesCreateNestedOneWithoutCustomersInput
   invoices?: Prisma.invoicesCreateNestedManyWithoutCustomersInput
   orders?: Prisma.ordersCreateNestedManyWithoutCustomersInput
   quotations?: Prisma.quotationsCreateNestedManyWithoutCustomersInput
@@ -290,9 +294,9 @@ export type customersCreateInput = {
 
 export type customersUncheckedCreateInput = {
   id?: string
-  user_id?: string | null
+  partner_id?: string
   name: string
-  email: string
+  email?: string | null
   phone: string
   address?: string | null
   created_at?: Date | string
@@ -305,13 +309,13 @@ export type customersUncheckedCreateInput = {
 
 export type customersUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutCustomersNestedInput
   invoices?: Prisma.invoicesUpdateManyWithoutCustomersNestedInput
   orders?: Prisma.ordersUpdateManyWithoutCustomersNestedInput
   quotations?: Prisma.quotationsUpdateManyWithoutCustomersNestedInput
@@ -320,9 +324,9 @@ export type customersUpdateInput = {
 
 export type customersUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -335,9 +339,9 @@ export type customersUncheckedUpdateInput = {
 
 export type customersCreateManyInput = {
   id?: string
-  user_id?: string | null
+  partner_id?: string
   name: string
-  email: string
+  email?: string | null
   phone: string
   address?: string | null
   created_at?: Date | string
@@ -346,9 +350,8 @@ export type customersCreateManyInput = {
 
 export type customersUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -357,13 +360,23 @@ export type customersUpdateManyMutationInput = {
 
 export type customersUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type CustomersListRelationFilter = {
+  every?: Prisma.customersWhereInput
+  some?: Prisma.customersWhereInput
+  none?: Prisma.customersWhereInput
+}
+
+export type customersOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type CustomersNullableScalarRelationFilter = {
@@ -371,9 +384,14 @@ export type CustomersNullableScalarRelationFilter = {
   isNot?: Prisma.customersWhereInput | null
 }
 
+export type customersPartner_idPhoneCompoundUniqueInput = {
+  partner_id: string
+  phone: string
+}
+
 export type customersCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  user_id?: Prisma.SortOrder
+  partner_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   phone?: Prisma.SortOrder
@@ -384,7 +402,7 @@ export type customersCountOrderByAggregateInput = {
 
 export type customersMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  user_id?: Prisma.SortOrder
+  partner_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   phone?: Prisma.SortOrder
@@ -395,7 +413,7 @@ export type customersMaxOrderByAggregateInput = {
 
 export type customersMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  user_id?: Prisma.SortOrder
+  partner_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   phone?: Prisma.SortOrder
@@ -407,6 +425,48 @@ export type customersMinOrderByAggregateInput = {
 export type CustomersScalarRelationFilter = {
   is?: Prisma.customersWhereInput
   isNot?: Prisma.customersWhereInput
+}
+
+export type customersCreateNestedManyWithoutPartner_profilesInput = {
+  create?: Prisma.XOR<Prisma.customersCreateWithoutPartner_profilesInput, Prisma.customersUncheckedCreateWithoutPartner_profilesInput> | Prisma.customersCreateWithoutPartner_profilesInput[] | Prisma.customersUncheckedCreateWithoutPartner_profilesInput[]
+  connectOrCreate?: Prisma.customersCreateOrConnectWithoutPartner_profilesInput | Prisma.customersCreateOrConnectWithoutPartner_profilesInput[]
+  createMany?: Prisma.customersCreateManyPartner_profilesInputEnvelope
+  connect?: Prisma.customersWhereUniqueInput | Prisma.customersWhereUniqueInput[]
+}
+
+export type customersUncheckedCreateNestedManyWithoutPartner_profilesInput = {
+  create?: Prisma.XOR<Prisma.customersCreateWithoutPartner_profilesInput, Prisma.customersUncheckedCreateWithoutPartner_profilesInput> | Prisma.customersCreateWithoutPartner_profilesInput[] | Prisma.customersUncheckedCreateWithoutPartner_profilesInput[]
+  connectOrCreate?: Prisma.customersCreateOrConnectWithoutPartner_profilesInput | Prisma.customersCreateOrConnectWithoutPartner_profilesInput[]
+  createMany?: Prisma.customersCreateManyPartner_profilesInputEnvelope
+  connect?: Prisma.customersWhereUniqueInput | Prisma.customersWhereUniqueInput[]
+}
+
+export type customersUpdateManyWithoutPartner_profilesNestedInput = {
+  create?: Prisma.XOR<Prisma.customersCreateWithoutPartner_profilesInput, Prisma.customersUncheckedCreateWithoutPartner_profilesInput> | Prisma.customersCreateWithoutPartner_profilesInput[] | Prisma.customersUncheckedCreateWithoutPartner_profilesInput[]
+  connectOrCreate?: Prisma.customersCreateOrConnectWithoutPartner_profilesInput | Prisma.customersCreateOrConnectWithoutPartner_profilesInput[]
+  upsert?: Prisma.customersUpsertWithWhereUniqueWithoutPartner_profilesInput | Prisma.customersUpsertWithWhereUniqueWithoutPartner_profilesInput[]
+  createMany?: Prisma.customersCreateManyPartner_profilesInputEnvelope
+  set?: Prisma.customersWhereUniqueInput | Prisma.customersWhereUniqueInput[]
+  disconnect?: Prisma.customersWhereUniqueInput | Prisma.customersWhereUniqueInput[]
+  delete?: Prisma.customersWhereUniqueInput | Prisma.customersWhereUniqueInput[]
+  connect?: Prisma.customersWhereUniqueInput | Prisma.customersWhereUniqueInput[]
+  update?: Prisma.customersUpdateWithWhereUniqueWithoutPartner_profilesInput | Prisma.customersUpdateWithWhereUniqueWithoutPartner_profilesInput[]
+  updateMany?: Prisma.customersUpdateManyWithWhereWithoutPartner_profilesInput | Prisma.customersUpdateManyWithWhereWithoutPartner_profilesInput[]
+  deleteMany?: Prisma.customersScalarWhereInput | Prisma.customersScalarWhereInput[]
+}
+
+export type customersUncheckedUpdateManyWithoutPartner_profilesNestedInput = {
+  create?: Prisma.XOR<Prisma.customersCreateWithoutPartner_profilesInput, Prisma.customersUncheckedCreateWithoutPartner_profilesInput> | Prisma.customersCreateWithoutPartner_profilesInput[] | Prisma.customersUncheckedCreateWithoutPartner_profilesInput[]
+  connectOrCreate?: Prisma.customersCreateOrConnectWithoutPartner_profilesInput | Prisma.customersCreateOrConnectWithoutPartner_profilesInput[]
+  upsert?: Prisma.customersUpsertWithWhereUniqueWithoutPartner_profilesInput | Prisma.customersUpsertWithWhereUniqueWithoutPartner_profilesInput[]
+  createMany?: Prisma.customersCreateManyPartner_profilesInputEnvelope
+  set?: Prisma.customersWhereUniqueInput | Prisma.customersWhereUniqueInput[]
+  disconnect?: Prisma.customersWhereUniqueInput | Prisma.customersWhereUniqueInput[]
+  delete?: Prisma.customersWhereUniqueInput | Prisma.customersWhereUniqueInput[]
+  connect?: Prisma.customersWhereUniqueInput | Prisma.customersWhereUniqueInput[]
+  update?: Prisma.customersUpdateWithWhereUniqueWithoutPartner_profilesInput | Prisma.customersUpdateWithWhereUniqueWithoutPartner_profilesInput[]
+  updateMany?: Prisma.customersUpdateManyWithWhereWithoutPartner_profilesInput | Prisma.customersUpdateManyWithWhereWithoutPartner_profilesInput[]
+  deleteMany?: Prisma.customersScalarWhereInput | Prisma.customersScalarWhereInput[]
 }
 
 export type customersCreateNestedOneWithoutService_requestsInput = {
@@ -467,11 +527,10 @@ export type customersUpdateOneRequiredWithoutQuotationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.customersUpdateToOneWithWhereWithoutQuotationsInput, Prisma.customersUpdateWithoutQuotationsInput>, Prisma.customersUncheckedUpdateWithoutQuotationsInput>
 }
 
-export type customersCreateWithoutService_requestsInput = {
+export type customersCreateWithoutPartner_profilesInput = {
   id?: string
-  user_id?: string | null
   name: string
-  email: string
+  email?: string | null
   phone: string
   address?: string | null
   created_at?: Date | string
@@ -479,13 +538,82 @@ export type customersCreateWithoutService_requestsInput = {
   invoices?: Prisma.invoicesCreateNestedManyWithoutCustomersInput
   orders?: Prisma.ordersCreateNestedManyWithoutCustomersInput
   quotations?: Prisma.quotationsCreateNestedManyWithoutCustomersInput
+  service_requests?: Prisma.service_requestsCreateNestedManyWithoutCustomersInput
+}
+
+export type customersUncheckedCreateWithoutPartner_profilesInput = {
+  id?: string
+  name: string
+  email?: string | null
+  phone: string
+  address?: string | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  invoices?: Prisma.invoicesUncheckedCreateNestedManyWithoutCustomersInput
+  orders?: Prisma.ordersUncheckedCreateNestedManyWithoutCustomersInput
+  quotations?: Prisma.quotationsUncheckedCreateNestedManyWithoutCustomersInput
+  service_requests?: Prisma.service_requestsUncheckedCreateNestedManyWithoutCustomersInput
+}
+
+export type customersCreateOrConnectWithoutPartner_profilesInput = {
+  where: Prisma.customersWhereUniqueInput
+  create: Prisma.XOR<Prisma.customersCreateWithoutPartner_profilesInput, Prisma.customersUncheckedCreateWithoutPartner_profilesInput>
+}
+
+export type customersCreateManyPartner_profilesInputEnvelope = {
+  data: Prisma.customersCreateManyPartner_profilesInput | Prisma.customersCreateManyPartner_profilesInput[]
+  skipDuplicates?: boolean
+}
+
+export type customersUpsertWithWhereUniqueWithoutPartner_profilesInput = {
+  where: Prisma.customersWhereUniqueInput
+  update: Prisma.XOR<Prisma.customersUpdateWithoutPartner_profilesInput, Prisma.customersUncheckedUpdateWithoutPartner_profilesInput>
+  create: Prisma.XOR<Prisma.customersCreateWithoutPartner_profilesInput, Prisma.customersUncheckedCreateWithoutPartner_profilesInput>
+}
+
+export type customersUpdateWithWhereUniqueWithoutPartner_profilesInput = {
+  where: Prisma.customersWhereUniqueInput
+  data: Prisma.XOR<Prisma.customersUpdateWithoutPartner_profilesInput, Prisma.customersUncheckedUpdateWithoutPartner_profilesInput>
+}
+
+export type customersUpdateManyWithWhereWithoutPartner_profilesInput = {
+  where: Prisma.customersScalarWhereInput
+  data: Prisma.XOR<Prisma.customersUpdateManyMutationInput, Prisma.customersUncheckedUpdateManyWithoutPartner_profilesInput>
+}
+
+export type customersScalarWhereInput = {
+  AND?: Prisma.customersScalarWhereInput | Prisma.customersScalarWhereInput[]
+  OR?: Prisma.customersScalarWhereInput[]
+  NOT?: Prisma.customersScalarWhereInput | Prisma.customersScalarWhereInput[]
+  id?: Prisma.UuidFilter<"customers"> | string
+  partner_id?: Prisma.UuidFilter<"customers"> | string
+  name?: Prisma.StringFilter<"customers"> | string
+  email?: Prisma.StringNullableFilter<"customers"> | string | null
+  phone?: Prisma.StringFilter<"customers"> | string
+  address?: Prisma.StringNullableFilter<"customers"> | string | null
+  created_at?: Prisma.DateTimeFilter<"customers"> | Date | string
+  updated_at?: Prisma.DateTimeFilter<"customers"> | Date | string
+}
+
+export type customersCreateWithoutService_requestsInput = {
+  id?: string
+  name: string
+  email?: string | null
+  phone: string
+  address?: string | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  partner_profiles?: Prisma.partner_profilesCreateNestedOneWithoutCustomersInput
+  invoices?: Prisma.invoicesCreateNestedManyWithoutCustomersInput
+  orders?: Prisma.ordersCreateNestedManyWithoutCustomersInput
+  quotations?: Prisma.quotationsCreateNestedManyWithoutCustomersInput
 }
 
 export type customersUncheckedCreateWithoutService_requestsInput = {
   id?: string
-  user_id?: string | null
+  partner_id?: string
   name: string
-  email: string
+  email?: string | null
   phone: string
   address?: string | null
   created_at?: Date | string
@@ -513,13 +641,13 @@ export type customersUpdateToOneWithWhereWithoutService_requestsInput = {
 
 export type customersUpdateWithoutService_requestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutCustomersNestedInput
   invoices?: Prisma.invoicesUpdateManyWithoutCustomersNestedInput
   orders?: Prisma.ordersUpdateManyWithoutCustomersNestedInput
   quotations?: Prisma.quotationsUpdateManyWithoutCustomersNestedInput
@@ -527,9 +655,9 @@ export type customersUpdateWithoutService_requestsInput = {
 
 export type customersUncheckedUpdateWithoutService_requestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -541,13 +669,13 @@ export type customersUncheckedUpdateWithoutService_requestsInput = {
 
 export type customersCreateWithoutInvoicesInput = {
   id?: string
-  user_id?: string | null
   name: string
-  email: string
+  email?: string | null
   phone: string
   address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
+  partner_profiles?: Prisma.partner_profilesCreateNestedOneWithoutCustomersInput
   orders?: Prisma.ordersCreateNestedManyWithoutCustomersInput
   quotations?: Prisma.quotationsCreateNestedManyWithoutCustomersInput
   service_requests?: Prisma.service_requestsCreateNestedManyWithoutCustomersInput
@@ -555,9 +683,9 @@ export type customersCreateWithoutInvoicesInput = {
 
 export type customersUncheckedCreateWithoutInvoicesInput = {
   id?: string
-  user_id?: string | null
+  partner_id?: string
   name: string
-  email: string
+  email?: string | null
   phone: string
   address?: string | null
   created_at?: Date | string
@@ -585,13 +713,13 @@ export type customersUpdateToOneWithWhereWithoutInvoicesInput = {
 
 export type customersUpdateWithoutInvoicesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutCustomersNestedInput
   orders?: Prisma.ordersUpdateManyWithoutCustomersNestedInput
   quotations?: Prisma.quotationsUpdateManyWithoutCustomersNestedInput
   service_requests?: Prisma.service_requestsUpdateManyWithoutCustomersNestedInput
@@ -599,9 +727,9 @@ export type customersUpdateWithoutInvoicesInput = {
 
 export type customersUncheckedUpdateWithoutInvoicesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -613,13 +741,13 @@ export type customersUncheckedUpdateWithoutInvoicesInput = {
 
 export type customersCreateWithoutOrdersInput = {
   id?: string
-  user_id?: string | null
   name: string
-  email: string
+  email?: string | null
   phone: string
   address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
+  partner_profiles?: Prisma.partner_profilesCreateNestedOneWithoutCustomersInput
   invoices?: Prisma.invoicesCreateNestedManyWithoutCustomersInput
   quotations?: Prisma.quotationsCreateNestedManyWithoutCustomersInput
   service_requests?: Prisma.service_requestsCreateNestedManyWithoutCustomersInput
@@ -627,9 +755,9 @@ export type customersCreateWithoutOrdersInput = {
 
 export type customersUncheckedCreateWithoutOrdersInput = {
   id?: string
-  user_id?: string | null
+  partner_id?: string
   name: string
-  email: string
+  email?: string | null
   phone: string
   address?: string | null
   created_at?: Date | string
@@ -657,13 +785,13 @@ export type customersUpdateToOneWithWhereWithoutOrdersInput = {
 
 export type customersUpdateWithoutOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutCustomersNestedInput
   invoices?: Prisma.invoicesUpdateManyWithoutCustomersNestedInput
   quotations?: Prisma.quotationsUpdateManyWithoutCustomersNestedInput
   service_requests?: Prisma.service_requestsUpdateManyWithoutCustomersNestedInput
@@ -671,9 +799,9 @@ export type customersUpdateWithoutOrdersInput = {
 
 export type customersUncheckedUpdateWithoutOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -685,13 +813,13 @@ export type customersUncheckedUpdateWithoutOrdersInput = {
 
 export type customersCreateWithoutQuotationsInput = {
   id?: string
-  user_id?: string | null
   name: string
-  email: string
+  email?: string | null
   phone: string
   address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
+  partner_profiles?: Prisma.partner_profilesCreateNestedOneWithoutCustomersInput
   invoices?: Prisma.invoicesCreateNestedManyWithoutCustomersInput
   orders?: Prisma.ordersCreateNestedManyWithoutCustomersInput
   service_requests?: Prisma.service_requestsCreateNestedManyWithoutCustomersInput
@@ -699,9 +827,9 @@ export type customersCreateWithoutQuotationsInput = {
 
 export type customersUncheckedCreateWithoutQuotationsInput = {
   id?: string
-  user_id?: string | null
+  partner_id?: string
   name: string
-  email: string
+  email?: string | null
   phone: string
   address?: string | null
   created_at?: Date | string
@@ -729,13 +857,13 @@ export type customersUpdateToOneWithWhereWithoutQuotationsInput = {
 
 export type customersUpdateWithoutQuotationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutCustomersNestedInput
   invoices?: Prisma.invoicesUpdateManyWithoutCustomersNestedInput
   orders?: Prisma.ordersUpdateManyWithoutCustomersNestedInput
   service_requests?: Prisma.service_requestsUpdateManyWithoutCustomersNestedInput
@@ -743,9 +871,9 @@ export type customersUpdateWithoutQuotationsInput = {
 
 export type customersUncheckedUpdateWithoutQuotationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  user_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -753,6 +881,54 @@ export type customersUncheckedUpdateWithoutQuotationsInput = {
   invoices?: Prisma.invoicesUncheckedUpdateManyWithoutCustomersNestedInput
   orders?: Prisma.ordersUncheckedUpdateManyWithoutCustomersNestedInput
   service_requests?: Prisma.service_requestsUncheckedUpdateManyWithoutCustomersNestedInput
+}
+
+export type customersCreateManyPartner_profilesInput = {
+  id?: string
+  name: string
+  email?: string | null
+  phone: string
+  address?: string | null
+  created_at?: Date | string
+  updated_at?: Date | string
+}
+
+export type customersUpdateWithoutPartner_profilesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invoices?: Prisma.invoicesUpdateManyWithoutCustomersNestedInput
+  orders?: Prisma.ordersUpdateManyWithoutCustomersNestedInput
+  quotations?: Prisma.quotationsUpdateManyWithoutCustomersNestedInput
+  service_requests?: Prisma.service_requestsUpdateManyWithoutCustomersNestedInput
+}
+
+export type customersUncheckedUpdateWithoutPartner_profilesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invoices?: Prisma.invoicesUncheckedUpdateManyWithoutCustomersNestedInput
+  orders?: Prisma.ordersUncheckedUpdateManyWithoutCustomersNestedInput
+  quotations?: Prisma.quotationsUncheckedUpdateManyWithoutCustomersNestedInput
+  service_requests?: Prisma.service_requestsUncheckedUpdateManyWithoutCustomersNestedInput
+}
+
+export type customersUncheckedUpdateManyWithoutPartner_profilesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -815,13 +991,14 @@ export type CustomersCountOutputTypeCountService_requestsArgs<ExtArgs extends ru
 
 export type customersSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  user_id?: boolean
+  partner_id?: boolean
   name?: boolean
   email?: boolean
   phone?: boolean
   address?: boolean
   created_at?: boolean
   updated_at?: boolean
+  partner_profiles?: boolean | Prisma.partner_profilesDefaultArgs<ExtArgs>
   invoices?: boolean | Prisma.customers$invoicesArgs<ExtArgs>
   orders?: boolean | Prisma.customers$ordersArgs<ExtArgs>
   quotations?: boolean | Prisma.customers$quotationsArgs<ExtArgs>
@@ -831,29 +1008,31 @@ export type customersSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
 
 export type customersSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  user_id?: boolean
+  partner_id?: boolean
   name?: boolean
   email?: boolean
   phone?: boolean
   address?: boolean
   created_at?: boolean
   updated_at?: boolean
+  partner_profiles?: boolean | Prisma.partner_profilesDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["customers"]>
 
 export type customersSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  user_id?: boolean
+  partner_id?: boolean
   name?: boolean
   email?: boolean
   phone?: boolean
   address?: boolean
   created_at?: boolean
   updated_at?: boolean
+  partner_profiles?: boolean | Prisma.partner_profilesDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["customers"]>
 
 export type customersSelectScalar = {
   id?: boolean
-  user_id?: boolean
+  partner_id?: boolean
   name?: boolean
   email?: boolean
   phone?: boolean
@@ -862,20 +1041,26 @@ export type customersSelectScalar = {
   updated_at?: boolean
 }
 
-export type customersOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "user_id" | "name" | "email" | "phone" | "address" | "created_at" | "updated_at", ExtArgs["result"]["customers"]>
+export type customersOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "partner_id" | "name" | "email" | "phone" | "address" | "created_at" | "updated_at", ExtArgs["result"]["customers"]>
 export type customersInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  partner_profiles?: boolean | Prisma.partner_profilesDefaultArgs<ExtArgs>
   invoices?: boolean | Prisma.customers$invoicesArgs<ExtArgs>
   orders?: boolean | Prisma.customers$ordersArgs<ExtArgs>
   quotations?: boolean | Prisma.customers$quotationsArgs<ExtArgs>
   service_requests?: boolean | Prisma.customers$service_requestsArgs<ExtArgs>
   _count?: boolean | Prisma.CustomersCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type customersIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
-export type customersIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type customersIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  partner_profiles?: boolean | Prisma.partner_profilesDefaultArgs<ExtArgs>
+}
+export type customersIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  partner_profiles?: boolean | Prisma.partner_profilesDefaultArgs<ExtArgs>
+}
 
 export type $customersPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "customers"
   objects: {
+    partner_profiles: Prisma.$partner_profilesPayload<ExtArgs>
     invoices: Prisma.$invoicesPayload<ExtArgs>[]
     orders: Prisma.$ordersPayload<ExtArgs>[]
     quotations: Prisma.$quotationsPayload<ExtArgs>[]
@@ -883,9 +1068,9 @@ export type $customersPayload<ExtArgs extends runtime.Types.Extensions.InternalA
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    user_id: string | null
+    partner_id: string
     name: string
-    email: string
+    email: string | null
     phone: string
     address: string | null
     created_at: Date
@@ -1284,6 +1469,7 @@ readonly fields: customersFieldRefs;
  */
 export interface Prisma__customersClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  partner_profiles<T extends Prisma.partner_profilesDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.partner_profilesDefaultArgs<ExtArgs>>): Prisma.Prisma__partner_profilesClient<runtime.Types.Result.GetResult<Prisma.$partner_profilesPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   invoices<T extends Prisma.customers$invoicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.customers$invoicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$invoicesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   orders<T extends Prisma.customers$ordersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.customers$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ordersPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   quotations<T extends Prisma.customers$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.customers$quotationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$quotationsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -1318,7 +1504,7 @@ export interface Prisma__customersClient<T, Null = never, ExtArgs extends runtim
  */
 export interface customersFieldRefs {
   readonly id: Prisma.FieldRef<"customers", 'String'>
-  readonly user_id: Prisma.FieldRef<"customers", 'String'>
+  readonly partner_id: Prisma.FieldRef<"customers", 'String'>
   readonly name: Prisma.FieldRef<"customers", 'String'>
   readonly email: Prisma.FieldRef<"customers", 'String'>
   readonly phone: Prisma.FieldRef<"customers", 'String'>
@@ -1579,6 +1765,10 @@ export type customersCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Exten
    */
   data: Prisma.customersCreateManyInput | Prisma.customersCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.customersIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1649,6 +1839,10 @@ export type customersUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Exten
    * Limit how many customers to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.customersIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**

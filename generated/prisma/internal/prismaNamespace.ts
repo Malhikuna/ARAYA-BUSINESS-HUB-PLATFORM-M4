@@ -1508,6 +1508,7 @@ export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof
 export const Partner_profilesScalarFieldEnum = {
   partner_id: 'partner_id',
   user_id: 'user_id',
+  nama_usaha: 'nama_usaha',
   tipe_usaha: 'tipe_usaha',
   is_verified: 'is_verified',
   created_at: 'created_at',
@@ -1519,9 +1520,10 @@ export type Partner_profilesScalarFieldEnum = (typeof Partner_profilesScalarFiel
 
 export const Service_requestsScalarFieldEnum = {
   id: 'id',
+  request_number: 'request_number',
   partner_id: 'partner_id',
   customer_id: 'customer_id',
-  customer_user_id: 'customer_user_id',
+  product_service_id: 'product_service_id',
   customer_name: 'customer_name',
   customer_email: 'customer_email',
   customer_phone: 'customer_phone',
@@ -1537,7 +1539,7 @@ export type Service_requestsScalarFieldEnum = (typeof Service_requestsScalarFiel
 
 export const CustomersScalarFieldEnum = {
   id: 'id',
-  user_id: 'user_id',
+  partner_id: 'partner_id',
   name: 'name',
   email: 'email',
   phone: 'phone',
@@ -1581,6 +1583,7 @@ export type Invoice_itemsScalarFieldEnum = (typeof Invoice_itemsScalarFieldEnum)
 export const InvoicesScalarFieldEnum = {
   id: 'id',
   invoice_number: 'invoice_number',
+  tracking_code: 'tracking_code',
   quotation_id: 'quotation_id',
   order_id: 'order_id',
   customer_id: 'customer_id',
@@ -1593,8 +1596,10 @@ export const InvoicesScalarFieldEnum = {
   tax_amount: 'tax_amount',
   total_amount: 'total_amount',
   paid_at: 'paid_at',
+  sent_at: 'sent_at',
   payment_method: 'payment_method',
   snap_token: 'snap_token',
+  shipping_address: 'shipping_address',
   created_at: 'created_at',
   updated_at: 'updated_at'
 } as const
@@ -1675,6 +1680,7 @@ export const OrdersScalarFieldEnum = {
   discount_amount: 'discount_amount',
   tax_amount: 'tax_amount',
   total_amount: 'total_amount',
+  shipping_address: 'shipping_address',
   created_at: 'created_at',
   status_updated_at: 'status_updated_at'
 } as const
