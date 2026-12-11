@@ -5,28 +5,45 @@ import { ConfirmationModal } from "@/components/common/ConfirmationModal";
 
 export interface ProductDeleteModalProps {
   product: ProductItem | null;
+  isDeleting?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
 /**
- * Modal konfirmasi penghapusan item dari katalog produk atau jasa.
+ * Modal konfirmasi penghapusan item dari katalog produk atau jasa (adaptif tipe usaha).
  */
 export function ProductDeleteModal({
   product,
+  isDeleting = false,
   onCancel,
   onConfirm,
 }: ProductDeleteModalProps) {
+  const isProduct = product?.category === "Produk";
+  const isService = product?.category === "Jasa";
+
   return (
     <ConfirmationModal
       open={Boolean(product)}
-      title="Hapus item katalog?"
-      subtitle="Konfirmasi penghapusan item dari katalog"
-      description="Apakah Anda yakin ingin menghapus item ini? Item yang telah dihapus tidak akan tampil lagi pada pemilihan katalog di dokumen penawaran maupun invoice baru."
-      confirmLabel="Ya, hapus"
+      title={isProduct ? "Hapus produk?" : isService ? "Hapus layanan jasa?" : "Hapus item katalog?"}
+      subtitle={
+        isProduct
+          ? "Konfirmasi penghapusan produk dari katalog"
+          : isService
+          ? "Konfirmasi penghapusan jasa dari katalog"
+          : "Konfirmasi penghapusan item dari katalog"
+      }
+      description={
+        isProduct
+          ? "Apakah Anda yakin ingin menghapus produk ini? Produk yang telah dihapus tidak akan tampil lagi pada katalog penjualan dan pesanan baru."
+          : isService
+          ? "Apakah Anda yakin ingin menghapus jasa ini? Jasa yang telah dihapus tidak akan tampil lagi pada pilihan katalog penawaran baru."
+          : "Apakah Anda yakin ingin menghapus item ini? Item yang telah dihapus tidak akan tampil lagi pada katalog transaksi baru."
+      }
+      confirmLabel={isDeleting ? "Menghapus..." : "Ya, hapus"}
       variant="danger"
       onConfirm={onConfirm}
-      onCancel={onCancel}
+      onCancel={() => !isDeleting && onCancel()}
     >
       {product && (
         <>
@@ -49,4 +66,3 @@ export function ProductDeleteModal({
     </ConfirmationModal>
   );
 }
-

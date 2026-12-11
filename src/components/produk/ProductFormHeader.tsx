@@ -8,6 +8,9 @@ export interface ProductFormHeaderProps {
   pageTitle: string;
   pageSubtitle: string;
   hasSubmittedError?: boolean;
+  alertTitle?: string;
+  alertDescription?: string;
+  onDismissAlert?: () => void;
   breadcrumbParentLabel?: string;
   breadcrumbCurrentLabel?: string;
   backLabel?: string;
@@ -23,6 +26,9 @@ export function ProductFormHeader({
   pageTitle,
   pageSubtitle,
   hasSubmittedError = false,
+  alertTitle = "Data belum lengkap",
+  alertDescription = "Lengkapi kolom yang ditandai merah, lalu simpan lagi.",
+  onDismissAlert,
   breadcrumbParentLabel = "Katalog",
   breadcrumbCurrentLabel,
   backLabel = "Kembali ke katalog",
@@ -47,8 +53,9 @@ export function ProductFormHeader({
 
       <FormAlertBanner
         visible={hasSubmittedError}
-        title="Data belum lengkap"
-        description="Lengkapi kolom yang ditandai merah, lalu simpan lagi."
+        title={alertTitle}
+        description={alertDescription}
+        onClose={onDismissAlert}
       />
     </>
   );

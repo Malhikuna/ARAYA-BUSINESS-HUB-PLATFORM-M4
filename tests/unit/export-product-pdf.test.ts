@@ -12,11 +12,13 @@ describe('Product PDF Export Utility', () => {
     }
   });
 
-  it("harus menghasilkan dokumen PDF 1.4 untuk katalog produk/jasa dengan pemisah filter '|'", () => {
+  it("harus menghasilkan dokumen PDF 1.4 untuk katalog jasa tanpa membocorkan SKU (TB-06)", () => {
+    const jasaItems = initialProducts.filter((p) => p.category === 'Jasa');
     const bytes = buildProductReportPdfBytes({
-      products: initialProducts.slice(0, 5),
-      totalCount: 24,
-      activeCount: 22,
+      products: jasaItems,
+      totalCount: jasaItems.length,
+      activeCount: jasaItems.filter((p) => p.status === 'Aktif').length,
+      businessMode: 'Jasa',
       selectedCategory: 'Jasa',
       selectedStatus: 'Aktif',
       searchTerm: '',
@@ -25,6 +27,31 @@ describe('Product PDF Export Utility', () => {
     const text = new TextDecoder().decode(bytes);
     assert.ok(text.startsWith('%PDF-1.4\n'));
     assert.ok(text.includes('Kategori: Jasa | Status: Aktif | Cari: Semua'));
-    assert.ok(text.includes(initialProducts[0].name));
+    assert.ok(text.includes('Laporan Katalog Jasa'));
+    assert.ok(text.includes('NAMA JASA'));
+    assert.ok(text.includes('SATUAN'));
+    assert.ok(text.includes(jasaItems[0].name));
+    assert.equal(text.includes(jasaItems[0].sku), false, 'PDF Jasa tidak boleh memuat kode SKU internal');
+    assert.equal(text.includes('NAMA & SKU'), false, 'Header PDF Jasa tidak boleh menampilkan SKU');
+  });
+
+  it('harus menghasilkan dokumen PDF 1.4 khusus produk dengan SKU dan stok (PRD 4.5 & 7.1)', () => {
+    const produkItems = initialProducts.filter((p) => p.category === 'Produk');
+    const bytes = buildProductReportPdfBytes({
+      products: produkItems,
+      totalCount: produkItems.length,
+      activeCount: produkItems.filter((p) => p.status === 'Aktif').length,
+      businessMode: 'Produk',
+      selectedCategory: 'Produk',
+      selectedStatus: 'Semua status',
+      searchTerm: '',
+    });
+
+    const text = new TextDecoder().decode(bytes);
+    assert.ok(text.startsWith('%PDF-1.4\n'));
+    assert.ok(text.includes('Laporan Katalog Produk'));
+    assert.ok(text.includes('NAMA & SKU'));
+    assert.ok(text.includes('STOK'));
+    assert.ok(text.includes(produkItems[0].sku));
   });
 });
