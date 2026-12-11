@@ -98,8 +98,10 @@ export type Partner_profilesScalarFieldEnum = (typeof Partner_profilesScalarFiel
 
 export const Service_requestsScalarFieldEnum = {
   id: 'id',
+  request_number: 'request_number',
   partner_id: 'partner_id',
   customer_id: 'customer_id',
+  product_service_id: 'product_service_id',
   customer_name: 'customer_name',
   customer_email: 'customer_email',
   customer_phone: 'customer_phone',

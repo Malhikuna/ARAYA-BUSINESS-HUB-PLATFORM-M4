@@ -29,22 +29,26 @@ model partner_profiles {
 
 /// Permintaan Jasa dari Katalog M5 untuk dibuatkan Penawaran / Quotation (PRO-302)
 model service_requests {
-  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  partner_id       String           @db.Uuid
-  customer_id      String?          @db.Uuid
-  customer_name    String           @db.VarChar(150)
-  customer_email   String?          @db.VarChar(255)
-  customer_phone   String           @db.VarChar(20)
-  title            String           @db.VarChar(200)
-  description      String?
-  status           String           @default("baru") @db.VarChar(30)
-  created_at       DateTime         @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime         @default(now()) @db.Timestamptz(6)
-  partner_profiles partner_profiles @relation(fields: [partner_id], references: [partner_id], onDelete: Restrict, onUpdate: Cascade, map: "fk_service_requests_partner")
-  customers        customers?       @relation(fields: [customer_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_service_requests_customer")
-  quotations       quotations?
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_number     String             @unique(map: "uq_service_requests_request_number") @default(dbgenerated("'PMT-' || to_char(now() AT TIME ZONE 'Asia/Jakarta', 'YYYYMM') || '-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 6)")) @db.VarChar(30)
+  partner_id         String             @db.Uuid
+  customer_id        String?            @db.Uuid
+  product_service_id String?            @db.Uuid
+  customer_name      String             @db.VarChar(150)
+  customer_email     String?            @db.VarChar(255)
+  customer_phone     String             @db.VarChar(20)
+  title              String             @db.VarChar(200)
+  description        String?
+  status             String             @default("baru") @db.VarChar(30)
+  created_at         DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime           @default(now()) @db.Timestamptz(6)
+  partner_profiles   partner_profiles   @relation(fields: [partner_id], references: [partner_id], onDelete: Restrict, onUpdate: Cascade, map: "fk_service_requests_partner")
+  customers          customers?         @relation(fields: [customer_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_service_requests_customer")
+  products_services  products_services? @relation(fields: [product_service_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_service_requests_product_service")
+  quotations         quotations?
 
   @@index([partner_id], map: "idx_service_requests_partner_id")
+  @@index([product_service_id], map: "idx_service_requests_product_service_id")
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
@@ -255,8 +259,9 @@ model products_services {
   invoice_items    invoice_items[]
   order_items      order_items[]
   tax_rates        tax_rates?        @relation(fields: [tax_rate_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_products_tax_rate")
-  partner_profiles partner_profiles  @relation(fields: [partner_id], references: [partner_id], onDelete: Restrict, onUpdate: Cascade, map: "fk_products_services_partner")
+  partner_profiles partner_profiles   @relation(fields: [partner_id], references: [partner_id], onDelete: Restrict, onUpdate: Cascade, map: "fk_products_services_partner")
   quotation_items  quotation_items[]
+  service_requests service_requests[]
 
   @@index([tax_rate_id], map: "idx_products_tax_rate")
   @@index([partner_id], map: "idx_products_services_partner_id")
