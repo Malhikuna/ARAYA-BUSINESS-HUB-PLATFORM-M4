@@ -24,6 +24,8 @@ import {
 
 export interface InvoiceDetailSidebarProps {
   invoice: InvoiceRecord;
+  isSendingWa?: boolean;
+  canSendWa?: boolean;
   onCopyTrackingCode: (code: string) => void;
   onSendWhatsApp: () => void;
 }
@@ -34,15 +36,18 @@ export interface InvoiceDetailSidebarProps {
  */
 export function InvoiceDetailSidebar({
   invoice,
+  isSendingWa = false,
+  canSendWa = true,
   onCopyTrackingCode,
   onSendWhatsApp,
 }: InvoiceDetailSidebarProps) {
   const [copied, setCopied] = useState(false);
   const isPaid = normalizeInvoiceStatus(invoice.status) === "PAID";
-  const trackingCode = resolveTrackingCode(invoice.tracking_code, invoice.invoice_number);
-  const trackUrl = buildM5TrackUrl(trackingCode);
+  const trackingCode = resolveTrackingCode(invoice.tracking_code);
+  const trackUrl = trackingCode ? buildM5TrackUrl(trackingCode) : null;
 
   const handleCopy = async () => {
+    if (!trackingCode) return;
     try {
       await navigator.clipboard.writeText(trackingCode);
     } catch {
@@ -63,7 +68,7 @@ export function InvoiceDetailSidebar({
         </div>
 
         <p className="text-xs text-slate-500 leading-relaxed">
-          Customer memakai kode ini di halaman Lacak pesanan untuk memantau status dan membayar
+          Pelanggan memakai kode ini di halaman Lacak pesanan untuk memantau status dan membayar
           tagihan.
         </p>
 
@@ -71,13 +76,15 @@ export function InvoiceDetailSidebar({
           <div className="min-w-0">
             <span className="text-[11px] text-slate-500 block">Kode akses pelanggan</span>
             <span className="font-mono text-xl font-bold tracking-[0.14em] text-[#19376d] block mt-0.5">
-              {trackingCode}
+              {trackingCode || "Belum tersedia"}
             </span>
           </div>
           <button
             type="button"
+            disabled={!trackingCode}
             onClick={() => void handleCopy()}
-            className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-lg bg-[#19376d] hover:bg-[#122852] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            aria-label={trackingCode ? `Salin kode lacak ${trackingCode}` : "Kode lacak belum tersedia"}
+            className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-lg bg-[#19376d] hover:bg-[#122852] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
             suppressHydrationWarning
           >
             {copied ? (
@@ -96,17 +103,17 @@ export function InvoiceDetailSidebar({
 
         <div className="bg-[#f8fafc] rounded-lg px-3 py-2 flex items-center gap-2 text-[11px] text-slate-600">
           <ShieldCheck className="w-3.5 h-3.5 text-[#0e7490] shrink-0" aria-hidden="true" />
-          <span>Bisa dilacak oleh customer tanpa login di halaman Lacak pesanan.</span>
+          <span>Bisa dilacak oleh pelanggan tanpa login di halaman Lacak pesanan.</span>
         </div>
       </section>
 
-      {/* Kartu 2: Pesan WhatsApp customer */}
+      {/* Kartu 2: Pesan WhatsApp pelanggan */}
       <section className="bg-white rounded-2xl p-5 border border-slate-100 shadow-xs space-y-3.5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <MessageCircle className="w-4 h-4 text-[#0e7490] shrink-0" aria-hidden="true" />
             <h2 className="text-sm font-heading font-bold text-slate-900">
-              Pesan WhatsApp customer
+              Pesan WhatsApp pelanggan
             </h2>
           </div>
           <p className="text-[11px] text-slate-500 leading-relaxed">
@@ -127,11 +134,13 @@ export function InvoiceDetailSidebar({
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-500">Total</span>
-              <strong className="text-slate-900">{formatRupiah(invoice.total_amount)}</strong>
+              <strong className="text-slate-900">
+                {formatRupiah(invoice.total_decimal ?? invoice.total_amount)}
+              </strong>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-500">Kode Lacak</span>
-              <strong className="font-mono text-[#19376d]">{trackingCode}</strong>
+              <strong className="font-mono text-[#19376d]">{trackingCode || "-"}</strong>
             </div>
           </div>
 
@@ -152,12 +161,13 @@ export function InvoiceDetailSidebar({
 
         <button
           type="button"
+          disabled={isSendingWa || !canSendWa}
           onClick={onSendWhatsApp}
-          className="w-full h-10 rounded-xl bg-[#0e7490] hover:bg-[#0c6077] text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-2xs transition-colors cursor-pointer"
+          className="w-full h-10 rounded-xl bg-[#0e7490] hover:bg-[#0c6077] text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-2xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           suppressHydrationWarning
         >
           <MessageCircle className="w-4 h-4" aria-hidden="true" />
-          <span>Kirim invoice ke WhatsApp</span>
+          <span>{isSendingWa ? "Menyiapkan WhatsApp..." : "Kirim invoice ke WhatsApp"}</span>
         </button>
       </section>
 
@@ -219,7 +229,7 @@ export function InvoiceDetailSidebar({
         <div className="bg-[#f8fafc] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px]">
           <span className="text-slate-500">Metode pembayaran</span>
           <span className="font-bold text-slate-800 text-right">
-            {invoice.payment_method || "Midtrans Snap"}
+            {isPaid ? invoice.payment_method || "Midtrans" : "Belum dibayar"}
           </span>
         </div>
       </section>

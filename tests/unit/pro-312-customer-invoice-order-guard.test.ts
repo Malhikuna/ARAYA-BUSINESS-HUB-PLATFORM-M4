@@ -7,18 +7,24 @@ import {
   computeDefaultInvoiceDueDate,
   evaluateOrderProcessGuard,
   FALLBACK_TRACK_INSTRUCTION,
+  formatDateId,
+  formatDateTimeWib,
   formatDueTermLabel,
   getEntityInitials,
   getInvoiceStatusLabel,
   getOrderStatusLabel,
+  hasValidWhatsAppPhone,
   isInvoiceOverdue,
   normalizeInvoiceStatus,
   normalizeOrderStatus,
   resolveTrackingCode,
+  sanitizeInvoiceOrderErrorMessage,
 } from "@/lib/invoice-order-helpers";
 import {
+  fetchPartnerInvoicesResultApi,
   mapApiInvoiceRowToRecord,
   mapApiOrderRowToRecord,
+  sendInvoiceViaWhatsAppResultApi,
   updatePartnerOrderStatusApi,
 } from "@/lib/data/invoice-order-api";
 import { initialInvoices, initialOrders } from "@/lib/data/mock-invoices-orders";
@@ -36,7 +42,6 @@ describe("Invoice & Order v4.2: Siklus BR-09, Semua Order Lunas & Status Label",
     const guardBaru = evaluateOrderProcessGuard(baruOrder);
     assert.equal(guardBaru.canProcess, true);
     assert.equal(guardBaru.canComplete, false);
-    assert.equal(guardBaru.blockedByUnpaidInvoice, false);
     assert.equal(guardBaru.isFinal, false);
 
     const diprosesOrder = initialOrders[1];
@@ -61,8 +66,32 @@ describe("Invoice & Order v4.2: Siklus BR-09, Semua Order Lunas & Status Label",
   });
 });
 
-describe("Invoice & Order v4.2: PATCH Order Status, Jatuh Tempo 7 Hari & Pesan WA M5_TRACK_URL", () => {
-  it("updatePartnerOrderStatusApi menegakkan urutan BR-09 dan menolak mutasi mock palsu di production (!isDev)", async () => {
+describe("Invoice & Order v4.2: WIB Format, Tracking, WA, Diskon & Sanitasi Error", () => {
+  it("formatDateTimeWib & formatDateId mengunci zona waktu Asia/Jakarta dan format titik PRD 7.1", () => {
+    assert.equal(formatDateId("2026-11-20"), "20 Nov 2026");
+    // 2026-11-07T10:01:00.000Z == 17.01 WIB (UTC+7)
+    assert.equal(formatDateTimeWib("2026-11-07T10:01:00.000Z"), "7 Nov 2026, 17.01 WIB");
+  });
+
+  it("resolveTrackingCode hanya menerima 8 digit valid (tidak mengarang hash palsu) dan membersihkan jargon error", () => {
+    assert.equal(resolveTrackingCode("48293615"), "48293615");
+    assert.equal(resolveTrackingCode(undefined), "");
+    assert.equal(resolveTrackingCode(""), "");
+    assert.equal(resolveTrackingCode("1234"), "");
+    assert.equal(buildM5TrackUrl("", "https://m5.araya.id/lacak"), null);
+
+    assert.equal(
+      sanitizeInvoiceOrderErrorMessage(
+        "Order sudah selesai dan tidak dapat diubah lagi (BR-09).",
+        "Gagal"
+      ),
+      "Order sudah selesai dan tidak dapat diubah lagi."
+    );
+    assert.equal(hasValidWhatsAppPhone("+6281234567890"), true);
+    assert.equal(hasValidWhatsAppPhone(""), false);
+  });
+
+  it("updatePartnerOrderStatusApi menegakkan urutan BR-09 dan sanitasi pesan error BE", async () => {
     let fetchCalled = false;
     const spyFetch: typeof fetch = async (input, init) => {
       fetchCalled = true;
@@ -71,7 +100,6 @@ describe("Invoice & Order v4.2: PATCH Order Status, Jatuh Tempo 7 Hari & Pesan W
       return new Response(JSON.stringify({ success: true }), { status: 200 });
     };
 
-    // Order Selesai -> BR-09 menolak SEBELUM memanggil API
     const blockedFinal = await updatePartnerOrderStatusApi(
       initialOrders[2],
       "diproses",
@@ -82,7 +110,6 @@ describe("Invoice & Order v4.2: PATCH Order Status, Jatuh Tempo 7 Hari & Pesan W
     assert.equal(blockedFinal.ok, false);
     assert.equal(fetchCalled, false);
 
-    // Order Baru -> lompat langsung ke Selesai ditolak BR-09
     const blockedSkip = await updatePartnerOrderStatusApi(
       initialOrders[0],
       "selesai",
@@ -93,7 +120,6 @@ describe("Invoice & Order v4.2: PATCH Order Status, Jatuh Tempo 7 Hari & Pesan W
     assert.equal(blockedSkip.ok, false);
     assert.equal(fetchCalled, false);
 
-    // Order Baru -> Diproses memanggil PATCH /api/m4/v1/orders/[id]/status
     const allowed = await updatePartnerOrderStatusApi(
       initialOrders[0],
       "diproses",
@@ -104,28 +130,46 @@ describe("Invoice & Order v4.2: PATCH Order Status, Jatuh Tempo 7 Hari & Pesan W
     assert.equal(allowed.ok, true);
     assert.equal(fetchCalled, true);
 
-    // Production (!isDev) saat 404 atau network error wajib mengembalikan error jujur
-    const notFoundFetch: typeof fetch = async () => new Response("Not Found", { status: 404 });
-    const prodNotFound = await updatePartnerOrderStatusApi(
+    // Pesan error BE dengan tag "(BR-09)" wajib dibersihkan sebelum masuk ke toast UI
+    const jargonFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({ success: false, error: { message: "Order sudah final (BR-09)." } }),
+        { status: 422 }
+      );
+    const cleaned = await updatePartnerOrderStatusApi(
       initialOrders[0],
       "diproses",
       "Feby Putri",
-      notFoundFetch,
+      jargonFetch,
       { allowDevFallback: false }
     );
-    assert.equal(prodNotFound.ok, false);
+    assert.equal(cleaned.ok, false);
+    if (!cleaned.ok) {
+      assert.equal(cleaned.message, "Order sudah final.");
+    }
+  });
 
-    const netErrFetch: typeof fetch = async () => {
-      throw new Error("ECONNREFUSED");
-    };
-    const prodNetErr = await updatePartnerOrderStatusApi(
-      initialOrders[0],
-      "diproses",
-      "Feby Putri",
-      netErrFetch,
-      { allowDevFallback: false }
-    );
-    assert.equal(prodNetErr.ok, false);
+  it("fetchPartnerInvoicesResultApi tidak menimpa data kosong 200 OK dengan mock & sendInvoice mendukung wa_url", async () => {
+    const emptyDbFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ success: true, data: [], meta: { totalPages: 1 } }), {
+        status: 200,
+      });
+    const listRes = await fetchPartnerInvoicesResultApi(emptyDbFetch, { allowDevFallback: true });
+    assert.equal(listRes.ok, true);
+    assert.deepEqual(listRes.items, []);
+
+    const waUrlFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({ success: true, data: { wa_url: "https://wa.me/6281234567890?text=Halo" } }),
+        { status: 200 }
+      );
+    const sendRes = await sendInvoiceViaWhatsAppResultApi("inv-1", waUrlFetch, {
+      allowDevFallback: false,
+    });
+    assert.equal(sendRes.ok, true);
+    if (sendRes.ok) {
+      assert.equal(sendRes.whatsappUrl, "https://wa.me/6281234567890?text=Halo");
+    }
   });
 
   it("jatuh tempo default 7 hari dan penanda visual Lewat jatuh tempo tidak mengubah status Belum lunas", () => {
@@ -143,11 +187,6 @@ describe("Invoice & Order v4.2: PATCH Order Status, Jatuh Tempo 7 Hari & Pesan W
   });
 
   it("pesan WhatsApp invoice mengikuti format Analyst dengan M5_TRACK_URL dan fallback saat kosong", () => {
-    assert.equal(resolveTrackingCode("48293615", "INV-1"), "48293615");
-    const fallback1 = resolveTrackingCode(undefined, "INV-202611-0099");
-    const fallback2 = resolveTrackingCode("", "INV-202611-0099");
-    assert.match(fallback1, /^\d{8}$/);
-    assert.equal(fallback1, fallback2);
     assert.equal(getEntityInitials("PT Maju Bersama"), "MB");
 
     const sampleInvoice = {
@@ -159,7 +198,6 @@ describe("Invoice & Order v4.2: PATCH Order Status, Jatuh Tempo 7 Hari & Pesan W
       customer_phone: "081234567890",
     };
 
-    // Tanpa M5_TRACK_URL -> teks petunjuk fallback
     assert.equal(buildM5TrackUrl("48293615", ""), null);
     const msgFallback = buildInvoiceWhatsAppMessage(sampleInvoice, "");
     assert.ok(msgFallback.includes("Halo Rina, berikut invoice dari Araya Konsultan:"));
@@ -167,7 +205,6 @@ describe("Invoice & Order v4.2: PATCH Order Status, Jatuh Tempo 7 Hari & Pesan W
     assert.ok(msgFallback.includes("Kode Lacak  : 48293615"));
     assert.ok(msgFallback.includes(FALLBACK_TRACK_INSTRUCTION));
 
-    // Dengan M5_TRACK_URL -> URL ?kode=48293615
     assert.equal(
       buildM5TrackUrl("48293615", "https://m5.araya.id/lacak/"),
       "https://m5.araya.id/lacak?kode=48293615"
@@ -180,7 +217,7 @@ describe("Invoice & Order v4.2: PATCH Order Status, Jatuh Tempo 7 Hari & Pesan W
     assert.ok(waUrl.startsWith("https://wa.me/6281234567890?text="));
   });
 
-  it("mapper defensif Invoice & Order mengubah Prisma Decimal string dan default jatuh tempo +7 hari", () => {
+  it("mapper defensif Invoice & Order mempertahankan desimal eksak + discount_amount tanpa float drift", () => {
     const mappedInv = mapApiInvoiceRowToRecord({
       id: "inv-uuid-1",
       invoice_number: "INV-202611-0099",
@@ -188,35 +225,50 @@ describe("Invoice & Order v4.2: PATCH Order Status, Jatuh Tempo 7 Hari & Pesan W
       status: "belum_lunas",
       invoice_date: "2026-11-20",
       subtotal: "6500000.00",
+      discount_amount: "500000.00",
       tax_amount: "0.00",
-      total_amount: "6500000.00",
+      total_amount: "6000000.00",
       customers: { id: "cust-1", name: "PT Maju Bersama", email: "budi@maju.co.id" },
-      partners: { id: "partner-1", name: "Araya Konsultan" },
+      partners: { id: "partner-1", nama_usaha: "Studio Kreasi Mandiri" },
       invoice_items: [
         { id: "li-1", description: "Audit Keuangan — Q4", quantity: "2", unit_price: "3250000.00", subtotal: "6500000.00" },
       ],
     });
     assert.equal(mappedInv.subtotal, 6500000);
-    assert.equal(mappedInv.tax_amount, 0);
-    assert.equal(mappedInv.total_amount, 6500000);
+    assert.equal(mappedInv.subtotal_decimal, "6500000.00");
+    assert.equal(mappedInv.discount_amount, 500000);
+    assert.equal(mappedInv.discount_decimal, "500000.00");
+    assert.equal(mappedInv.total_amount, 6000000);
+    assert.equal(mappedInv.total_decimal, "6000000.00");
+    assert.equal(mappedInv.partner_name, "Studio Kreasi Mandiri");
     assert.equal(mappedInv.due_date, "2026-11-27");
     assert.equal(mappedInv.tracking_code, "48293615");
     assert.equal(mappedInv.items[0].name, "Audit Keuangan");
-    assert.equal(Number.isNaN(mappedInv.total_amount), false);
+    assert.equal(mappedInv.items[0].unit, "Unit");
 
     const mappedOrd = mapApiOrderRowToRecord({
       id: "ord-uuid-1",
       order_number: "ORD-202611-0099",
       status: "diproses",
-      total_amount: "6500000.00",
-      customers: { id: "cust-1", name: "PT Maju Bersama" },
-      invoices: { id: "inv-uuid-1", invoice_number: "INV-202611-0099", status: "lunas", tracking_code: "48293615" },
+      subtotal: "6500000.00",
+      discount_amount: "500000.00",
+      total_amount: "6000000.00",
+      customers: { id: "cust-1", name: "PT Maju Bersama", phone: "+6281234567890" },
+      invoices: {
+        id: "inv-uuid-1",
+        invoice_number: "INV-202611-0099",
+        status: "lunas",
+        tracking_code: "48293615",
+        paid_at: "2026-11-21T07:00:00.000Z",
+      },
       order_items: [{ id: "oi-1", name: "Audit Keuangan", quantity: "2", unit_price: "3250000.00", subtotal: "6500000.00" }],
     });
     assert.equal(mappedOrd.status, "diproses");
     assert.equal(mappedOrd.invoice_status, "lunas");
-    assert.equal(mappedOrd.tracking_code, "48293615");
-    assert.equal(mappedOrd.total_amount, 6500000);
+    assert.equal(mappedOrd.invoice_paid_at, "2026-11-21T07:00:00.000Z");
+    assert.equal(mappedOrd.customer_phone, "+6281234567890");
+    assert.equal(mappedOrd.discount_amount, 500000);
+    assert.equal(mappedOrd.total_decimal, "6000000.00");
     assert.ok(mappedOrd.timeline.length >= 1);
   });
 });

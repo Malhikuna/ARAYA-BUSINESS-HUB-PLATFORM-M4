@@ -8,18 +8,23 @@ import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
 import { AccessRestrictedCard } from "@/components/common/AccessRestrictedCard";
 import { ModuleComingSoonView } from "@/components/common/ModuleComingSoonView";
-import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
+import { ToastNotification, ToastStatus, ToastVariant } from "@/components/common/ToastNotification";
 import { InvoiceStatusBadge } from "@/components/invoice/InvoiceStatusBadge";
 import { InvoiceDetailBody } from "@/components/invoice/InvoiceDetailBody";
 import { InvoiceDetailSidebar } from "@/components/invoice/InvoiceDetailSidebar";
 import { InvoiceRecord } from "@/types/invoice-order";
 import { useDevRole } from "@/lib/auth/dev-role";
 import { isInvoiceOrderEnabled } from "@/lib/feature-flags";
-import { buildInvoiceWhatsAppUrl } from "@/lib/invoice-order-helpers";
+import {
+  buildInvoiceWhatsAppUrl,
+  hasValidWhatsAppPhone,
+  resolveTrackingCode,
+} from "@/lib/invoice-order-helpers";
 import {
   fetchPartnerInvoiceDetailResultApi,
   fetchPartnerInvoicesApi,
-  sendInvoiceViaWhatsAppApi,
+  isLocalDevFallbackEnabled,
+  sendInvoiceViaWhatsAppResultApi,
 } from "@/lib/data/invoice-order-api";
 import { subscribeInvoiceOrderStore } from "@/lib/data/mock-invoices-orders";
 
@@ -32,11 +37,13 @@ function DetailInvoiceContent() {
   const [forbiddenMessage, setForbiddenMessage] = useState<string | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isSendingWa, setIsSendingWa] = useState(false);
   const [toast, setToast] = useState<{
     status: ToastStatus;
     title: string;
     description: string;
-  }>({ status: "hidden", title: "", description: "" });
+    variant: ToastVariant;
+  }>({ status: "hidden", title: "", description: "", variant: "success" });
 
   const fetchLatestInvoice = useCallback(
     async (notify = false) => {
@@ -51,7 +58,7 @@ function DetailInvoiceContent() {
         }
         setForbiddenMessage(null);
         let found: InvoiceRecord | null = direct.ok ? direct.data : null;
-        if (!found) {
+        if (!found && !direct.ok && direct.status === 404 && isLocalDevFallbackEnabled()) {
           const list = await fetchPartnerInvoicesApi();
           found =
             list.find(
@@ -60,15 +67,30 @@ function DetailInvoiceContent() {
                 item.invoice_number.toLowerCase() === invoiceId.toLowerCase()
             ) || null;
         }
-        setInvoice(found);
-        setIsLoaded(true);
-        if (notify && found) {
+        if (found) {
+          setInvoice(found);
+          setIsLoaded(true);
+          if (notify) {
+            setToast({
+              status: "visible",
+              title: "Status invoice diperbarui",
+              description: `Data terbaru untuk ${found.invoice_number} telah disinkronkan.`,
+              variant: "success",
+            });
+          }
+          return;
+        }
+        if (notify) {
           setToast({
             status: "visible",
-            title: "Status invoice diperbarui",
-            description: `Data terbaru untuk ${found.invoice_number} telah disinkronkan.`,
+            title: "Gagal memperbarui status",
+            description: direct.ok ? "Data invoice tidak ditemukan." : direct.message,
+            variant: "error",
           });
+        } else {
+          setInvoice(null);
         }
+        setIsLoaded(true);
       } finally {
         setIsRefreshing(false);
       }
@@ -93,15 +115,19 @@ function DetailInvoiceContent() {
           setIsLoaded(true);
           return;
         }
-        const list = await fetchPartnerInvoicesApi();
-        if (!active) return;
-        const found =
-          list.find(
-            (item) =>
-              item.id.toLowerCase() === invoiceId.toLowerCase() ||
-              item.invoice_number.toLowerCase() === invoiceId.toLowerCase()
-          ) || null;
-        setInvoice(found);
+        if (isLocalDevFallbackEnabled()) {
+          const list = await fetchPartnerInvoicesApi();
+          if (!active) return;
+          const found =
+            list.find(
+              (item) =>
+                item.id.toLowerCase() === invoiceId.toLowerCase() ||
+                item.invoice_number.toLowerCase() === invoiceId.toLowerCase()
+            ) || null;
+          setInvoice(found);
+        } else {
+          setInvoice(null);
+        }
         setIsLoaded(true);
       });
     };
@@ -116,8 +142,9 @@ function DetailInvoiceContent() {
             title: "Invoice dibuat",
             description:
               createdInvNumber !== "1"
-                ? `Invoice ${createdInvNumber} berhasil dibuat dengan status Belum lunas dan siap dikirim ke WhatsApp customer.`
-                : "Invoice berhasil dibuat dengan status Belum lunas dan siap dikirim ke WhatsApp customer.",
+                ? `Invoice ${createdInvNumber} berhasil dibuat dengan status Belum lunas dan siap dikirim ke WhatsApp pelanggan.`
+                : "Invoice berhasil dibuat dengan status Belum lunas dan siap dikirim ke WhatsApp pelanggan.",
+            variant: "success",
           })
         );
       }
@@ -132,25 +159,70 @@ function DetailInvoiceContent() {
   }, [invoiceId, activeRole]);
 
   const handleSendWhatsApp = async () => {
-    if (!invoice) return;
-    const apiResult = await sendInvoiceViaWhatsAppApi(invoice.id);
-    const url = apiResult?.whatsappUrl || buildInvoiceWhatsAppUrl(invoice);
-    if (apiResult?.invoice) {
-      setInvoice(apiResult.invoice);
+    if (!invoice || isSendingWa) return;
+    if (!resolveTrackingCode(invoice.tracking_code)) {
+      setToast({
+        status: "visible",
+        title: "Kode lacak belum tersedia",
+        description: "Kode lacak 8 digit tidak valid. Silakan perbarui status invoice terlebih dahulu.",
+        variant: "error",
+      });
+      return;
     }
-    window.open(url, "_blank", "noopener,noreferrer");
-    setToast({
-      status: "visible",
-      title: "WhatsApp dibuka",
-      description: `Pesan invoice ${invoice.invoice_number} siap dikirim ke ${invoice.customer_name}.`,
-    });
+    if (!hasValidWhatsAppPhone(invoice.customer_phone)) {
+      setToast({
+        status: "visible",
+        title: "Nomor WhatsApp belum valid",
+        description: "Lengkapi nomor WhatsApp pelanggan dengan format +62 sebelum mengirim invoice.",
+        variant: "error",
+      });
+      return;
+    }
+
+    setIsSendingWa(true);
+    try {
+      const apiResult = await sendInvoiceViaWhatsAppResultApi(invoice.id);
+      if (apiResult.ok) {
+        if (apiResult.invoice) setInvoice(apiResult.invoice);
+        window.open(apiResult.whatsappUrl, "_blank", "noopener,noreferrer");
+        setToast({
+          status: "visible",
+          title: "WhatsApp dibuka",
+          description: `Pesan invoice ${invoice.invoice_number} siap dikirim ke ${invoice.customer_name}.`,
+          variant: "success",
+        });
+        return;
+      }
+
+      if (isLocalDevFallbackEnabled() && (apiResult.status === 0 || apiResult.status === 404)) {
+        const fallbackUrl = buildInvoiceWhatsAppUrl(invoice);
+        window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+        setToast({
+          status: "visible",
+          title: "WhatsApp dibuka",
+          description: `Pesan invoice ${invoice.invoice_number} siap dikirim ke ${invoice.customer_name}.`,
+          variant: "success",
+        });
+        return;
+      }
+
+      setToast({
+        status: "visible",
+        title: "Gagal mengirim ke WhatsApp",
+        description: apiResult.message,
+        variant: "error",
+      });
+    } finally {
+      setIsSendingWa(false);
+    }
   };
 
   const handleCopyTrackingCode = (code: string) => {
     setToast({
       status: "visible",
       title: "Kode lacak disalin",
-      description: `Kode lacak ${code} berhasil disalin ke clipboard.`,
+      description: `Kode lacak ${code} berhasil disalin.`,
+      variant: "success",
     });
   };
 
@@ -198,12 +270,17 @@ function DetailInvoiceContent() {
     );
   }
 
+  const canSendWa =
+    Boolean(resolveTrackingCode(invoice.tracking_code)) &&
+    hasValidWhatsAppPhone(invoice.customer_phone);
+
   return (
     <div className="space-y-5 pb-12">
       <ToastNotification
         status={toast.status}
         title={toast.title}
         description={toast.description}
+        variant={toast.variant}
         onDismiss={() => setToast((prev) => ({ ...prev, status: "hidden" }))}
       />
 
@@ -217,7 +294,6 @@ function DetailInvoiceContent() {
 
       <BackLink href="/invoice" label="Kembali ke daftar invoice" />
 
-      {/* Header Judul + Aksi Utama */}
       <div className="flex flex-col @2xl:flex-row @2xl:items-start justify-between gap-4">
         <div className="space-y-2 min-w-0">
           <div className="flex items-center gap-3 flex-wrap">
@@ -232,12 +308,13 @@ function DetailInvoiceContent() {
         <div className="flex items-center gap-2.5 flex-wrap shrink-0">
           <button
             type="button"
+            disabled={isSendingWa || !canSendWa}
             onClick={() => void handleSendWhatsApp()}
-            className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             suppressHydrationWarning
           >
             <MessageCircle className="w-4 h-4 text-[#0e7490]" aria-hidden="true" />
-            <span>Kirim invoice ke WhatsApp</span>
+            <span>{isSendingWa ? "Menyiapkan WhatsApp..." : "Kirim invoice ke WhatsApp"}</span>
           </button>
 
           <button
@@ -256,14 +333,18 @@ function DetailInvoiceContent() {
         </div>
       </div>
 
-      {/* Layout 2 Kolom (8 kiri + 4 kanan) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-8">
-          <InvoiceDetailBody invoice={invoice} />
+          <InvoiceDetailBody
+            invoice={invoice}
+            canViewQuotation={activeRole !== "PARTNER_PRODUCT"}
+          />
         </div>
         <div className="lg:col-span-4">
           <InvoiceDetailSidebar
             invoice={invoice}
+            isSendingWa={isSendingWa}
+            canSendWa={canSendWa}
             onCopyTrackingCode={handleCopyTrackingCode}
             onSendWhatsApp={() => void handleSendWhatsApp()}
           />

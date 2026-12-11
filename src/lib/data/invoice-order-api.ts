@@ -1,230 +1,190 @@
-import { InvoiceRecord, OrderRecord, OrderStatus } from "@/types/invoice-order";
-import { resolveClientBearerHeader } from "@/lib/auth/client-auth-header";
-import { evaluateOrderProcessGuard } from "@/lib/invoice-order-helpers";
-import {
-  getStoredInvoices,
-  getStoredOrders,
-  updateOrderStatusInStore,
-} from "@/lib/data/mock-invoices-orders";
+import { InvoiceRecord, OrderRecord } from "@/types/invoice-order";
+import { getStoredDevRole } from "@/lib/auth/dev-role";
+import { partnerService } from "@/lib/services/partner-directory";
+import { getStoredInvoices, getStoredOrders } from "@/lib/data/mock-invoices-orders";
 import {
   mapApiInvoiceRowToRecord,
   mapApiOrderRowToRecord,
 } from "@/lib/data/invoice-order-mappers";
+import {
+  ApiFallbackOptions,
+  extractInvoiceOrderApiError,
+  isLocalDevFallbackEnabled,
+  resolvePartnerAuthHeader,
+} from "@/lib/data/invoice-order-mutations-api";
 
 export { mapApiInvoiceRowToRecord, mapApiOrderRowToRecord };
+export type {
+  ApiFallbackOptions,
+  ConvertQuotationInvoiceResult,
+  OrderStatusUpdateResult,
+  SendInvoiceWhatsAppResult,
+} from "@/lib/data/invoice-order-mutations-api";
+export {
+  convertQuotationToInvoiceApi,
+  isLocalDevFallbackEnabled,
+  sendInvoiceViaWhatsAppApi,
+  sendInvoiceViaWhatsAppResultApi,
+  updatePartnerOrderStatusApi,
+} from "@/lib/data/invoice-order-mutations-api";
 
-export interface ApiFallbackOptions {
-  allowDevFallback?: boolean;
+const MAX_LIST_PAGES = 10;
+const PAGE_LIMIT = 100;
+
+export type FetchListResult<T> =
+  | { ok: true; items: T[] }
+  | { ok: false; status: number; message: string; items: T[] };
+
+export type FetchDetailResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; message: string };
+
+/** Menyaring data fallback dev agar Partner Produk tidak pernah melihat mock milik Partner Jasa. */
+function filterFallbackByActivePartner<T extends { partner_id: string }>(items: T[]): T[] {
+  if (typeof window === "undefined") return items;
+  const role = getStoredDevRole();
+  if (role === "ADMIN") return [];
+  const activePartnerId = partnerService.resolveDefaultPartnerForRole(role).partner_id.toLowerCase();
+  return items.filter((item) => item.partner_id.toLowerCase() === activePartnerId);
 }
 
-export function isLocalDevFallbackEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_ENABLE_ROLE_SWITCHER === "true";
-}
+async function fetchAllPaginated<T>(
+  endpoint: string,
+  mapper: (raw: unknown) => T,
+  fetchImpl: typeof fetch,
+  authHeader: string | undefined,
+  fallbackError: string
+): Promise<{ ok: true; items: T[] } | { ok: false; status: number; message: string }> {
+  const allItems: T[] = [];
+  let page = 1;
+  let totalPages = 1;
 
-function resolvePartnerAuthHeader(allowDevFallback: boolean): string | undefined {
-  return resolveClientBearerHeader({
-    allowMockFallback: allowDevFallback,
-    ...(typeof window === "undefined" ? { activeRole: "PARTNER_SERVICE" as const } : {}),
-  });
-}
-
-function extractInvoiceOrderApiError(json: unknown, fallback: string): string {
-  if (!json || typeof json !== "object") return fallback;
-  const rec = json as { error?: { message?: unknown }; message?: unknown };
-  if (typeof rec.error?.message === "string" && rec.error.message.trim()) {
-    return rec.error.message.trim();
+  while (page <= totalPages && page <= MAX_LIST_PAGES) {
+    const res = await fetchImpl(`${endpoint}?page=${page}&limit=${PAGE_LIMIT}`, {
+      headers: authHeader ? { Authorization: authHeader } : undefined,
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success || !Array.isArray(json.data)) {
+      return {
+        ok: false,
+        status: res.status,
+        message: extractInvoiceOrderApiError(json, fallbackError),
+      };
+    }
+    allItems.push(...(json.data as unknown[]).map(mapper));
+    const metaTotalPages = Number(json.meta?.totalPages ?? json.meta?.total_pages ?? 1);
+    totalPages = Number.isFinite(metaTotalPages) && metaTotalPages >= 1 ? metaTotalPages : 1;
+    if ((json.data as unknown[]).length < PAGE_LIMIT) break;
+    page += 1;
   }
-  if (typeof rec.message === "string" && rec.message.trim()) {
-    return rec.message.trim();
+
+  return { ok: true, items: allItems };
+}
+
+export async function fetchPartnerInvoicesResultApi(
+  fetchImpl: typeof fetch = fetch,
+  options?: ApiFallbackOptions
+): Promise<FetchListResult<InvoiceRecord>> {
+  const allowDevFallback = options?.allowDevFallback ?? isLocalDevFallbackEnabled();
+  const authHeader = resolvePartnerAuthHeader(allowDevFallback);
+  try {
+    const result = await fetchAllPaginated(
+      "/api/m4/v1/invoices",
+      mapApiInvoiceRowToRecord,
+      fetchImpl,
+      authHeader,
+      "Gagal memuat daftar invoice."
+    );
+    if (result.ok) {
+      // Respons 200 OK dengan array kosong valid dari DB — jangan pernah ditimpa data mock.
+      return { ok: true, items: result.items };
+    }
+    if (allowDevFallback && result.status >= 500) {
+      return {
+        ok: false,
+        status: result.status,
+        message: result.message,
+        items: filterFallbackByActivePartner(getStoredInvoices()),
+      };
+    }
+    return { ok: false, status: result.status, message: result.message, items: [] };
+  } catch {
+    if (allowDevFallback) {
+      return {
+        ok: false,
+        status: 0,
+        message: "Koneksi ke server sedang terganggu. Menampilkan data tersimpan sementara.",
+        items: filterFallbackByActivePartner(getStoredInvoices()),
+      };
+    }
+    return {
+      ok: false,
+      status: 0,
+      message: "Tidak dapat terhubung ke server untuk memuat daftar invoice.",
+      items: [],
+    };
   }
-  return fallback;
 }
 
 export async function fetchPartnerInvoicesApi(
   fetchImpl: typeof fetch = fetch,
   options?: ApiFallbackOptions
 ): Promise<InvoiceRecord[]> {
+  const result = await fetchPartnerInvoicesResultApi(fetchImpl, options);
+  return result.items;
+}
+
+export async function fetchPartnerOrdersResultApi(
+  fetchImpl: typeof fetch = fetch,
+  options?: ApiFallbackOptions
+): Promise<FetchListResult<OrderRecord>> {
   const allowDevFallback = options?.allowDevFallback ?? isLocalDevFallbackEnabled();
   const authHeader = resolvePartnerAuthHeader(allowDevFallback);
   try {
-    const res = await fetchImpl("/api/m4/v1/invoices?limit=100", {
-      headers: authHeader ? { Authorization: authHeader } : undefined,
-    });
-    if (res.ok) {
-      const json = await res.json();
-      if (json?.success && Array.isArray(json.data)) {
-        const mapped = (json.data as unknown[]).map(mapApiInvoiceRowToRecord);
-        if (mapped.length > 0 || !allowDevFallback) {
-          return mapped;
-        }
-      }
+    const result = await fetchAllPaginated(
+      "/api/m4/v1/orders",
+      mapApiOrderRowToRecord,
+      fetchImpl,
+      authHeader,
+      "Gagal memuat daftar order."
+    );
+    if (result.ok) {
+      return { ok: true, items: result.items };
     }
-    if (!allowDevFallback) return [];
+    if (allowDevFallback && result.status >= 500) {
+      return {
+        ok: false,
+        status: result.status,
+        message: result.message,
+        items: filterFallbackByActivePartner(getStoredOrders()),
+      };
+    }
+    return { ok: false, status: result.status, message: result.message, items: [] };
   } catch {
-    if (!allowDevFallback) return [];
+    if (allowDevFallback) {
+      return {
+        ok: false,
+        status: 0,
+        message: "Koneksi ke server sedang terganggu. Menampilkan data tersimpan sementara.",
+        items: filterFallbackByActivePartner(getStoredOrders()),
+      };
+    }
+    return {
+      ok: false,
+      status: 0,
+      message: "Tidak dapat terhubung ke server untuk memuat daftar order.",
+      items: [],
+    };
   }
-
-  return getStoredInvoices();
 }
 
 export async function fetchPartnerOrdersApi(
   fetchImpl: typeof fetch = fetch,
   options?: ApiFallbackOptions
 ): Promise<OrderRecord[]> {
-  const allowDevFallback = options?.allowDevFallback ?? isLocalDevFallbackEnabled();
-  const authHeader = resolvePartnerAuthHeader(allowDevFallback);
-  try {
-    const res = await fetchImpl("/api/m4/v1/orders?limit=100", {
-      headers: authHeader ? { Authorization: authHeader } : undefined,
-    });
-    if (res.ok) {
-      const json = await res.json();
-      if (json?.success && Array.isArray(json.data)) {
-        const mapped = (json.data as unknown[]).map(mapApiOrderRowToRecord);
-        if (mapped.length > 0 || !allowDevFallback) {
-          return mapped;
-        }
-      }
-    }
-    if (!allowDevFallback) return [];
-  } catch {
-    if (!allowDevFallback) return [];
-  }
-
-  return getStoredOrders();
+  const result = await fetchPartnerOrdersResultApi(fetchImpl, options);
+  return result.items;
 }
-
-export type OrderStatusUpdateResult =
-  | { ok: true; order: OrderRecord; isLocalSimulation?: boolean }
-  | { ok: false; status: number; message: string };
-
-/**
- * Memperbarui progres Order Partner (UC-08 / PRO-66) dengan penegakan Guard U-01 & BR-09.
- * Mutasi mock lokal saat 404/network error dikunci ketat hanya untuk mode dev (`isDev`).
- */
-export async function updatePartnerOrderStatusApi(
-  order: OrderRecord,
-  nextStatus: OrderStatus,
-  actorLabel: string,
-  fetchImpl: typeof fetch = fetch,
-  options?: ApiFallbackOptions
-): Promise<OrderStatusUpdateResult> {
-  const guard = evaluateOrderProcessGuard(order);
-  if (guard.isFinal) {
-    return {
-      ok: false,
-      status: 422,
-      message: guard.reason || "Order sudah selesai dan tidak dapat diubah.",
-    };
-  }
-  if (nextStatus === "diproses" && !guard.canProcess) {
-    return {
-      ok: false,
-      status: 422,
-      message: "Hanya pesanan berstatus Baru yang dapat diubah menjadi Diproses.",
-    };
-  }
-  if (nextStatus === "selesai" && !guard.canComplete) {
-    return {
-      ok: false,
-      status: 422,
-      message: "Pesanan harus berstatus Diproses terlebih dahulu sebelum diselesaikan.",
-    };
-  }
-
-  const allowDevFallback = options?.allowDevFallback ?? isLocalDevFallbackEnabled();
-  const authHeader = resolvePartnerAuthHeader(allowDevFallback);
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (authHeader) headers.Authorization = authHeader;
-
-  try {
-    const res = await fetchImpl(`/api/m4/v1/orders/${encodeURIComponent(order.id)}/status`, {
-      method: "PATCH",
-      headers,
-      body: JSON.stringify({ status: nextStatus }),
-    });
-
-    if (res.ok) {
-      const json = await res.json().catch(() => ({}));
-      if (json?.data && typeof json.data === "object") {
-        return { ok: true, order: mapApiOrderRowToRecord(json.data) };
-      }
-      const updated = updateOrderStatusInStore(order.id, nextStatus, actorLabel);
-      return { ok: true, order: updated || { ...order, status: nextStatus, status_updated_at: new Date().toISOString() } };
-    }
-
-    if (res.status === 404 && allowDevFallback) {
-      const updated = updateOrderStatusInStore(order.id, nextStatus, actorLabel);
-      return {
-        ok: true,
-        order: updated || { ...order, status: nextStatus, status_updated_at: new Date().toISOString() },
-        isLocalSimulation: true,
-      };
-    }
-
-    const errJson = await res.json().catch(() => ({}));
-    return {
-      ok: false,
-      status: res.status,
-      message: String(errJson?.error?.message || "Gagal memperbarui status order."),
-    };
-  } catch {
-    if (allowDevFallback) {
-      const updated = updateOrderStatusInStore(order.id, nextStatus, actorLabel);
-      return {
-        ok: true,
-        order: updated || { ...order, status: nextStatus, status_updated_at: new Date().toISOString() },
-        isLocalSimulation: true,
-      };
-    }
-    return {
-      ok: false,
-      status: 0,
-      message: "Tidak dapat terhubung ke server untuk memperbarui status order.",
-    };
-  }
-}
-
-export type ConvertQuotationInvoiceResult =
-  | { ok: true; invoice: InvoiceRecord }
-  | { ok: false; status: number; message: string };
-
-/**
- * Menerbitkan Invoice Belum lunas + kode lacak 8 digit dari Penawaran Disetujui (POST /quotations/[id]/convert).
- */
-export async function convertQuotationToInvoiceApi(
-  quotationId: string,
-  fetchImpl: typeof fetch = fetch,
-  options?: ApiFallbackOptions
-): Promise<ConvertQuotationInvoiceResult> {
-  const allowDevFallback = options?.allowDevFallback ?? isLocalDevFallbackEnabled();
-  const authHeader = resolvePartnerAuthHeader(allowDevFallback);
-  try {
-    const res = await fetchImpl(`/api/m4/v1/quotations/${encodeURIComponent(quotationId)}/convert`, {
-      method: "POST",
-      headers: authHeader ? { Authorization: authHeader } : undefined,
-    });
-    const json = await res.json().catch(() => ({}));
-    if (res.ok && json?.success && json.data) {
-      return { ok: true, invoice: mapApiInvoiceRowToRecord(json.data) };
-    }
-    return {
-      ok: false,
-      status: res.status,
-      message: String(json?.error?.message || "Gagal menerbitkan invoice dari penawaran."),
-    };
-  } catch {
-    return {
-      ok: false,
-      status: 0,
-      message: "Tidak dapat terhubung ke server untuk menerbitkan invoice.",
-    };
-  }
-}
-
-export type FetchDetailResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; status: number; message: string };
 
 export async function fetchPartnerInvoiceDetailResultApi(
   id: string,
@@ -302,31 +262,4 @@ export async function fetchPartnerOrderDetailApi(
 ): Promise<OrderRecord | null> {
   const result = await fetchPartnerOrderDetailResultApi(id, fetchImpl, options);
   return result.ok ? result.data : null;
-}
-
-export async function sendInvoiceViaWhatsAppApi(
-  invoiceId: string,
-  fetchImpl: typeof fetch = fetch,
-  options?: ApiFallbackOptions
-): Promise<{ whatsappUrl: string; invoice?: InvoiceRecord } | null> {
-  const allowDevFallback = options?.allowDevFallback ?? isLocalDevFallbackEnabled();
-  const authHeader = resolvePartnerAuthHeader(allowDevFallback);
-  try {
-    const res = await fetchImpl(`/api/m4/v1/invoices/${encodeURIComponent(invoiceId)}/send`, {
-      method: "POST",
-      headers: authHeader ? { Authorization: authHeader } : undefined,
-    });
-    if (res.ok) {
-      const json = await res.json();
-      if (json?.success && json.data?.whatsapp_url) {
-        return {
-          whatsappUrl: String(json.data.whatsapp_url),
-          invoice: json.data.invoice ? mapApiInvoiceRowToRecord(json.data.invoice) : undefined,
-        };
-      }
-    }
-  } catch {
-    /* fallback handled by caller */
-  }
-  return null;
 }

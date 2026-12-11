@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
+import { FormAlertBanner } from "@/components/common/FormAlertBanner";
 import { ModuleComingSoonView } from "@/components/common/ModuleComingSoonView";
 import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { PartnerOrderTable } from "@/components/order/PartnerOrderTable";
@@ -10,12 +11,15 @@ import { OrderFilterStatus, OrderRecord } from "@/types/invoice-order";
 import { useDevRole } from "@/lib/auth/dev-role";
 import { isInvoiceOrderEnabled } from "@/lib/feature-flags";
 import { normalizeOrderStatus, resolveTrackingCode } from "@/lib/invoice-order-helpers";
-import { fetchPartnerOrdersApi } from "@/lib/data/invoice-order-api";
+import { fetchPartnerOrdersResultApi } from "@/lib/data/invoice-order-api";
 import { subscribeInvoiceOrderStore } from "@/lib/data/mock-invoices-orders";
 
 function OrderPageContent() {
-  const { activeRole } = useDevRole();
+  const { activeRole, tipeUsaha } = useDevRole();
+  const isProductPartner = activeRole === "PARTNER_PRODUCT" || tipeUsaha === "produk";
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<OrderFilterStatus>("ALL");
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -28,8 +32,10 @@ function OrderPageContent() {
   const loadOrders = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const list = await fetchPartnerOrdersApi();
-      setOrders(list);
+      const res = await fetchPartnerOrdersResultApi();
+      setOrders(res.items);
+      setLoadError(res.ok ? null : res.message);
+      setIsLoaded(true);
     } finally {
       setIsRefreshing(false);
     }
@@ -38,8 +44,11 @@ function OrderPageContent() {
   useEffect(() => {
     let active = true;
     const load = () => {
-      fetchPartnerOrdersApi().then((list) => {
-        if (active) setOrders(list);
+      fetchPartnerOrdersResultApi().then((res) => {
+        if (!active) return;
+        setOrders(res.items);
+        setLoadError(res.ok ? null : res.message);
+        setIsLoaded(true);
       });
     };
     load();
@@ -55,10 +64,7 @@ function OrderPageContent() {
     return orders.filter((ord) => {
       const canonical = normalizeOrderStatus(ord.status);
       const matchStatus = statusFilter === "ALL" || canonical === statusFilter;
-      const trackingCode = resolveTrackingCode(
-        ord.tracking_code,
-        ord.invoice_number || ord.order_number
-      );
+      const trackingCode = resolveTrackingCode(ord.tracking_code);
       const matchQuery =
         !q ||
         `${ord.order_number} ${ord.invoice_number} ${trackingCode} ${ord.title} ${ord.customer_name} ${ord.partner_name}`
@@ -105,21 +111,37 @@ function OrderPageContent() {
         </button>
       </div>
 
-      <PartnerOrderTable
-        orders={orders}
-        filteredOrders={filteredOrders}
-        searchTerm={searchTerm}
-        statusFilter={statusFilter}
-        onSearchChange={setSearchTerm}
-        onStatusFilterChange={setStatusFilter}
-        onCopyTrackingCode={(code) =>
-          setToast({
-            status: "visible",
-            title: "Kode lacak disalin",
-            description: `Kode lacak ${code} berhasil disalin ke clipboard.`,
-          })
-        }
+      <FormAlertBanner
+        visible={Boolean(loadError)}
+        title="Gagal memuat data order"
+        description={loadError || ""}
+        onClose={() => setLoadError(null)}
+        className="mb-0"
       />
+
+      {!isLoaded ? (
+        <div className="bg-white rounded-2xl p-12 border border-slate-100 shadow-xs text-center space-y-3">
+          <div className="w-8 h-8 rounded-full border-2 border-[#19376d] border-t-transparent animate-spin mx-auto" />
+          <p className="text-xs text-slate-500 font-medium">Memuat daftar order...</p>
+        </div>
+      ) : (
+        <PartnerOrderTable
+          orders={orders}
+          filteredOrders={filteredOrders}
+          searchTerm={searchTerm}
+          statusFilter={statusFilter}
+          isProductPartner={isProductPartner}
+          onSearchChange={setSearchTerm}
+          onStatusFilterChange={setStatusFilter}
+          onCopyTrackingCode={(code) =>
+            setToast({
+              status: "visible",
+              title: "Kode lacak disalin",
+              description: `Kode lacak ${code} berhasil disalin.`,
+            })
+          }
+        />
+      )}
     </div>
   );
 }

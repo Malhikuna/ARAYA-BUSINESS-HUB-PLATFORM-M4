@@ -208,7 +208,7 @@ export function PartnerInvoiceTable({
             <tbody className="divide-y divide-slate-100">
               {paginatedInvoices.length > 0 ? (
                 paginatedInvoices.map((inv) => {
-                  const trackingCode = resolveTrackingCode(inv.tracking_code, inv.invoice_number);
+                  const trackingCode = resolveTrackingCode(inv.tracking_code);
                   return (
                     <tr
                       key={inv.id}
@@ -232,21 +232,32 @@ export function PartnerInvoiceTable({
                         <div className="text-[11px] text-slate-500 mt-0.5 max-w-40 lg:max-w-48 truncate">
                           {inv.title}
                         </div>
+                        {inv.order_number && (
+                          <div className="text-[10px] font-mono font-semibold text-[#0e7490] mt-0.5">
+                            Order: {inv.order_number}
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-3.5 font-semibold text-slate-800 whitespace-nowrap">
                         {inv.customer_name}
                       </td>
                       <td className="px-3 py-3.5 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={(e) => void handleCopyCode(e, trackingCode)}
-                          title="Salin kode lacak"
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f0f4fa] hover:bg-[#e2edff] text-[#19376d] font-mono text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
-                          suppressHydrationWarning
-                        >
-                          <QrCode className="w-3.5 h-3.5 text-[#0e7490] shrink-0" aria-hidden="true" />
-                          <span>{trackingCode}</span>
-                        </button>
+                        {trackingCode ? (
+                          <button
+                            type="button"
+                            onClick={(e) => void handleCopyCode(e, trackingCode)}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            aria-label={`Salin kode lacak ${trackingCode}`}
+                            title="Salin kode lacak"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f0f4fa] hover:bg-[#e2edff] text-[#19376d] font-mono text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                            suppressHydrationWarning
+                          >
+                            <QrCode className="w-3.5 h-3.5 text-[#0e7490] shrink-0" aria-hidden="true" />
+                            <span>{trackingCode}</span>
+                          </button>
+                        ) : (
+                          <span className="text-slate-400 font-mono">-</span>
+                        )}
                       </td>
                       <td className="px-3 py-3.5 whitespace-nowrap">
                         <div className="text-slate-600">{formatDateId(inv.due_date)}</div>
@@ -257,7 +268,7 @@ export function PartnerInvoiceTable({
                         )}
                       </td>
                       <td className="px-3 py-3.5 text-right font-bold text-slate-900 whitespace-nowrap">
-                        {formatRupiah(inv.total_amount)}
+                        {formatRupiah(inv.total_decimal ?? inv.total_amount)}
                       </td>
                       <td className="px-3 py-3.5 whitespace-nowrap">
                         <InvoiceStatusBadge status={inv.status} compact />

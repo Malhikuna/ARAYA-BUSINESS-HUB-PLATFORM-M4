@@ -18,6 +18,7 @@ import { getOrderStatusLabel } from "@/lib/invoice-order-helpers";
 import {
   fetchPartnerOrderDetailResultApi,
   fetchPartnerOrdersApi,
+  isLocalDevFallbackEnabled,
   updatePartnerOrderStatusApi,
 } from "@/lib/data/invoice-order-api";
 import { subscribeInvoiceOrderStore } from "@/lib/data/mock-invoices-orders";
@@ -56,15 +57,19 @@ function DetailOrderContent() {
           setIsLoaded(true);
           return;
         }
-        const list = await fetchPartnerOrdersApi();
-        if (!active) return;
-        const found =
-          list.find(
-            (item) =>
-              item.id.toLowerCase() === orderId.toLowerCase() ||
-              item.order_number.toLowerCase() === orderId.toLowerCase()
-          ) || null;
-        setOrder(found);
+        if (isLocalDevFallbackEnabled()) {
+          const list = await fetchPartnerOrdersApi();
+          if (!active) return;
+          const found =
+            list.find(
+              (item) =>
+                item.id.toLowerCase() === orderId.toLowerCase() ||
+                item.order_number.toLowerCase() === orderId.toLowerCase()
+            ) || null;
+          setOrder(found);
+        } else {
+          setOrder(null);
+        }
         setIsLoaded(true);
       });
     };
@@ -102,7 +107,7 @@ function DetailOrderContent() {
     return (
       <div className="bg-white rounded-2xl p-8 border border-slate-100 shadow-xs text-center max-w-md mx-auto my-12 space-y-4">
         <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
-          <AlertCircle className="w-6 h-6" />
+          <AlertCircle className="w-6 h-6" aria-hidden="true" />
         </div>
         <div>
           <h2 className="text-base font-heading font-bold text-slate-900">Order tidak ditemukan</h2>
@@ -154,7 +159,7 @@ function DetailOrderContent() {
     setToast({
       status: "visible",
       title: "Kode lacak disalin",
-      description: `Kode lacak ${code} berhasil disalin ke clipboard.`,
+      description: `Kode lacak ${code} berhasil disalin.`,
       variant: "success",
     });
   };

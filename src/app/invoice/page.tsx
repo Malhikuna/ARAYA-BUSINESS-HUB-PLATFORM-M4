@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
+import { FormAlertBanner } from "@/components/common/FormAlertBanner";
 import { ModuleComingSoonView } from "@/components/common/ModuleComingSoonView";
 import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { PartnerInvoiceTable } from "@/components/invoice/PartnerInvoiceTable";
@@ -10,12 +12,16 @@ import { InvoiceFilterStatus, InvoiceRecord } from "@/types/invoice-order";
 import { useDevRole } from "@/lib/auth/dev-role";
 import { isInvoiceOrderEnabled } from "@/lib/feature-flags";
 import { normalizeInvoiceStatus, resolveTrackingCode } from "@/lib/invoice-order-helpers";
-import { fetchPartnerInvoicesApi } from "@/lib/data/invoice-order-api";
+import { fetchPartnerInvoicesResultApi } from "@/lib/data/invoice-order-api";
 import { subscribeInvoiceOrderStore } from "@/lib/data/mock-invoices-orders";
 
 function InvoicePageContent() {
+  const searchParams = useSearchParams();
+  const quotationIdFilter = searchParams.get("quotation_id")?.trim() || "";
   const { activeRole } = useDevRole();
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<InvoiceFilterStatus>("ALL");
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -28,8 +34,10 @@ function InvoicePageContent() {
   const loadInvoices = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const list = await fetchPartnerInvoicesApi();
-      setInvoices(list);
+      const res = await fetchPartnerInvoicesResultApi();
+      setInvoices(res.items);
+      setLoadError(res.ok ? null : res.message);
+      setIsLoaded(true);
     } finally {
       setIsRefreshing(false);
     }
@@ -38,8 +46,11 @@ function InvoicePageContent() {
   useEffect(() => {
     let active = true;
     const load = () => {
-      fetchPartnerInvoicesApi().then((list) => {
-        if (active) setInvoices(list);
+      fetchPartnerInvoicesResultApi().then((res) => {
+        if (!active) return;
+        setInvoices(res.items);
+        setLoadError(res.ok ? null : res.message);
+        setIsLoaded(true);
       });
     };
     load();
@@ -52,18 +63,23 @@ function InvoicePageContent() {
 
   const filteredInvoices = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
+    const qFilter = quotationIdFilter.toLowerCase();
     return invoices.filter((inv) => {
       const canonical = normalizeInvoiceStatus(inv.status);
       const matchStatus = statusFilter === "ALL" || canonical === statusFilter;
-      const trackingCode = resolveTrackingCode(inv.tracking_code, inv.invoice_number);
+      const matchQuotation =
+        !qFilter ||
+        inv.quotation_id?.toLowerCase() === qFilter ||
+        inv.quotation_number?.toLowerCase() === qFilter;
+      const trackingCode = resolveTrackingCode(inv.tracking_code);
       const matchQuery =
         !q ||
         `${inv.invoice_number} ${trackingCode} ${inv.title} ${inv.partner_name} ${inv.customer_name} ${inv.order_number || ""}`
           .toLowerCase()
           .includes(q);
-      return matchStatus && matchQuery;
+      return matchStatus && matchQuotation && matchQuery;
     });
-  }, [invoices, searchTerm, statusFilter]);
+  }, [invoices, searchTerm, statusFilter, quotationIdFilter]);
 
   return (
     <div className="space-y-6 pb-12">
@@ -101,21 +117,36 @@ function InvoicePageContent() {
         </button>
       </div>
 
-      <PartnerInvoiceTable
-        invoices={invoices}
-        filteredInvoices={filteredInvoices}
-        searchTerm={searchTerm}
-        statusFilter={statusFilter}
-        onSearchChange={setSearchTerm}
-        onStatusFilterChange={setStatusFilter}
-        onCopyTrackingCode={(code) =>
-          setToast({
-            status: "visible",
-            title: "Kode lacak disalin",
-            description: `Kode lacak ${code} berhasil disalin ke clipboard.`,
-          })
-        }
+      <FormAlertBanner
+        visible={Boolean(loadError)}
+        title="Gagal memuat data invoice"
+        description={loadError || ""}
+        onClose={() => setLoadError(null)}
+        className="mb-0"
       />
+
+      {!isLoaded ? (
+        <div className="bg-white rounded-2xl p-12 border border-slate-100 shadow-xs text-center space-y-3">
+          <div className="w-8 h-8 rounded-full border-2 border-[#19376d] border-t-transparent animate-spin mx-auto" />
+          <p className="text-xs text-slate-500 font-medium">Memuat daftar invoice...</p>
+        </div>
+      ) : (
+        <PartnerInvoiceTable
+          invoices={invoices}
+          filteredInvoices={filteredInvoices}
+          searchTerm={searchTerm}
+          statusFilter={statusFilter}
+          onSearchChange={setSearchTerm}
+          onStatusFilterChange={setStatusFilter}
+          onCopyTrackingCode={(code) =>
+            setToast({
+              status: "visible",
+              title: "Kode lacak disalin",
+              description: `Kode lacak ${code} berhasil disalin.`,
+            })
+          }
+        />
+      )}
     </div>
   );
 }
@@ -124,5 +155,11 @@ export default function InvoicePage() {
   if (!isInvoiceOrderEnabled()) {
     return <ModuleComingSoonView module="invoice" />;
   }
-  return <InvoicePageContent />;
+  return (
+    <Suspense
+      fallback={<div className="p-10 text-xs text-slate-500 text-center">Memuat daftar invoice...</div>}
+    >
+      <InvoicePageContent />
+    </Suspense>
+  );
 }

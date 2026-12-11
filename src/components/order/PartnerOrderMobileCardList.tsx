@@ -38,10 +38,7 @@ export function PartnerOrderMobileCardList({
   return (
     <div className="md:hidden divide-y divide-slate-100">
       {orders.map((ord) => {
-        const trackingCode = resolveTrackingCode(
-          ord.tracking_code,
-          ord.invoice_number || ord.order_number
-        );
+        const trackingCode = resolveTrackingCode(ord.tracking_code);
         const detailHref = `/order/lihat/${encodeURIComponent(ord.id)}`;
 
         return (
@@ -94,16 +91,20 @@ export function PartnerOrderMobileCardList({
                   <InvoiceStatusBadge status={ord.invoice_status} compact />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={(e) => onCopyTrackingCode(e, trackingCode)}
-                  title="Salin kode lacak"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f0f4fa] hover:bg-[#e2edff] text-[#19376d] font-mono text-[11px] font-bold transition-colors cursor-pointer shrink-0"
-                  suppressHydrationWarning
-                >
-                  <QrCode className="w-3.5 h-3.5 text-[#0e7490] shrink-0" aria-hidden="true" />
-                  <span>{trackingCode}</span>
-                </button>
+                {trackingCode ? (
+                  <button
+                    type="button"
+                    onClick={(e) => onCopyTrackingCode(e, trackingCode)}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    aria-label={`Salin kode lacak ${trackingCode}`}
+                    title="Salin kode lacak"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f0f4fa] hover:bg-[#e2edff] text-[#19376d] font-mono text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+                    suppressHydrationWarning
+                  >
+                    <QrCode className="w-3.5 h-3.5 text-[#0e7490] shrink-0" aria-hidden="true" />
+                    <span>{trackingCode}</span>
+                  </button>
+                ) : null}
               </div>
 
               <div className="flex items-center gap-1.5 text-[11px] text-slate-500">

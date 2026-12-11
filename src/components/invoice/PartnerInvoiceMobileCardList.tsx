@@ -40,7 +40,7 @@ export function PartnerInvoiceMobileCardList({
   return (
     <div className="md:hidden divide-y divide-slate-100">
       {invoices.map((inv) => {
-        const trackingCode = resolveTrackingCode(inv.tracking_code, inv.invoice_number);
+        const trackingCode = resolveTrackingCode(inv.tracking_code);
         const detailHref = `/invoice/lihat/${encodeURIComponent(inv.id)}`;
         const overdue = isInvoiceOverdue(inv, todayWib);
 
@@ -66,6 +66,11 @@ export function PartnerInvoiceMobileCardList({
                   {inv.invoice_number}
                 </div>
                 <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">{inv.title}</p>
+                {inv.order_number && (
+                  <p className="text-[10px] font-mono font-semibold text-[#0e7490] mt-0.5">
+                    Order: {inv.order_number}
+                  </p>
+                )}
               </div>
               <div className="shrink-0">
                 <InvoiceStatusBadge status={inv.status} compact />
@@ -75,7 +80,7 @@ export function PartnerInvoiceMobileCardList({
             {/* Total Nominal + Pelanggan */}
             <div className="space-y-1">
               <div className="font-heading font-bold text-sm text-slate-900 tabular-nums">
-                {formatRupiah(inv.total_amount)}
+                {formatRupiah(inv.total_decimal ?? inv.total_amount)}
               </div>
               <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 min-w-0">
                 <User aria-hidden="true" className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -95,16 +100,20 @@ export function PartnerInvoiceMobileCardList({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={(e) => onCopyTrackingCode(e, trackingCode)}
-                title="Salin kode lacak"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f0f4fa] hover:bg-[#e2edff] text-[#19376d] font-mono text-[11px] font-bold transition-colors cursor-pointer shrink-0"
-                suppressHydrationWarning
-              >
-                <QrCode className="w-3.5 h-3.5 text-[#0e7490] shrink-0" aria-hidden="true" />
-                <span>{trackingCode}</span>
-              </button>
+              {trackingCode ? (
+                <button
+                  type="button"
+                  onClick={(e) => onCopyTrackingCode(e, trackingCode)}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  aria-label={`Salin kode lacak ${trackingCode}`}
+                  title="Salin kode lacak"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f0f4fa] hover:bg-[#e2edff] text-[#19376d] font-mono text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+                  suppressHydrationWarning
+                >
+                  <QrCode className="w-3.5 h-3.5 text-[#0e7490] shrink-0" aria-hidden="true" />
+                  <span>{trackingCode}</span>
+                </button>
+              ) : null}
             </div>
 
             {/* Petunjuk Ketuk */}

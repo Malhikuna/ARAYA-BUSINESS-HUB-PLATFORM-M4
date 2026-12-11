@@ -24,6 +24,7 @@ export interface PartnerOrderTableProps {
   filteredOrders: OrderRecord[];
   searchTerm: string;
   statusFilter: OrderFilterStatus;
+  isProductPartner?: boolean;
   onSearchChange: (val: string) => void;
   onStatusFilterChange: (val: OrderFilterStatus) => void;
   onCopyTrackingCode?: (code: string) => void;
@@ -38,6 +39,7 @@ export function PartnerOrderTable({
   filteredOrders,
   searchTerm,
   statusFilter,
+  isProductPartner = false,
   onSearchChange,
   onStatusFilterChange,
   onCopyTrackingCode,
@@ -160,7 +162,9 @@ export function PartnerOrderTable({
             <thead>
               <tr className="bg-[#eef4ff] text-slate-700 font-semibold border-b border-slate-200/70 whitespace-nowrap">
                 <th scope="col" className="px-4 py-3.5 md:sticky md:left-0 md:z-15 xl:static sticky-first-col bg-[#eef4ff]">Nomor Order</th>
-                <th scope="col" className="px-4 py-3.5">Pelanggan &amp; Layanan</th>
+                <th scope="col" className="px-4 py-3.5">
+                  {isProductPartner ? "Pelanggan & Produk" : "Pelanggan & Layanan"}
+                </th>
                 <th scope="col" className="px-4 py-3.5">Kode Lacak</th>
                 <th scope="col" className="px-4 py-3.5">Invoice</th>
                 <th scope="col" className="px-4 py-3.5">Status Order</th>
@@ -169,10 +173,7 @@ export function PartnerOrderTable({
             <tbody className="divide-y divide-slate-100">
               {paginatedOrders.length > 0 ? (
                 paginatedOrders.map((ord) => {
-                  const trackingCode = resolveTrackingCode(
-                    ord.tracking_code,
-                    ord.invoice_number || ord.order_number
-                  );
+                  const trackingCode = resolveTrackingCode(ord.tracking_code);
 
                   return (
                     <tr
@@ -209,16 +210,22 @@ export function PartnerOrderTable({
                       </td>
 
                       <td className="px-4 py-3.5 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={(e) => void handleCopyCode(e, trackingCode)}
-                          title="Salin kode lacak"
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f0f4fa] hover:bg-[#e2edff] text-[#19376d] font-mono text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
-                          suppressHydrationWarning
-                        >
-                          <QrCode className="w-3.5 h-3.5 text-[#0e7490] shrink-0" aria-hidden="true" />
-                          <span>{trackingCode}</span>
-                        </button>
+                        {trackingCode ? (
+                          <button
+                            type="button"
+                            onClick={(e) => void handleCopyCode(e, trackingCode)}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            aria-label={`Salin kode lacak ${trackingCode}`}
+                            title="Salin kode lacak"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f0f4fa] hover:bg-[#e2edff] text-[#19376d] font-mono text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                            suppressHydrationWarning
+                          >
+                            <QrCode className="w-3.5 h-3.5 text-[#0e7490] shrink-0" aria-hidden="true" />
+                            <span>{trackingCode}</span>
+                          </button>
+                        ) : (
+                          <span className="text-slate-400 font-mono">-</span>
+                        )}
                       </td>
 
                       <td className="px-4 py-3.5 whitespace-nowrap">
@@ -231,7 +238,7 @@ export function PartnerOrderTable({
                         <div className="text-[11px] text-slate-400 mt-0.5">
                           {ord.invoice_paid_at
                             ? `Dibayar: ${formatDateTimeWib(ord.invoice_paid_at)}`
-                            : "Menunggu pelunasan"}
+                            : "Invoice telah lunas"}
                         </div>
                       </td>
 

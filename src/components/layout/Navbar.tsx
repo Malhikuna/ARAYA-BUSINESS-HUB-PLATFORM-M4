@@ -144,6 +144,18 @@ export function Navbar({
                           item.tipeUsaha
                         );
                         if (!access.allowed) {
+                          try {
+                            sessionStorage.setItem(
+                              "araya_access_denied_title",
+                              access.title || "Akses Dibatasi"
+                            );
+                            sessionStorage.setItem(
+                              "araya_access_denied_msg",
+                              access.reason || "Anda tidak memiliki akses ke halaman ini"
+                            );
+                          } catch {
+                            /* ignore storage errors */
+                          }
                           router.push(access.redirectTo);
                         }
                       }}

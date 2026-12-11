@@ -110,7 +110,7 @@ export function OrderProgressStepper({
                       : "bg-slate-200 text-slate-500"
                   }`}
                 >
-                  {isCompleted ? <Check className="w-3 h-3" strokeWidth={3} /> : idx + 1}
+                  {isCompleted ? <Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" /> : idx + 1}
                 </span>
                 <span
                   className={`text-xs font-bold truncate ${
@@ -135,7 +135,7 @@ export function OrderProgressStepper({
       </div>
 
       <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
         <span>Pembaruan terakhir: {formatDateTimeWib(statusUpdatedAt)}</span>
       </div>
     </div>

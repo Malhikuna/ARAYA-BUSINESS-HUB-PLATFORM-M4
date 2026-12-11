@@ -20,7 +20,7 @@ export function InvoiceStatusBadge({ status, compact = false }: InvoiceStatusBad
       <span
         className={`inline-flex items-center gap-1.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 whitespace-nowrap ${padding}`}
       >
-        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
@@ -30,7 +30,7 @@ export function InvoiceStatusBadge({ status, compact = false }: InvoiceStatusBad
     <span
       className={`inline-flex items-center gap-1.5 rounded-full font-semibold bg-amber-100 text-amber-800 whitespace-nowrap ${padding}`}
     >
-      <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+      <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden="true" />
       <span>{label}</span>
     </span>
   );

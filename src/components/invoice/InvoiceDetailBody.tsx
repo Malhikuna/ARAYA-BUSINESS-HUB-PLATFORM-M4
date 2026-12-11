@@ -33,13 +33,14 @@ const getServerTodayIso = () => "";
 
 export interface InvoiceDetailBodyProps {
   invoice: InvoiceRecord;
+  canViewQuotation?: boolean;
 }
 
 /**
  * Kolom utama detail invoice (8 kolom): informasi pelanggan & penagihan,
- * rincian item tagihan (tanpa PPN), serta status pembentukan order.
+ * rincian item tagihan (termasuk diskon bila ada, tanpa PPN), serta status order.
  */
-export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
+export function InvoiceDetailBody({ invoice, canViewQuotation = true }: InvoiceDetailBodyProps) {
   const todayWib = useSyncExternalStore(emptySubscribe, getTodayWibIsoDate, getServerTodayIso);
   const isPaid = normalizeInvoiceStatus(invoice.status) === "PAID";
   const overdue = isInvoiceOverdue(invoice, todayWib);
@@ -47,6 +48,7 @@ export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
     ? normalizeInitialIndonesianPhone(invoice.customer_phone)
     : "";
   const initials = getEntityInitials(invoice.customer_name);
+  const hasDiscount = (invoice.discount_amount ?? 0) > 0;
 
   return (
     <div className="space-y-5">
@@ -65,20 +67,15 @@ export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
-          {/* Blok Pelanggan */}
           <div className="md:col-span-6 bg-[#f7f9fc] rounded-xl p-4 flex flex-col justify-between gap-3">
             <div className="space-y-2.5">
-              <span className="text-[11px] font-medium text-slate-500 block">
-                Ditagihkan kepada
-              </span>
+              <span className="text-[11px] font-medium text-slate-500 block">Ditagihkan kepada</span>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-[#e2edff] text-[#19376d] font-heading font-bold text-xs flex items-center justify-center shrink-0">
                   {initials}
                 </div>
                 <div className="min-w-0">
-                  <p className="font-bold text-slate-900 text-sm truncate">
-                    {invoice.customer_name}
-                  </p>
+                  <p className="font-bold text-slate-900 text-sm truncate">{invoice.customer_name}</p>
                   {formattedPhone && (
                     <p className="text-xs text-slate-600 inline-flex items-center gap-1.5 mt-0.5">
                       <Phone className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
@@ -88,7 +85,6 @@ export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
                 </div>
               </div>
             </div>
-
             {invoice.customer_email && (
               <div className="pt-2.5 border-t border-slate-200/70 flex items-center gap-1.5 text-xs text-slate-600 min-w-0">
                 <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
@@ -97,7 +93,6 @@ export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
             )}
           </div>
 
-          {/* Blok Tanggal & Rujukan */}
           <div className="md:col-span-6 flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-[#f7f9fc] rounded-xl p-3.5 space-y-1">
@@ -112,20 +107,12 @@ export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
 
               <div
                 className={`rounded-xl p-3.5 space-y-1 ${
-                  isPaid
-                    ? "bg-emerald-50/70"
-                    : overdue
-                    ? "bg-rose-50/70"
-                    : "bg-amber-50/70"
+                  isPaid ? "bg-emerald-50/70" : overdue ? "bg-rose-50/70" : "bg-amber-50/70"
                 }`}
               >
                 <span
                   className={`text-[11px] font-medium block ${
-                    isPaid
-                      ? "text-emerald-700"
-                      : overdue
-                      ? "text-rose-700"
-                      : "text-amber-800"
+                    isPaid ? "text-emerald-700" : overdue ? "text-rose-700" : "text-amber-800"
                   }`}
                 >
                   Jatuh tempo
@@ -161,7 +148,7 @@ export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
                   {invoice.quotation_number || "Checkout Katalog"}
                 </p>
               </div>
-              {invoice.quotation_number && (
+              {invoice.quotation_number && canViewQuotation && (
                 <Link
                   href={`/penawaran/lihat/${encodeURIComponent(
                     invoice.quotation_id || invoice.quotation_number
@@ -216,10 +203,10 @@ export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
                     {item.quantity} {item.unit}
                   </td>
                   <td className="px-4 py-4 text-right text-slate-700 whitespace-nowrap align-top">
-                    {formatRupiah(item.unit_price)}
+                    {formatRupiah(item.unit_price_decimal ?? item.unit_price)}
                   </td>
                   <td className="px-5 sm:px-6 py-4 text-right font-bold text-slate-900 whitespace-nowrap align-top">
-                    {formatRupiah(item.subtotal)}
+                    {formatRupiah(item.subtotal_decimal ?? item.subtotal)}
                   </td>
                 </tr>
               ))}
@@ -230,7 +217,7 @@ export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
         <div className="p-5 sm:p-6 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
           {invoice.notes ? (
             <div className="sm:col-span-6 bg-[#f7f9fc] rounded-xl p-4 space-y-1.5 text-xs">
-              <span className="font-semibold text-slate-700 block">Catatan pengerjaan</span>
+              <span className="font-semibold text-slate-700 block">Catatan</span>
               <p className="text-slate-600 leading-relaxed">{invoice.notes}</p>
             </div>
           ) : null}
@@ -243,13 +230,21 @@ export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
             <div className="flex items-center justify-between gap-3 text-slate-600">
               <span>Subtotal</span>
               <span className="font-semibold text-slate-800 whitespace-nowrap">
-                {formatRupiah(invoice.subtotal)}
+                {formatRupiah(invoice.subtotal_decimal ?? invoice.subtotal)}
               </span>
             </div>
+            {hasDiscount && (
+              <div className="flex items-center justify-between gap-3 text-emerald-700">
+                <span>Diskon</span>
+                <span className="font-semibold whitespace-nowrap">
+                  - {formatRupiah(invoice.discount_decimal ?? invoice.discount_amount)}
+                </span>
+              </div>
+            )}
             <div className="flex items-baseline justify-between gap-3 pt-2.5 border-t border-slate-200/80">
               <span className="font-bold text-slate-900">Total tagihan</span>
               <span className="text-lg sm:text-xl font-heading font-bold text-[#19376d] whitespace-nowrap">
-                {formatRupiah(invoice.total_amount)}
+                {formatRupiah(invoice.total_decimal ?? invoice.total_amount)}
               </span>
             </div>
           </div>
@@ -265,20 +260,16 @@ export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
             </div>
             <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-heading font-bold text-slate-900">
-                  Order telah terbentuk
-                </h2>
+                <h2 className="text-sm font-heading font-bold text-slate-900">Order telah terbentuk</h2>
                 <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
                   Lunas
                 </span>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Dibayar pada {formatDateTimeWib(invoice.paid_at)} ·{" "}
-                {invoice.payment_method || "Midtrans"}
+                Dibayar pada {formatDateTimeWib(invoice.paid_at)} · {invoice.payment_method || "Midtrans"}
               </p>
             </div>
           </div>
-
           {invoice.order_id && (
             <Link
               href={`/order/lihat/${encodeURIComponent(invoice.order_id)}`}
@@ -296,16 +287,14 @@ export function InvoiceDetailBody({ invoice }: InvoiceDetailBodyProps) {
           </div>
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm font-heading font-bold text-slate-900">
-                Informasi pembuatan order
-              </h2>
+              <h2 className="text-sm font-heading font-bold text-slate-900">Informasi pembuatan order</h2>
               <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">
                 Menunggu pelunasan
               </span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Order akan dibuat otomatis setelah pembayaran invoice terverifikasi lunas oleh
-              gateway Midtrans. Belum ada order aktif yang diterbitkan untuk tagihan ini.
+              Order akan dibuat otomatis setelah pembayaran invoice terverifikasi lunas melalui
+              Midtrans. Belum ada order aktif yang diterbitkan untuk tagihan ini.
             </p>
             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#19376d] pt-0.5">
               <RefreshCw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
