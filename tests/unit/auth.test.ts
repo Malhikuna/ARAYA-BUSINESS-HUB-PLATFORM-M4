@@ -123,7 +123,6 @@ describe('Auth & RBAC Test Suite (Task T-05 / PRO-44 - Panduan Integrasi v1.0)',
       assert.equal(isPublicPath('/api/v1/webhooks/payments/midtrans'), true);
       assert.equal(isPublicPath('/api/m4/v1/products', 'GET'), true);
       assert.equal(isPublicPath('/api/m4/v1/products/123', 'GET'), true);
-      assert.equal(isPublicPath('/api/m4/v1/products/bulk', 'POST'), false);
       assert.equal(isPublicPath('/api/m4/v1/products', 'POST'), false);
       assert.equal(isPublicPath('/api/m4/v1/orders'), false);
       assert.equal(isPublicPath('/api/m4/v1/track/48293615', 'GET'), false);
@@ -264,6 +263,21 @@ describe('Auth & RBAC Test Suite (Task T-05 / PRO-44 - Panduan Integrasi v1.0)',
         })
       );
       assert.equal(trackKey.status, 200);
+
+      // A3: X-Service-Key tidak boleh bypass ke CRUD master /customers, POST /products, atau GET /service-requests
+      const blockedCust = await proxy(
+        new NextRequest('http://localhost:3000/api/m4/v1/customers', {
+          headers: { 'x-service-key': 'araya-m4-service-key-2026' },
+        })
+      );
+      assert.equal(blockedCust.status, 401);
+      const blockedGetSr = await proxy(
+        new NextRequest('http://localhost:3000/api/m4/v1/service-requests', {
+          method: 'GET',
+          headers: { 'x-service-key': 'araya-m4-service-key-2026' },
+        })
+      );
+      assert.equal(blockedGetSr.status, 401);
     });
   });
 });

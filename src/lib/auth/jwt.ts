@@ -20,6 +20,14 @@ const MOCK_TOKENS: Record<string, JwtPayload> = {
     partner_id: 'ptr_01J9ZN5R1D',
     email: 'partner@unpas.ac.id',
   },
+  'mock-partner-product-token': {
+    sub: 'usr_mock_partner_product_002',
+    user_id: 3,
+    role: 'Partner',
+    name: 'Mitra Retail Nusantara',
+    partner_id: 'ptr_01J9ZN5R2P',
+    email: 'partner.produk@unpas.ac.id',
+  },
 };
 
 function base64UrlDecode(str: string): string {

@@ -26,21 +26,38 @@ function formatSubscriberDigits(subscriber: string): string {
   return `${ID_COUNTRY_PREFIX} ${grouped}`;
 }
 
-/** Menghasilkan variasi format nomor (+628... dan 08...) untuk cek duplikasi lintas format. */
+/** Menghasilkan variasi format nomor (+628..., 628..., 08...) untuk cek duplikasi lintas format (U-03). */
 export function getPhoneLookupVariants(phone: string): string[] {
-  const cleaned = phone.trim().replace(/\s+/g, "");
-  const digits = cleaned.replace(/\D/g, "");
-  const variants = new Set<string>([cleaned]);
+  const trimmed = phone.trim();
+  const compact = trimmed.replace(/[\s-]+/g, "");
+  const digits = compact.replace(/\D/g, "");
+  const variants = new Set<string>([trimmed, compact]);
 
   if (digits.startsWith("628")) {
+    variants.add(digits);
     variants.add(`+${digits}`);
     variants.add(`0${digits.slice(2)}`);
   } else if (digits.startsWith("08")) {
     variants.add(digits);
+    variants.add(`62${digits.slice(1)}`);
     variants.add(`+62${digits.slice(1)}`);
+  } else if (digits) {
+    variants.add(digits);
+    if (compact.startsWith("+")) variants.add(`+${digits}`);
   }
 
-  return Array.from(variants);
+  return Array.from(variants).filter(Boolean);
+}
+
+/** Menormalisasi nomor WhatsApp masuk (08..., 628..., +62 8...) ke format kanonis tunggal "+628..." (PRD Bab 4.5 #2). */
+export function toCanonicalIndonesianPhone(phone: string): string {
+  const trimmed = phone.trim();
+  const compact = trimmed.replace(/[\s-]+/g, "");
+  const digits = compact.replace(/\D/g, "");
+  if (digits.startsWith("628")) return `+${digits}`;
+  if (digits.startsWith("08")) return `+62${digits.slice(1)}`;
+  if (digits.startsWith("8")) return `+62${digits}`;
+  return compact || trimmed;
 }
 
 /**
