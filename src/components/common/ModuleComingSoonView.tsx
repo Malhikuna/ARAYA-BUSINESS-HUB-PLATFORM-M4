@@ -12,12 +12,12 @@ export function ModuleComingSoonView({ module }: ModuleComingSoonViewProps) {
       <UnderConstructionView
         moduleName="Invoice"
         icon={Receipt}
-        badgeLabel="Coming Soon • Menunggu Finalisasi Desain"
-        description="Halaman pengelolaan tagihan invoice dan status pelunasan sedang diselaraskan dengan desain Figma agar tampilan dan alur sepenuhnya seragam."
+        badgeLabel="Belum Diaktifkan"
+        description="Halaman pengelolaan tagihan invoice dan status pelunasan sedang dinonaktifkan sementara pada lingkungan ini."
         highlights={[
           "Daftar tagihan invoice & filter status pelunasan (Belum lunas / Lunas)",
-          "Pembuatan kode lacak 8 digit dan pengiriman ringkasan via WhatsApp",
-          "Sinkronisasi status lunas otomatis melalui notifikasi Midtrans Sandbox",
+          "Kode lacak 8 digit dan pengiriman ringkasan tagihan via WhatsApp",
+          "Sinkronisasi status lunas otomatis melalui notifikasi pembayaran Midtrans",
         ]}
       />
     );
@@ -27,8 +27,8 @@ export function ModuleComingSoonView({ module }: ModuleComingSoonViewProps) {
     <UnderConstructionView
       moduleName="Order"
       icon={Truck}
-      badgeLabel="Coming Soon • Menunggu Finalisasi Desain"
-      description="Halaman pemantauan dan pembaruan progres pesanan sedang diselaraskan dengan desain Figma sebelum dibuka pada lingkungan pengembangan bersama."
+      badgeLabel="Belum Diaktifkan"
+      description="Halaman pemantauan dan pembaruan progres pesanan sedang dinonaktifkan sementara pada lingkungan ini."
       highlights={[
         "Daftar pesanan aktif yang terbentuk otomatis setelah invoice lunas",
         "Pembaruan progres pengerjaan satu arah (Baru, Diproses, Selesai)",

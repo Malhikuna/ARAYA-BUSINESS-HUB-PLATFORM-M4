@@ -160,7 +160,7 @@ export function Sidebar({
               {!invoiceOrderUnlocked &&
                 (item.href === "/invoice" || item.href === "/order") && (
                   <span
-                    title="Segera hadir — menunggu finalisasi desain Figma"
+                    title="Halaman ini belum diaktifkan pada lingkungan ini"
                     className={`ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${
                       isActive
                         ? "bg-[#19376d]/10 text-[#19376d]"
