@@ -43,10 +43,15 @@ const PARTNER_STUB_RECORDS: readonly VerifiedPartnerRecord[] = [
   },
 ];
 
+let cachedVerifiedPartners: readonly VerifiedPartnerRecord[] = PARTNER_STUB_RECORDS.filter(
+  (partner) => partner.is_verified
+);
+const subscribers = new Set<() => void>();
+
 export const partnerService = {
   /** Mengembalikan hanya Partner yang berstatus terverifikasi (is_verified = true). */
   listVerified(tipeFilter?: VerifiedPartnerTipeUsaha): VerifiedPartnerRecord[] {
-    return PARTNER_STUB_RECORDS.filter(
+    return cachedVerifiedPartners.filter(
       (partner) => partner.is_verified && (!tipeFilter || partner.tipe_usaha === tipeFilter)
     );
   },
@@ -54,15 +59,34 @@ export const partnerService = {
   findVerifiedById(partnerId?: string | null): VerifiedPartnerRecord | undefined {
     if (!partnerId) return undefined;
     const normalized = partnerId.trim().toLowerCase();
-    return PARTNER_STUB_RECORDS.find(
+    return cachedVerifiedPartners.find(
       (partner) => partner.is_verified && partner.partner_id.toLowerCase() === normalized
     );
   },
 
   resolveDefaultPartnerForRole(role: VerifiedPartnerRole): VerifiedPartnerRecord {
-    const matched = PARTNER_STUB_RECORDS.find(
+    const matched = cachedVerifiedPartners.find(
       (partner) => partner.is_verified && partner.partnerRole === role
     );
-    return matched ?? PARTNER_STUB_RECORDS[0];
+    return matched ?? cachedVerifiedPartners[0] ?? PARTNER_STUB_RECORDS[0];
+  },
+
+  /** Perbarui cache satu pintu dari DB partner_profiles / API M3 agar FE dan BE selalu sinkron. */
+  setVerifiedRecords(records: VerifiedPartnerRecord[]): void {
+    const verified = records.filter((partner) => partner.is_verified);
+    if (verified.length === 0) return;
+    cachedVerifiedPartners = verified;
+    subscribers.forEach((cb) => cb());
+  },
+
+  getSnapshot(): readonly VerifiedPartnerRecord[] {
+    return cachedVerifiedPartners;
+  },
+
+  subscribe(callback: () => void): () => void {
+    subscribers.add(callback);
+    return () => {
+      subscribers.delete(callback);
+    };
   },
 };

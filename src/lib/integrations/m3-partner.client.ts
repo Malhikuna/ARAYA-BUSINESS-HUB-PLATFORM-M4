@@ -4,6 +4,7 @@ export interface M3PartnerRecord {
   partner_id: string;
   numeric_id?: string;
   user_id?: string;
+  nama_usaha?: string;
   tipe_usaha: PartnerBusinessType;
   is_verified: boolean;
   status?: string;
@@ -94,12 +95,17 @@ function parsePartnerRecord(item: Record<string, unknown>): M3PartnerRecord | nu
       ? item.status.trim().toLowerCase()
       : undefined;
 
+  const rawName = item.nama_usaha ?? item.business_name ?? item.name;
+  const namaUsaha =
+    typeof rawName === 'string' && rawName.trim() !== '' ? rawName.trim() : undefined;
+
   return {
     partner_id: String(rawPartnerId).trim(),
     numeric_id: rawNumericId,
     user_id: rawUserId !== undefined && rawUserId !== null && String(rawUserId).trim() !== ''
       ? String(rawUserId).trim()
       : undefined,
+    nama_usaha: namaUsaha,
     tipe_usaha: tipeUsaha,
     is_verified: normalizeIsVerified(item),
     status: rawStatus,
