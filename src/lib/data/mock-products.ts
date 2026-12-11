@@ -1,16 +1,20 @@
 import { ProductCategory, ProductItem, BusinessMode } from "@/types/product";
+import {
+  SEEDED_PARTNER_JASA_ID,
+  SEEDED_PARTNER_PRODUK_ID,
+} from "@/lib/services/partner-directory";
 
 export const initialProducts: ProductItem[] = [
-  { id: "ITEM-001", sku: "SRV-202611-8209", name: "Jasa Service Komputer", category: "Jasa", price: "300000.00", description: "Service komputer sampai bersih", status: "Aktif", unit: "Paket", createdAt: "2026-11-18T17:18:36.520Z" },
-  { id: "ITEM-002", sku: "SRV-WEB-004", name: "Jasa Pembuatan Website Korporat", category: "Jasa", price: "3200000.00", description: "Pengembangan website profil perusahaan responsif dengan optimasi SEO dan panel CMS.", status: "Aktif", unit: "Paket", createdAt: "2026-11-09T09:00:00.000Z" },
-  { id: "ITEM-003", sku: "SRV-AUDT-003", name: "Jasa Audit Sistem & Keamanan IT", category: "Jasa", price: "4500000.00", description: "Evaluasi keamanan jaringan, penetration testing aplikasi, dan tata kelola infrastruktur IT.", status: "Aktif", unit: "Paket", createdAt: "2026-11-08T09:00:00.000Z" },
-  { id: "ITEM-004", sku: "SRV-DSGN-002", name: "Jasa Desain Logo", category: "Jasa", price: "750000.00", description: "Pembuatan konsep identitas visual dan panduan warna brand perusahaan.", status: "Aktif", unit: "Paket", createdAt: "2026-11-06T18:29:06.640Z" },
-  { id: "ITEM-005", sku: "SRV-CONS-001", name: "Paket Konsultasi Bisnis", category: "Jasa", price: "1500000.00", description: "Sesi evaluasi strategi usaha dan pendampingan manajemen keuangan per jam.", status: "Nonaktif", unit: "Jam", createdAt: "2026-11-06T18:29:06.627Z" },
-  { id: "ITEM-006", sku: "PRD-RTR-005", name: "Router Gigabit Dual-WAN", category: "Produk", price: "3150000.00", description: "Perangkat manajemen jaringan kantor dengan fitur load balancing dan proteksi firewall.", status: "Aktif", stock: 5, unit: "Unit", createdAt: "2026-11-10T10:00:00.000Z" },
-  { id: "ITEM-007", sku: "PRD-PRN-004", name: "Printer LaserJet Multifungsi", category: "Produk", price: "5400000.00", description: "Printer laser jaringan untuk cetak, pindai, dan salin dokumen operasional berkecepatan tinggi.", status: "Aktif", stock: 8, unit: "Unit", createdAt: "2026-11-09T10:00:00.000Z" },
-  { id: "ITEM-008", sku: "PRD-MON-003", name: "Monitor IPS 27 Inci 4K", category: "Produk", price: "4250000.00", description: "Layar monitor resolusi Ultra HD 4K dengan akurasi warna sRGB 99% untuk desain dan kantor.", status: "Aktif", stock: 12, unit: "Unit", createdAt: "2026-11-08T10:00:00.000Z" },
-  { id: "ITEM-009", sku: "PRD-SRV-002", name: "Server Rack Mount 1U", category: "Produk", price: "16500000.00", description: "Unit rak server enterprise untuk penyimpanan database internal perusahaan.", status: "Aktif", stock: 4, unit: "Unit", createdAt: "2026-11-07T17:16:23.085Z" },
-  { id: "ITEM-010", sku: "PRD-LPT-001", name: "Laptop Kantor 14 Inci", category: "Produk", price: "8900000.00", description: "Perangkat kerja Intel Core i5, RAM 16 GB, SSD 512 GB dengan garansi resmi.", status: "Aktif", stock: 15, unit: "Unit", createdAt: "2026-11-07T17:16:23.070Z" },
+  { id: "ITEM-001", partnerId: SEEDED_PARTNER_JASA_ID, sku: "SRV-202611-8209", name: "Jasa Service Komputer", category: "Jasa", price: "300000.00", description: "Service komputer sampai bersih", status: "Aktif", unit: "Paket", createdAt: "2026-11-18T17:18:36.520Z" },
+  { id: "ITEM-002", partnerId: SEEDED_PARTNER_JASA_ID, sku: "SRV-WEB-004", name: "Jasa Pembuatan Website Korporat", category: "Jasa", price: "3200000.00", description: "Pengembangan website profil perusahaan responsif dengan optimasi SEO dan panel CMS.", status: "Aktif", unit: "Paket", createdAt: "2026-11-09T09:00:00.000Z" },
+  { id: "ITEM-003", partnerId: SEEDED_PARTNER_JASA_ID, sku: "SRV-AUDT-003", name: "Jasa Audit Sistem & Keamanan IT", category: "Jasa", price: "4500000.00", description: "Evaluasi keamanan jaringan, penetration testing aplikasi, dan tata kelola infrastruktur IT.", status: "Aktif", unit: "Paket", createdAt: "2026-11-08T09:00:00.000Z" },
+  { id: "ITEM-004", partnerId: SEEDED_PARTNER_JASA_ID, sku: "SRV-DSGN-002", name: "Jasa Desain Logo", category: "Jasa", price: "750000.00", description: "Pembuatan konsep identitas visual dan panduan warna brand perusahaan.", status: "Aktif", unit: "Paket", createdAt: "2026-11-06T18:29:06.640Z" },
+  { id: "ITEM-005", partnerId: SEEDED_PARTNER_JASA_ID, sku: "SRV-CONS-001", name: "Paket Konsultasi Bisnis", category: "Jasa", price: "1500000.00", description: "Sesi evaluasi strategi usaha dan pendampingan manajemen keuangan per jam.", status: "Nonaktif", unit: "Jam", createdAt: "2026-11-06T18:29:06.627Z" },
+  { id: "ITEM-006", partnerId: SEEDED_PARTNER_PRODUK_ID, sku: "PRD-RTR-005", name: "Router Gigabit Dual-WAN", category: "Produk", price: "3150000.00", description: "Perangkat manajemen jaringan kantor dengan fitur load balancing dan proteksi firewall.", status: "Aktif", stock: 5, unit: "Unit", createdAt: "2026-11-10T10:00:00.000Z" },
+  { id: "ITEM-007", partnerId: SEEDED_PARTNER_PRODUK_ID, sku: "PRD-PRN-004", name: "Printer LaserJet Multifungsi", category: "Produk", price: "5400000.00", description: "Printer laser jaringan untuk cetak, pindai, dan salin dokumen operasional berkecepatan tinggi.", status: "Aktif", stock: 8, unit: "Unit", createdAt: "2026-11-09T10:00:00.000Z" },
+  { id: "ITEM-008", partnerId: SEEDED_PARTNER_PRODUK_ID, sku: "PRD-MON-003", name: "Monitor IPS 27 Inci 4K", category: "Produk", price: "4250000.00", description: "Layar monitor resolusi Ultra HD 4K dengan akurasi warna sRGB 99% untuk desain dan kantor.", status: "Aktif", stock: 12, unit: "Unit", createdAt: "2026-11-08T10:00:00.000Z" },
+  { id: "ITEM-009", partnerId: SEEDED_PARTNER_PRODUK_ID, sku: "PRD-SRV-002", name: "Server Rack Mount 1U", category: "Produk", price: "16500000.00", description: "Unit rak server enterprise untuk penyimpanan database internal perusahaan.", status: "Aktif", stock: 4, unit: "Unit", createdAt: "2026-11-07T17:16:23.085Z" },
+  { id: "ITEM-010", partnerId: SEEDED_PARTNER_PRODUK_ID, sku: "PRD-LPT-001", name: "Laptop Kantor 14 Inci", category: "Produk", price: "8900000.00", description: "Perangkat kerja Intel Core i5, RAM 16 GB, SSD 512 GB dengan garansi resmi.", status: "Aktif", stock: 15, unit: "Unit", createdAt: "2026-11-07T17:16:23.070Z" },
 ];
 
 export function generateProductSku(name: string, category: ProductCategory): string {
@@ -67,6 +71,7 @@ export async function syncProductsFromDatabase(): Promise<ProductItem[]> {
     const dbItems: ProductItem[] = json.data
       .map((row: {
         id: string;
+        partner_id?: string | null;
         sku: string;
         name: string;
         type: string;
@@ -78,6 +83,9 @@ export async function syncProductsFromDatabase(): Promise<ProductItem[]> {
         created_at?: string;
       }) => ({
         id: row.id,
+        partnerId:
+          row.partner_id ||
+          (row.type === "PRODUCT" ? SEEDED_PARTNER_PRODUK_ID : SEEDED_PARTNER_JASA_ID),
         sku: row.sku,
         name: row.name,
         category: row.type === "PRODUCT" ? "Produk" : "Jasa",
@@ -125,6 +133,7 @@ export function saveNewProductToStorage(newItem: ProductItem): void {
 
     const payload = {
       ...(newItem.category === "Produk" ? { sku: newItem.sku } : {}),
+      ...(newItem.partnerId ? { partner_id: newItem.partnerId } : {}),
       name: newItem.name,
       description: newItem.description,
       type: newItem.category === "Produk" ? "PRODUCT" : "SERVICE",
@@ -154,10 +163,25 @@ export function saveNewProductToStorage(newItem: ProductItem): void {
   } catch { /* ignore */ }
 }
 
+export interface BulkImportFailedItem {
+  row: number;
+  name?: string;
+  sku?: string;
+  reason: string;
+}
+
 export interface ImportProductsResult {
   ok: boolean;
   insertedCount: number;
+  failed?: BulkImportFailedItem[];
   error?: string;
+}
+
+function extractFailedRows(json: unknown): BulkImportFailedItem[] {
+  if (!json || typeof json !== "object") return [];
+  const rec = json as { data?: { failed?: unknown }; error?: { details?: { failed?: unknown } } };
+  const raw = Array.isArray(rec.data?.failed) ? rec.data.failed : Array.isArray(rec.error?.details?.failed) ? rec.error.details.failed : [];
+  return raw.filter((item): item is BulkImportFailedItem => Boolean(item && typeof item === "object" && typeof (item as BulkImportFailedItem).row === "number" && typeof (item as BulkImportFailedItem).reason === "string"));
 }
 
 function extractApiErrorMessage(json: unknown, fallback: string): string {
@@ -187,6 +211,7 @@ export async function saveImportedProductsToStorage(
       body: JSON.stringify(
         newItems.map((item) => ({
           ...(item.category === "Produk" ? { sku: item.sku } : {}),
+          ...(item.partnerId ? { partner_id: item.partnerId } : {}),
           name: item.name,
           description: item.description,
           type: item.category === "Produk" ? "PRODUCT" : "SERVICE",
@@ -198,10 +223,12 @@ export async function saveImportedProductsToStorage(
     });
 
     const json = await res.json().catch(() => null);
+    const failed = extractFailedRows(json);
     if (!res.ok) {
       return {
         ok: false,
         insertedCount: 0,
+        ...(failed.length > 0 ? { failed } : {}),
         error: extractApiErrorMessage(json, `Server menolak impor katalog (HTTP ${res.status}).`),
       };
     }
@@ -210,12 +237,15 @@ export async function saveImportedProductsToStorage(
       await syncProductsFromDatabase();
     }
 
+    const dataObj = json && typeof json === "object" ? (json as { data?: { inserted?: unknown; total_inserted?: unknown } }).data : undefined;
     const totalInserted =
-      json && typeof json === "object" && typeof (json as { data?: { total_inserted?: unknown } }).data?.total_inserted === "number"
-        ? (json as { data: { total_inserted: number } }).data.total_inserted
+      typeof dataObj?.inserted === "number"
+        ? dataObj.inserted
+        : typeof dataObj?.total_inserted === "number"
+        ? dataObj.total_inserted
         : newItems.length;
 
-    return { ok: true, insertedCount: totalInserted };
+    return { ok: true, insertedCount: totalInserted, ...(failed.length > 0 ? { failed } : {}) };
   } catch {
     return {
       ok: false,
@@ -310,61 +340,4 @@ export function findProductById(id: string): ProductItem | null {
   return initialProducts.find((item) => item.id === id) || null;
 }
 
-const CSV_CATEGORY_PATTERN = /^(produk|product|barang|jasa|service)$/i;
-
-export function parseProductCsvContent(
-  text: string,
-  businessMode: BusinessMode = "Semua"
-): { items: Omit<ProductItem, "id" | "createdAt">[]; error: string | null } {
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  if (lines.length === 0) return { items: [], error: "Berkas CSV kosong. Pastikan berkas memiliki baris data katalog." };
-  const dataLines = /nama|sku|kategori|harga/i.test(lines[0]) ? lines.slice(1) : lines;
-  if (dataLines.length === 0) return { items: [], error: "Berkas CSV tidak memiliki baris data selain baris judul/header." };
-
-  const items: Omit<ProductItem, "id" | "createdAt">[] = dataLines.slice(0, 50).map((line, index) => {
-    const cols = line.split(/[;,]/).map((c) => c.trim().replace(/^"|"$/g, ""));
-    const rawName = cols[0] || `Item Impor ${index + 1}`;
-    const hasCategoryCol = businessMode === "Semua" || CSV_CATEGORY_PATTERN.test(cols[1] || "");
-
-    const rawCat: ProductCategory =
-      businessMode === "Produk"
-        ? "Produk"
-        : businessMode === "Jasa"
-        ? "Jasa"
-        : /^(produk|product|barang)$/i.test(cols[1] || "")
-        ? "Produk"
-        : "Jasa";
-
-    const priceCol = hasCategoryCol ? cols[2] : cols[1];
-    const descCol = hasCategoryCol ? cols[3] : cols[2];
-    const digitsPrice = (priceCol || "500000").replace(/\D/g, "").slice(0, 15) || "500000";
-    const rawDesc = descCol || `Item ${rawCat.toLowerCase()} hasil impor berkas katalog CSV.`;
-    const prefix = rawCat === "Produk" ? "PRD" : "SRV";
-    const code = rawName.replace(/[^a-zA-Z]/g, "").slice(0, 3).toUpperCase() || "IMP";
-
-    let rawStock: number | undefined;
-    let rawUnit: string;
-    if (rawCat === "Produk") {
-      const stockCol = hasCategoryCol ? cols[4] : cols[3];
-      const unitCol = hasCategoryCol ? cols[5] : cols[4];
-      rawStock = parseInt(stockCol || "10", 10) || 0;
-      rawUnit = unitCol || "Unit";
-    } else {
-      rawStock = undefined;
-      const legacyUnit = cols[5] || (cols[4] && !/^\d+$/.test(cols[4]) ? cols[4] : "");
-      rawUnit = (hasCategoryCol ? legacyUnit : cols[3]) || "Paket";
-    }
-
-    return {
-      sku: `${prefix}-${code}-${String(index + 1).padStart(2, "0")}`,
-      name: rawName,
-      category: rawCat,
-      price: `${digitsPrice}.00`,
-      description: rawDesc,
-      status: "Aktif",
-      stock: rawStock,
-      unit: rawUnit,
-    };
-  });
-  return { items, error: null };
-}
+export { parseProductCsvContent } from "@/lib/product-csv";

@@ -4,10 +4,11 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { ModuleComingSoonView } from "@/components/common/ModuleComingSoonView";
+import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
 import { PartnerInvoiceTable } from "@/components/invoice/PartnerInvoiceTable";
 import { InvoiceFilterStatus, InvoiceRecord } from "@/types/invoice-order";
 import { isInvoiceOrderEnabled } from "@/lib/feature-flags";
-import { normalizeInvoiceStatus } from "@/lib/invoice-order-helpers";
+import { normalizeInvoiceStatus, resolveTrackingCode } from "@/lib/invoice-order-helpers";
 import { fetchPartnerInvoicesApi } from "@/lib/data/invoice-order-api";
 import { subscribeInvoiceOrderStore } from "@/lib/data/mock-invoices-orders";
 
@@ -16,6 +17,11 @@ function InvoicePageContent() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<InvoiceFilterStatus>("ALL");
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [toast, setToast] = useState<{
+    status: ToastStatus;
+    title: string;
+    description: string;
+  }>({ status: "hidden", title: "", description: "" });
 
   const loadInvoices = useCallback(async () => {
     setIsRefreshing(true);
@@ -47,9 +53,10 @@ function InvoicePageContent() {
     return invoices.filter((inv) => {
       const canonical = normalizeInvoiceStatus(inv.status);
       const matchStatus = statusFilter === "ALL" || canonical === statusFilter;
+      const trackingCode = resolveTrackingCode(inv.tracking_code, inv.invoice_number);
       const matchQuery =
         !q ||
-        `${inv.invoice_number} ${inv.title} ${inv.partner_name} ${inv.customer_name} ${inv.order_number || ""}`
+        `${inv.invoice_number} ${trackingCode} ${inv.title} ${inv.partner_name} ${inv.customer_name} ${inv.order_number || ""}`
           .toLowerCase()
           .includes(q);
       return matchStatus && matchQuery;
@@ -58,6 +65,13 @@ function InvoicePageContent() {
 
   return (
     <div className="space-y-6 pb-12">
+      <ToastNotification
+        status={toast.status}
+        title={toast.title}
+        description={toast.description}
+        onDismiss={() => setToast((prev) => ({ ...prev, status: "hidden" }))}
+      />
+
       <Breadcrumb items={[{ label: "Invoice" }]} />
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -66,7 +80,7 @@ function InvoicePageContent() {
             Daftar invoice
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Pantau status tagihan invoice dan pelunasan otomatis dari webhook Midtrans (BR-08).
+            Pantau status tagihan invoice, kode lacak pelanggan, dan pelunasan otomatis via Midtrans.
           </p>
         </div>
 
@@ -76,7 +90,10 @@ function InvoicePageContent() {
           onClick={() => void loadInvoices()}
           className="inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer shrink-0 disabled:opacity-60"
         >
-          <RefreshCw className={`w-3.5 h-3.5 text-[#0e7490] ${isRefreshing ? "animate-spin" : ""}`} />
+          <RefreshCw
+            className={`w-3.5 h-3.5 text-[#0e7490] ${isRefreshing ? "animate-spin" : ""}`}
+            aria-hidden="true"
+          />
           <span>{isRefreshing ? "Menyinkronkan..." : "Perbarui status"}</span>
         </button>
       </div>
@@ -88,6 +105,13 @@ function InvoicePageContent() {
         statusFilter={statusFilter}
         onSearchChange={setSearchTerm}
         onStatusFilterChange={setStatusFilter}
+        onCopyTrackingCode={(code) =>
+          setToast({
+            status: "visible",
+            title: "Kode lacak disalin",
+            description: `Kode lacak ${code} berhasil disalin ke clipboard.`,
+          })
+        }
       />
     </div>
   );

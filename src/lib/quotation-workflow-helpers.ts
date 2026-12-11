@@ -5,11 +5,12 @@ import { initialCustomers, getStoredCustomers } from "@/lib/data/mock-customers"
 import { initialProducts, getStoredProducts } from "@/lib/data/mock-products";
 import { formatRupiah } from "@/lib/format";
 import { formatTanggalIndo } from "@/lib/quotation-helpers";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { normalizeWhatsAppDigits } from "@/components/permintaan/whatsapp-url";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-export const DEFAULT_QUOTATION_PPN_RATE = 11;
+export const DEFAULT_QUOTATION_PPN_RATE = 0;
 
 export interface ApiServiceRequestPrefillRow {
   id: string;
@@ -52,7 +53,7 @@ export function calculateLinePpnRupiah(lineSubtotal: number, taxRate: number): n
 }
 
 /**
- * Menyusun tautan WhatsApp https://wa.me/62... berisi ringkasan penawaran & tautan persetujuan Customer.
+ * Menyusun tautan WhatsApp https://wa.me/62... berisi ringkasan penawaran (tanpa login Customer — PRD v4.2).
  */
 export function buildCustomerApprovalWhatsAppUrl(params: {
   phone?: string | null;
@@ -73,12 +74,7 @@ export function buildCustomerApprovalWhatsAppUrl(params: {
     params.customerName ||
     "Pelanggan";
   const validUntilStr = params.validUntil ? formatTanggalIndo(params.validUntil) : "-";
-  const baseOrigin =
-    params.origin ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    (typeof window !== "undefined" ? window.location.origin : "");
-  const detailUrl = `${baseOrigin}/penawaran/lihat/${encodeURIComponent(params.quotationId)}`;
-  const message = `Halo ${contactName}, berikut penawaran ${params.quotationNumber} dari ${params.senderName} untuk ${params.title}. Total ${formatRupiah(params.totalAmount)}, berlaku sampai ${validUntilStr}. Lihat dan setujui di: ${detailUrl}`;
+  const message = `Halo ${contactName}, berikut penawaran ${params.quotationNumber} dari ${params.senderName} untuk ${params.title}. Total ${formatRupiah(params.totalAmount)}, berlaku sampai ${validUntilStr}. Silakan tinjau PDF penawaran terlampir dan balas pesan ini jika setuju agar kami dapat menerbitkan invoice.`;
   return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
 }
 
@@ -166,7 +162,7 @@ export function mapServiceRequestRowToPrefill(row: ApiServiceRequestPrefillRow):
     customerInitials: initials,
     customerAvatarBg: "bg-blue-100 text-blue-700",
     customerId: row.customer_id || row.customers?.id || undefined,
-    whatsapp: customerPhone,
+    whatsapp: normalizeInitialIndonesianPhone(customerPhone),
     serviceName: "Permintaan Jasa M5",
     serviceCode: shortCode,
     date,

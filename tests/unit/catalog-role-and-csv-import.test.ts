@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { resolveCatalogBusinessMode } from "@/lib/product-filter";
+import { findMatchingUnitPreset } from "@/components/produk/ProductCategoryUnitFields";
 import {
   parseProductCsvContent,
   saveImportedProductsToStorage,
@@ -21,6 +22,15 @@ describe("Katalog Role Lock & Admin Business Mode Switcher (BR-02, TB-06)", () =
     assert.equal(resolveCatalogBusinessMode("PARTNER_SERVICE", "jasa", "Semua"), "Jasa");
     // Override tipeUsaha dari M3 tetap menang atas role awal
     assert.equal(resolveCatalogBusinessMode("PARTNER_SERVICE", "produk", "Jasa"), "Produk");
+  });
+
+  it("mencocokkan satuan umum Produk/Jasa (case-insensitive) dan mendeteksi satuan manual", () => {
+    assert.equal(findMatchingUnitPreset("unit", false), "Unit");
+    assert.equal(findMatchingUnitPreset("Box", false), "Box");
+    assert.equal(findMatchingUnitPreset("Galon", false), null);
+    assert.equal(findMatchingUnitPreset("paket", true), "Paket");
+    assert.equal(findMatchingUnitPreset("Sesi", true), "Sesi");
+    assert.equal(findMatchingUnitPreset("Unit", true), null);
   });
 });
 

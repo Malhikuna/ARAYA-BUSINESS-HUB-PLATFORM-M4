@@ -22,6 +22,7 @@ import {
   normalizeQuotationStatus,
 } from "@/lib/data/mock-quotations";
 import { QuotationWhatsAppPreviewCard } from "@/components/penawaran/QuotationWhatsAppPreviewCard";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface QuotationDetailSidebarProps {
   quotation: Quotation;
@@ -49,7 +50,6 @@ export function QuotationDetailSidebar({
   const isDraft = canonicalStatus === "DRAFT";
   const isApproved = canonicalStatus === "APPROVED";
   const isSent = canonicalStatus === "SENT";
-  const isRejected = canonicalStatus === "REJECTED";
 
   const createdTimestamp = quotation.created_at || quotation.createdAt || quotation.updated_at;
   const createdTimeLabel = formatJamSingkat(createdTimestamp);
@@ -129,7 +129,7 @@ export function QuotationDetailSidebar({
                 )}
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Disetujui oleh {quotation.customer_name} melalui portal daring customer
+                Persetujuan {quotation.customer_name} via WhatsApp telah dicatat oleh Partner
               </p>
             </div>
 
@@ -145,7 +145,7 @@ export function QuotationDetailSidebar({
                 )}
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Tautan portal penawaran dikirim ke nomor {quotation.customer_phone || "customer"}
+                Penawaran dikirim ke nomor {normalizeInitialIndonesianPhone(quotation.customer_phone || "") || "customer"}
               </p>
             </div>
 
@@ -214,7 +214,7 @@ export function QuotationDetailSidebar({
     );
   }
 
-  // Mode Terkirim / Disetujui (Customer) / Ditolak
+  // Mode Terkirim
   const steps = [
     {
       num: 1,
@@ -229,27 +229,17 @@ export function QuotationDetailSidebar({
       title: "Kirim ke WhatsApp",
       hasWaIcon: true,
       description: "Kirim dokumen resmi penawaran langsung ke kontak WhatsApp customer",
-      status: isApproved || isRejected ? "done" : "active",
-      badge: isApproved || isRejected ? "Selesai" : "Sedang berjalan",
-      badgeClass: isApproved || isRejected ? "bg-slate-100 text-slate-600" : "bg-[#eef4ff] text-[#19376d]",
+      status: isApproved ? "done" : "active",
+      badge: isApproved ? "Selesai" : "Sedang berjalan",
+      badgeClass: isApproved ? "bg-slate-100 text-slate-600" : "bg-[#eef4ff] text-[#19376d]",
     },
     {
       num: 3,
       title: "Disetujui customer",
-      description: "Customer meninjau dan memberikan persetujuan",
+      description: "Konfirmasi persetujuan customer lewat WhatsApp lalu klik Tandai disetujui",
       status: isApproved ? "done" : "upcoming",
-      badge: isApproved
-        ? "Disetujui"
-        : isRejected
-        ? "Ditolak"
-        : isSent
-        ? "Menunggu respon"
-        : undefined,
-      badgeClass: isApproved
-        ? "bg-emerald-50 text-emerald-700"
-        : isRejected
-        ? "bg-rose-50 text-rose-700"
-        : "bg-amber-50 text-amber-700",
+      badge: isApproved ? "Disetujui" : isSent ? "Menunggu respon" : undefined,
+      badgeClass: isApproved ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700",
     },
     {
       num: 4,

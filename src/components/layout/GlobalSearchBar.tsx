@@ -4,7 +4,8 @@ import React, { useState, useMemo, useRef, useEffect, useSyncExternalStore } fro
 import { useRouter } from "next/navigation";
 import { Search, X, Compass, ArrowUpRight } from "lucide-react";
 import { useDevRole, getCustomerPartnerInfo } from "@/lib/auth/dev-role";
-import { initialCustomers, subscribeCustomerStorage, getStoredCustomers, getServerStoredCustomers } from "@/lib/data/mock-customers";
+import { initialCustomers, normalizePhoneDigits, subscribeCustomerStorage, getStoredCustomers, getServerStoredCustomers } from "@/lib/data/mock-customers";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { Customer } from "@/types/customer";
 
 interface QuickMenuLink {
@@ -76,25 +77,29 @@ export function GlobalSearchBar() {
       ...initialCustomers.filter((c) => !savedList.some((s) => s.id === c.id || s.name.toLowerCase() === c.name.toLowerCase())),
     ];
     const roleFiltered = activeRole === "PARTNER_PRODUCT" || activeRole === "PARTNER_SERVICE"
-      ? allCustomers.filter((c) => getCustomerPartnerInfo(c.name).partnerRole === activeRole)
+      ? allCustomers.filter((c) => getCustomerPartnerInfo(c).partnerRole === activeRole)
       : allCustomers;
 
     const customerMatches: QuickMenuLink[] = roleFiltered
       .filter((c) => {
-        const pInfo = getCustomerPartnerInfo(c.name);
+        const pInfo = getCustomerPartnerInfo(c);
+        const formattedPhone = normalizeInitialIndonesianPhone(c.phone || "");
+        const queryDigits = normalizedQuery.replace(/\D/g, "");
         return (
           c.name.toLowerCase().includes(normalizedQuery) ||
-          (c.phone && c.phone.includes(normalizedQuery)) ||
+          (c.phone && (c.phone.includes(normalizedQuery) || formattedPhone.includes(normalizedQuery))) ||
+          (queryDigits.length >= 3 && normalizePhoneDigits(c.phone || "").includes(queryDigits)) ||
           (c.city && c.city.toLowerCase().includes(normalizedQuery)) ||
           (activeRole === "ADMIN" && pInfo.partnerName.toLowerCase().includes(normalizedQuery))
         );
       })
       .map((c) => {
-        const pInfo = getCustomerPartnerInfo(c.name);
+        const pInfo = getCustomerPartnerInfo(c);
+        const displayPhone = normalizeInitialIndonesianPhone(c.phone || "");
         return {
           id: `cust-${c.id}`,
           label: c.name,
-          subtitle: activeRole === "ADMIN" ? `Pelanggan | ${pInfo.partnerName} (${pInfo.partnerType}) • ${c.phone}` : `Pelanggan | ${c.city || "Bandung"} • ${c.phone}`,
+          subtitle: activeRole === "ADMIN" ? `Pelanggan | ${pInfo.partnerName} (${pInfo.partnerType}) • ${displayPhone}` : `Pelanggan | ${c.city || "Bandung"} • ${displayPhone}`,
           href: `/pelanggan/lihat/${c.id}`,
           category: "Pelanggan",
           keywords: c.name.toLowerCase(),

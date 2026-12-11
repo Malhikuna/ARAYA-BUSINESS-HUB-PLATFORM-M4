@@ -6,6 +6,7 @@ export type BusinessMode = "Semua" | "Produk" | "Jasa";
 
 export interface ProductItem {
   id: string;
+  partnerId?: string;
   sku: string;
   name: string;
   category: ProductCategory;
@@ -21,6 +22,7 @@ export interface ProductItem {
 }
 
 export interface ProductForm {
+  partnerId?: string;
   name: string;
   category: "" | ProductCategory;
   price: string;
@@ -30,6 +32,7 @@ export interface ProductForm {
 }
 
 export interface ProductFormErrors {
+  partnerId?: string;
   name?: string;
   category?: string;
   price?: string;

@@ -4,6 +4,7 @@ import React from "react";
 import { ClipboardList, MessageCircle, Store } from "lucide-react";
 import { PermintaanItem } from "@/types/permintaan";
 import { buildWhatsAppUrl } from "@/components/permintaan/whatsapp-url";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface QuotationFromPermintaanCardProps {
   permintaan: PermintaanItem;
@@ -77,7 +78,7 @@ export function QuotationFromPermintaanCard({
               >
                 <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>
-                  {contactName} ({permintaan.whatsapp})
+                  {contactName} ({normalizeInitialIndonesianPhone(permintaan.whatsapp)})
                 </span>
               </a>
             ) : (

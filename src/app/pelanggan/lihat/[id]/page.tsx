@@ -3,8 +3,9 @@
 import React, { useEffect, useSyncExternalStore, Suspense } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { IdCard, Phone, Mail, MapPin, AlertCircle, Pencil } from "lucide-react";
+import { IdCard, Phone, Mail, MapPin, AlertCircle, Pencil, Building2 } from "lucide-react";
 import { findCustomerById, detectCityFromAddress } from "@/lib/data/mock-customers";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { Customer } from "@/types/customer";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
@@ -21,8 +22,15 @@ function useIsMounted(): boolean {
   );
 }
 
-function LihatPelangganDetailView({ customer }: { customer: Customer }) {
-  const formattedPhone = customer.phone.trim() || "Belum diisi";
+function LihatPelangganDetailView({
+  customer,
+  isAdmin = false,
+}: {
+  customer: Customer;
+  isAdmin?: boolean;
+}) {
+  const formattedPhone = normalizeInitialIndonesianPhone(customer.phone) || "Belum diisi";
+  const partnerInfo = isAdmin ? getCustomerPartnerInfo(customer) : null;
 
   return (
     <>
@@ -55,6 +63,27 @@ function LihatPelangganDetailView({ customer }: { customer: Customer }) {
             </span>
           </div>
 
+          {isAdmin && partnerInfo && (
+            <div>
+              <span className="block text-xs font-semibold text-slate-800 mb-1.5">Partner pemilik</span>
+              <div className="w-full min-h-11 px-4 py-2.5 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Building2 aria-hidden="true" className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span className="font-semibold text-slate-900 truncate">{partnerInfo.partnerName}</span>
+                </div>
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
+                    partnerInfo.partnerType === "Produk"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-indigo-50 text-indigo-700"
+                  }`}
+                >
+                  {partnerInfo.partnerType}
+                </span>
+              </div>
+            </div>
+          )}
+
           <div>
             <span className="block text-xs font-semibold text-slate-800 mb-1.5">Nama pelanggan</span>
             <div className="w-full min-h-11 px-4 py-2.5 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs sm:text-sm font-bold text-slate-900 flex items-center">
@@ -64,7 +93,7 @@ function LihatPelangganDetailView({ customer }: { customer: Customer }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <span className="block text-xs font-semibold text-slate-800 mb-1.5">Nomor telepon</span>
+              <span className="block text-xs font-semibold text-slate-800 mb-1.5">Nomor WhatsApp</span>
               <div className="w-full h-11 px-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs font-mono text-slate-800 flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span>{formattedPhone}</span>
@@ -83,7 +112,7 @@ function LihatPelangganDetailView({ customer }: { customer: Customer }) {
             <span className="block text-xs font-semibold text-slate-800 mb-1.5">Email</span>
             <div className="w-full h-11 px-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs text-slate-800 flex items-center gap-2">
               <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>{customer.email && customer.email !== "-" ? customer.email.toLowerCase() : "Belum diisi"}</span>
+              <span>{customer.email?.trim() && customer.email.trim() !== "-" ? customer.email.trim().toLowerCase() : "—"}</span>
             </div>
           </div>
 
@@ -116,9 +145,9 @@ function LihatPelangganDetailView({ customer }: { customer: Customer }) {
           statusVariant="active"
           initials={customer.initials}
           displayName={customer.name}
-          phoneText={customer.phone}
-          emailText={customer.email && customer.email !== "-" ? customer.email.toLowerCase() : "Belum diisi"}
-          addressText={customer.address}
+          phoneText={formattedPhone}
+          emailText={customer.email?.trim() && customer.email.trim() !== "-" ? customer.email.trim().toLowerCase() : "—"}
+          addressText={customer.address?.trim() || "—"}
           isItalicPlaceholder={false}
           customerId={customer.id}
         />
@@ -137,8 +166,8 @@ function LihatPelangganContent() {
   const isMismatchedRole =
     isDev &&
     Boolean(customer) &&
-    ((activeRole === "PARTNER_PRODUCT" && getCustomerPartnerInfo(customer!.name).partnerRole !== "PARTNER_PRODUCT") ||
-      (activeRole === "PARTNER_SERVICE" && getCustomerPartnerInfo(customer!.name).partnerRole !== "PARTNER_SERVICE"));
+    ((activeRole === "PARTNER_PRODUCT" && getCustomerPartnerInfo(customer!).partnerRole !== "PARTNER_PRODUCT") ||
+      (activeRole === "PARTNER_SERVICE" && getCustomerPartnerInfo(customer!).partnerRole !== "PARTNER_SERVICE"));
 
   useEffect(() => {
     if (isMounted && isMismatchedRole) {
@@ -177,7 +206,7 @@ function LihatPelangganContent() {
     );
   }
 
-  return <LihatPelangganDetailView customer={customer} />;
+  return <LihatPelangganDetailView customer={customer} isAdmin={activeRole === "ADMIN"} />;
 }
 
 export default function LihatPelangganPage() {
