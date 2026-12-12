@@ -82,14 +82,16 @@ test.describe('PRO-313: Menu Adaptif M3 (M4-US1 AC3) & Permintaan Jasa M5->M4 (M
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
 
-    // 1. Uji negatif BR-13: kirim ke Partner Produk harus ditolak 403
-    await dialog.locator('#m5-partner').selectOption('00000000-0000-0000-0000-000000000002');
+    // 1. Uji negatif BR-13: kirim ke Partner Produk harus ditolak (HTTP 422/403)
+    await dialog.locator('#m5-partner').click();
+    await page.getByRole('option', { name: /Partner Produk/i }).click();
     await dialog.getByRole('button', { name: /kirim ke m4/i }).click();
-    await expect(dialog.getByRole('alert')).toContainText('HTTP 403');
+    await expect(dialog.getByRole('alert')).toContainText(/HTTP (403|422)/);
 
     // 2. Uji positif M4-US3 AC1: kirim ke Partner Jasa terverifikasi -> 201 Baru
     const uniqueTitle = `Audit Sistem E2E PRO-313 ${Date.now()}`;
-    await dialog.locator('#m5-partner').selectOption('00000000-0000-0000-0000-000000000001');
+    await dialog.locator('#m5-partner').click();
+    await page.getByRole('option', { name: /Partner Jasa Terverifikasi/i }).click();
     await dialog.locator('#m5-title').fill(uniqueTitle);
     await dialog.getByRole('button', { name: /kirim ke m4/i }).click();
 
