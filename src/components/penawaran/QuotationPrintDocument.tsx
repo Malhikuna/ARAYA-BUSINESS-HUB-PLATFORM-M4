@@ -1,7 +1,12 @@
 import React from "react";
 import { Quotation } from "@/types/quotation";
 import { formatRupiah } from "@/lib/format";
-import { formatTanggalIndo } from "@/lib/data/mock-quotations";
+import {
+  formatTanggalIndo,
+  normalizeQuotationStatus,
+  getQuotationStatusLabel,
+} from "@/lib/data/mock-quotations";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface QuotationPrintDocumentProps {
   quotation: Quotation;
@@ -12,10 +17,14 @@ export interface QuotationPrintDocumentProps {
  * Diformat khusus untuk lembar kertas standar A4 dengan kop surat, rincian item, dan lembar otorisasi.
  */
 export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProps) {
-  const isApproved = quotation.status === "APPROVED";
-  const validUntilLabel = quotation.valid_until
-    ? formatTanggalIndo(quotation.valid_until)
-    : "14 hari sejak diterbitkan";
+  const canonicalStatus = normalizeQuotationStatus(quotation.status);
+  const statusClass =
+    canonicalStatus === "APPROVED"
+      ? "text-emerald-700 font-bold"
+      : canonicalStatus === "DRAFT"
+      ? "text-slate-700 font-bold"
+      : "text-amber-700 font-bold";
+  const validUntilLabel = quotation.valid_until ? formatTanggalIndo(quotation.valid_until) : "-";
 
   return (
     <div className="hidden print:block w-full max-w-[210mm] mx-auto bg-white text-slate-900 font-sans p-8 print:p-4 text-xs leading-normal">
@@ -47,8 +56,8 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
           </p>
           <p className="text-[10px] font-medium text-slate-700">
             Status:{" "}
-            <span className={isApproved ? "text-emerald-700 font-bold" : "text-amber-700 font-bold"}>
-              {isApproved ? "Disetujui" : "Menunggu Persetujuan"}
+            <span className={statusClass}>
+              {getQuotationStatusLabel(quotation.status)}
             </span>
           </p>
         </div>
@@ -63,7 +72,7 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
           <p className="text-sm font-bold text-slate-900">{quotation.customer_name}</p>
           {quotation.customer_phone && (
             <p className="text-[11px] text-slate-600 font-mono">
-              Telp / WhatsApp: {quotation.customer_phone}
+              Telp / WhatsApp: {normalizeInitialIndonesianPhone(quotation.customer_phone)}
             </p>
           )}
           {quotation.customer_email && (
@@ -83,16 +92,13 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
             Ketentuan Dokumen:
           </span>
           <p className="text-[11px] text-slate-700">
-            <strong className="text-slate-900">Masa Berlaku:</strong> Hingga {validUntilLabel}
+            <strong className="text-slate-900">Berlaku Sampai:</strong> {validUntilLabel}
           </p>
           <p className="text-[11px] text-slate-700">
             <strong className="text-slate-900">Mata Uang:</strong> Rupiah Indonesia (IDR)
           </p>
           <p className="text-[11px] text-slate-700">
-            <strong className="text-slate-900">Metode Bayar:</strong> Virtual Account / Transfer Bank
-          </p>
-          <p className="text-[11px] text-slate-700">
-            <strong className="text-slate-900">Kepatuhan Pajak:</strong> Standar PPN 11% (UU HPP)
+            <strong className="text-slate-900">Metode Bayar:</strong> Pembayaran Online Midtrans
           </p>
         </div>
       </div>
@@ -103,7 +109,7 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
           <thead>
             <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
               <th scope="col" className="p-2.5 border-r border-slate-300 text-center w-10">No</th>
-              <th scope="col" className="p-2.5 border-r border-slate-300">Deskripsi Item Produk / Layanan</th>
+              <th scope="col" className="p-2.5 border-r border-slate-300">Deskripsi Jasa / Layanan</th>
               <th scope="col" className="p-2.5 border-r border-slate-300 text-center w-24">Jumlah</th>
               <th scope="col" className="p-2.5 border-r border-slate-300 text-right w-36">Harga Satuan</th>
               <th scope="col" className="p-2.5 text-right w-40">Subtotal</th>
@@ -124,7 +130,7 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
                   )}
                 </td>
                 <td className="p-2.5 text-center border-r border-slate-200 text-slate-800">
-                  {item.quantity} {item.unit || "Unit"}
+                  {item.quantity} {item.unit || "Paket"}
                 </td>
                 <td className="p-2.5 text-right font-mono border-r border-slate-200 text-slate-800">
                   {formatRupiah(item.unit_price)}
@@ -172,13 +178,8 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
             </div>
           )}
 
-          <div className="flex justify-between text-slate-600">
-            <span>PPN (11%):</span>
-            <span className="font-mono">{formatRupiah(quotation.tax_amount)}</span>
-          </div>
-
           <div className="pt-2 border-t-2 border-slate-900 flex justify-between items-baseline font-bold text-slate-900 text-sm">
-            <span>Grand Total:</span>
+            <span>Total:</span>
             <span className="font-mono text-base text-[#19376d]">
               {formatRupiah(quotation.total_amount)}
             </span>
@@ -215,7 +216,7 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
 
       {/* 6. FOOTER */}
       <div className="mt-8 pt-3 border-t border-slate-200 text-center text-[9px] text-slate-400">
-        Dokumen ini diterbitkan secara sah dan otomatis melalui Araya Business Hub Platform (Modul 4 Capstone PPL BPU Unpas).
+        Dokumen ini diterbitkan secara resmi melalui Araya Business Hub — BPU Universitas Pasundan.
       </div>
     </div>
   );

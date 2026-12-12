@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { generateTraceId, createAuthErrorResponse, createSuccessResponse } from '@/lib/auth/response';
+import { authorizePartnerOrAdmin } from '@/lib/auth/partner-guard';
 import {
   getCustomerById,
   updateCustomer,
@@ -18,8 +19,14 @@ export async function GET(request: Request, { params }: RouteParams) {
   const traceId = request.headers.get('x-request-id') || generateTraceId();
 
   try {
+    const auth = await authorizePartnerOrAdmin(request, { traceId, requireAuth: true });
+    if (!auth.ok) return auth.response;
+
     const { id } = await params;
     const customer = await getCustomerById(id);
+    if (auth.partnerProfile && customer.partner_id !== auth.partnerProfile.partner_id) {
+      return createAuthErrorResponse('FORBIDDEN', 'Anda tidak memiliki izin untuk mengakses data pelanggan milik partner lain.', traceId, 403);
+    }
     return createSuccessResponse(customer, 200, traceId);
   } catch (error) {
     if (error instanceof CustomerNotFoundError) {
@@ -35,7 +42,17 @@ export async function PATCH(request: Request, { params }: RouteParams) {
   const traceId = request.headers.get('x-request-id') || generateTraceId();
 
   try {
+    const auth = await authorizePartnerOrAdmin(request, { traceId, requireAuth: true });
+    if (!auth.ok) return auth.response;
+
     const { id } = await params;
+    if (auth.partnerProfile) {
+      const existing = await getCustomerById(id);
+      if (existing.partner_id !== auth.partnerProfile.partner_id) {
+        return createAuthErrorResponse('FORBIDDEN', 'Anda tidak memiliki izin untuk mengubah data pelanggan milik partner lain.', traceId, 403);
+      }
+    }
+
     const body = await request.json().catch(() => null);
 
     if (!body || typeof body !== 'object') {
@@ -50,7 +67,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
 
     if (error instanceof CustomerValidationError) {
-      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 400, error.fields);
+      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 422, error.fields);
     }
 
     if (error instanceof DuplicateCustomerError) {
@@ -71,7 +88,17 @@ export async function DELETE(request: Request, { params }: RouteParams) {
   const traceId = request.headers.get('x-request-id') || generateTraceId();
 
   try {
+    const auth = await authorizePartnerOrAdmin(request, { traceId, requireAuth: true });
+    if (!auth.ok) return auth.response;
+
     const { id } = await params;
+    if (auth.partnerProfile) {
+      const existing = await getCustomerById(id);
+      if (existing.partner_id !== auth.partnerProfile.partner_id) {
+        return createAuthErrorResponse('FORBIDDEN', 'Anda tidak memiliki izin untuk menghapus data pelanggan milik partner lain.', traceId, 403);
+      }
+    }
+
     await deleteCustomer(id);
 
     return NextResponse.json(

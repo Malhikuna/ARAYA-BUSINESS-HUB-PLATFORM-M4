@@ -1,3 +1,4 @@
+import { formatTanggalWaktu } from "@/lib/format";
 import {
   MARGIN_X,
   CONTENT_WIDTH,
@@ -21,6 +22,8 @@ export interface PdfColumnDef {
   font: "F1" | "F2" | "F3";
   fontSize: number;
   color: [number, number, number];
+  align?: "left" | "right";
+  width?: number;
 }
 
 export interface TabularReportConfig {
@@ -35,6 +38,10 @@ export interface TabularReportConfig {
   columns: PdfColumnDef[];
   rows: string[][];
   emptyMessage: string;
+  footerNote?: {
+    title: string;
+    body: string;
+  };
 }
 
 export function wrapColumnText(text: string, maxChars: number): string[] {
@@ -78,17 +85,21 @@ export function wrapColumnText(text: string, maxChars: number): string[] {
   return lines.length > 0 ? lines : ["-"];
 }
 
+function resolveColumnTextX(col: PdfColumnDef, text: string, fontSize: number): number {
+  if (col.align !== "right" || !col.width) return col.x;
+  const approxWidth = text.length * fontSize * 0.52;
+  return Math.max(col.x, col.x + col.width - approxWidth);
+}
+
 export function buildTabularReportPdfBytes(config: TabularReportConfig): Uint8Array {
-  const formattedDate = new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(config.exportedAt);
+  const formattedDate = formatTanggalWaktu(config.exportedAt);
 
   const pagesCommands: string[][] = [];
   let currentCommands: string[] = [];
+
+  const summaryFilterLines = wrapColumnText(config.filterSummaryLine, 134);
+  const extraHeaderHeight = Math.max(0, summaryFilterLines.length - 1) * 9.5;
+  const headerDividerY = 80 + extraHeaderHeight;
 
   const renderPageHeader = (cmds: string[]) => {
     cmds.push("0.098 0.216 0.427 rg");
@@ -102,15 +113,17 @@ export function buildTabularReportPdfBytes(config: TabularReportConfig): Uint8Ar
       drawText(config.subtitle, MARGIN_X + 36, 59, "F1", 8.5, COLOR_SLATE_500)
     );
     cmds.push(
-      drawText(`Dicetak: ${formattedDate}`, 355, 45, "F1", 8, COLOR_SLATE_700)
+      drawText(`Dicetak: ${formattedDate}`, 380, 46, "F1", 8, COLOR_SLATE_700)
     );
-    cmds.push(
-      drawText(config.filterSummaryLine, 355, 58, "F1", 7.5, COLOR_SLATE_500)
-    );
+    summaryFilterLines.forEach((line, idx) => {
+      cmds.push(
+        drawText(line, MARGIN_X, 73 + idx * 9.5, "F1", 7.5, COLOR_SLATE_500)
+      );
+    });
 
     cmds.push("0.85 0.88 0.92 RG");
     cmds.push("1 w");
-    cmds.push(drawLine(MARGIN_X, 72, TABLE_RIGHT_X, 72));
+    cmds.push(drawLine(MARGIN_X, headerDividerY, TABLE_RIGHT_X, headerDividerY));
   };
 
   const startNewPage = () => {
@@ -122,7 +135,7 @@ export function buildTabularReportPdfBytes(config: TabularReportConfig): Uint8Ar
   startNewPage();
 
   const cardWidth = (CONTENT_WIDTH - 24) / 3;
-  const cardY = 84;
+  const cardY = headerDividerY + 10;
   const cardH = 46;
 
   config.summaryCards.forEach((card, idx) => {
@@ -145,7 +158,7 @@ export function buildTabularReportPdfBytes(config: TabularReportConfig): Uint8Ar
     );
   });
 
-  let cursorY = 144;
+  let cursorY = cardY + cardH + 14;
   const renderTableHeader = (cmds: string[], topY: number) => {
     cmds.push("0.94 0.96 0.98 rg");
     cmds.push(drawRect(MARGIN_X, topY, CONTENT_WIDTH, 22, "f"));
@@ -154,10 +167,11 @@ export function buildTabularReportPdfBytes(config: TabularReportConfig): Uint8Ar
     cmds.push(drawRect(MARGIN_X, topY, CONTENT_WIDTH, 22, "S"));
 
     config.columns.forEach((col) => {
+      const headerLabel = col.header.toUpperCase();
       cmds.push(
         drawText(
-          col.header.toUpperCase(),
-          col.x,
+          headerLabel,
+          resolveColumnTextX(col, headerLabel, 7.5),
           topY + 14,
           "F2",
           7.5,
@@ -196,7 +210,7 @@ export function buildTabularReportPdfBytes(config: TabularReportConfig): Uint8Ar
 
       if (cursorY + rowHeight > 780) {
         startNewPage();
-        cursorY = 88;
+        cursorY = headerDividerY + 16;
         renderTableHeader(currentCommands, cursorY);
         cursorY += 22;
       }
@@ -223,7 +237,7 @@ export function buildTabularReportPdfBytes(config: TabularReportConfig): Uint8Ar
           currentCommands.push(
             drawText(
               lineText,
-              col.x,
+              resolveColumnTextX(col, lineText, col.fontSize),
               cursorY + 12 + lIdx * 10,
               col.font,
               col.fontSize,
@@ -234,6 +248,29 @@ export function buildTabularReportPdfBytes(config: TabularReportConfig): Uint8Ar
       });
 
       cursorY += rowHeight;
+    });
+  }
+
+  if (config.footerNote && config.footerNote.body.trim()) {
+    const noteLines = wrapColumnText(config.footerNote.body, 112);
+    const boxHeight = Math.max(36, 22 + noteLines.length * 11);
+    if (cursorY + boxHeight + 14 > 785) {
+      startNewPage();
+      cursorY = headerDividerY + 16;
+    } else {
+      cursorY += 12;
+    }
+    currentCommands.push("0.97 0.98 0.99 rg");
+    currentCommands.push("0.86 0.90 0.95 RG");
+    currentCommands.push("0.7 w");
+    currentCommands.push(drawRect(MARGIN_X, cursorY, CONTENT_WIDTH, boxHeight, "B"));
+    currentCommands.push(
+      drawText(config.footerNote.title, MARGIN_X + 10, cursorY + 13, "F2", 8.5, COLOR_SLATE_900)
+    );
+    noteLines.forEach((line, idx) => {
+      currentCommands.push(
+        drawText(line, MARGIN_X + 10, cursorY + 25 + idx * 11, "F1", 8, COLOR_SLATE_700)
+      );
     });
   }
 

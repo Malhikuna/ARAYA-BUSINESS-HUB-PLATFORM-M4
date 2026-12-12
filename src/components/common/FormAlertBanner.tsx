@@ -11,8 +11,8 @@ export interface FormAlertBannerProps {
 }
 
 /**
- * Banner notifikasi peringatan / error formulir yang dapat ditutup otomatis atau manual.
- * Default auto-dismiss: 5000ms (5 detik) sesuai standar UX alert industri.
+ * Banner notifikasi peringatan / error formulir yang dapat ditutup manual (tombol X)
+ * atau otomatis bila `autoDismissMs > 0`.
  */
 export function FormAlertBanner({
   visible,
@@ -20,7 +20,7 @@ export function FormAlertBanner({
   description = "Lengkapi kolom yang ditandai merah, lalu simpan lagi.",
   onClose,
   className = "mb-6",
-  autoDismissMs = 5000,
+  autoDismissMs = 0,
 }: FormAlertBannerProps) {
   useEffect(() => {
     if (!visible || !onClose || !autoDismissMs || autoDismissMs <= 0) return;
@@ -59,6 +59,7 @@ export function FormAlertBanner({
           onClick={onClose}
           className="text-red-400 hover:text-red-700 transition-colors p-1 rounded-lg cursor-pointer shrink-0 -mr-1 -mt-1"
           aria-label="Tutup notifikasi"
+          suppressHydrationWarning
         >
           <X className="w-4 h-4" />
         </button>

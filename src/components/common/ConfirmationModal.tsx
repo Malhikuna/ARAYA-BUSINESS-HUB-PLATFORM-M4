@@ -11,6 +11,7 @@ export interface ConfirmationModalProps {
   subtitle?: string;
   description: string;
   confirmLabel: string;
+  confirmDisabled?: boolean;
   cancelLabel?: string;
   variant?: ConfirmationModalVariant;
   onConfirm: () => void;
@@ -24,6 +25,7 @@ export function ConfirmationModal({
   subtitle = "Konfirmasi tindakan sebelum melanjutkan",
   description,
   confirmLabel,
+  confirmDisabled = false,
   cancelLabel = "Batal",
   variant = "primary",
   onConfirm,
@@ -98,6 +100,7 @@ export function ConfirmationModal({
             onClick={onCancel}
             aria-label="Tutup dialog konfirmasi"
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            suppressHydrationWarning
           >
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
@@ -124,13 +127,16 @@ export function ConfirmationModal({
             type="button"
             onClick={onCancel}
             className="px-4 h-10 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-300 transition-colors cursor-pointer"
+            suppressHydrationWarning
           >
             {cancelLabel}
           </button>
           <button
             type="button"
+            disabled={confirmDisabled}
             onClick={onConfirm}
-            className={`px-5 h-10 rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer ${confirmButtonStyle}`}
+            className={`px-5 h-10 rounded-xl text-xs font-semibold shadow-xs transition-all ${confirmDisabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer"} ${confirmButtonStyle}`}
+            suppressHydrationWarning
           >
             {confirmLabel}
           </button>

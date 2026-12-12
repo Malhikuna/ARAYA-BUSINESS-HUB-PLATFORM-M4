@@ -1,35 +1,136 @@
 "use client";
 
-import React, { useSyncExternalStore, Suspense } from "react";
+import React, { useEffect, useState, useSyncExternalStore, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { AlertCircle } from "lucide-react";
-import { findProductById, saveUpdatedProductToStorage, getStoredBusinessMode } from "@/lib/data/mock-products";
+import {
+  findProductById,
+  fetchProductByIdFromDatabase,
+  saveUpdatedProductToStorage,
+} from "@/lib/data/mock-products";
 import { ProductCategory, ProductItem, BusinessMode } from "@/types/product";
-import { ProductFormView, ProductFormValues } from "@/components/produk/ProductFormView";
+import { resolveCatalogBusinessMode } from "@/lib/product-filter";
+import { ProductFormView, ProductFormValues, ProductSaveResult } from "@/components/produk/ProductFormView";
+import { AccessRestrictedCard } from "@/components/common/AccessRestrictedCard";
+import { mapServerProductFieldErrors } from "@/lib/product-form-validation";
+import { useDevRole } from "@/lib/auth/dev-role";
+import {
+  SEEDED_PARTNER_JASA_ID,
+  SEEDED_PARTNER_PRODUK_ID,
+} from "@/lib/services/partner-directory";
+import { useFreshForm } from "@/lib/use-fresh-form";
 
-const MAX_PRICE_DIGITS = 15;
+const MAX_PRICE_DIGITS = 12;
 const emptySubscribe = () => () => {};
 
 function useIsMounted(): boolean {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
+  return useSyncExternalStore(emptySubscribe, () => true, () => false);
+}
+
+function resolveCatalogEditRestriction(params: {
+  activeRole: string;
+  activePartnerId?: string;
+  product: ProductItem | null;
+  itemPartnerId?: string;
+  apiForbidden: boolean;
+  apiMessage?: string;
+}): { title: string; description: string } | null {
+  const { activeRole, activePartnerId, product, itemPartnerId, apiForbidden, apiMessage } = params;
+  if (product) {
+    if (activeRole === "PARTNER_PRODUCT" && product.category !== "Produk") {
+      return {
+        title: "Akses Khusus Partner Jasa",
+        description: "Item ini merupakan layanan jasa dan hanya dapat diubah oleh akun Partner Jasa.",
+      };
+    }
+    if (activeRole === "PARTNER_SERVICE" && product.category !== "Jasa") {
+      return {
+        title: "Akses Khusus Partner Produk",
+        description: "Item ini merupakan produk barang dan hanya dapat diubah oleh akun Partner Produk.",
+      };
+    }
+    if (activePartnerId && itemPartnerId && itemPartnerId.toLowerCase() !== activePartnerId.toLowerCase()) {
+      const label = activeRole === "PARTNER_SERVICE" ? "layanan jasa" : "produk";
+      return {
+        title: "Data Milik Partner Lain",
+        description: `Anda tidak memiliki izin untuk mengubah ${label} milik partner lain.`,
+      };
+    }
+  }
+  if (apiForbidden) {
+    const rawMsg = apiMessage || "Anda tidak memiliki izin untuk mengubah item katalog ini.";
+    const msg = rawMsg.replace(/untuk mengakses /i, "untuk mengubah ");
+    const lower = msg.toLowerCase();
+    const title = lower.includes("partner jasa")
+      ? "Akses Khusus Partner Jasa"
+      : lower.includes("partner produk")
+      ? "Akses Khusus Partner Produk"
+      : "Data Milik Partner Lain";
+    return { title, description: msg };
+  }
+  return null;
 }
 
 function UbahProdukContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const { formKey, leaveForm } = useFreshForm();
   const isMounted = useIsMounted();
   const routeParams = useParams<{ id: string }>();
+  const { activeRole, activePartnerId: sessionPartnerId, tipeUsaha, profile } = useDevRole();
   const productId = routeParams?.id ? decodeURIComponent(routeParams.id) : "";
-  const queryMode = searchParams.get("mode") as BusinessMode | null;
-  const businessMode: BusinessMode =
-    queryMode === "Produk" || queryMode === "Jasa" ? queryMode : getStoredBusinessMode();
+  const businessMode: BusinessMode = resolveCatalogBusinessMode(
+    activeRole,
+    tipeUsaha,
+    "Semua"
+  );
 
-  if (!isMounted) {
+  const activePartnerId = sessionPartnerId ?? undefined;
+
+  const cachedProduct = isMounted ? findProductById(productId) : null;
+  const isUuidId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId);
+  const [apiFetchState, setApiFetchState] = useState<{
+    key: string;
+    item: ProductItem | null;
+    forbidden: boolean;
+    message?: string;
+  } | null>(null);
+  const fetchKey = `${productId}:${activeRole}`;
+  const needsApiFetch = Boolean(isMounted && !cachedProduct && isUuidId);
+
+  useEffect(() => {
+    if (!needsApiFetch) return;
+    let active = true;
+    fetchProductByIdFromDatabase(productId).then((res) => {
+      if (!active) return;
+      setApiFetchState({
+        key: fetchKey,
+        item: res.ok ? res.item : null,
+        forbidden: !res.ok && res.status === 403,
+        message: !res.ok ? res.message : undefined,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [needsApiFetch, productId, fetchKey]);
+
+  const resolvedApi = apiFetchState?.key === fetchKey ? apiFetchState : null;
+  const isLoadingApi = needsApiFetch && !resolvedApi;
+  const product = cachedProduct || resolvedApi?.item || null;
+  const itemPartnerId = product
+    ? product.partnerId ||
+      (product.category === "Jasa" ? SEEDED_PARTNER_JASA_ID : SEEDED_PARTNER_PRODUK_ID)
+    : undefined;
+  const restriction = resolveCatalogEditRestriction({
+    activeRole,
+    activePartnerId,
+    product,
+    itemPartnerId,
+    apiForbidden: Boolean(resolvedApi?.forbidden),
+    apiMessage: resolvedApi?.message,
+  });
+
+  if (!isMounted || isLoadingApi) {
     return (
       <div className="bg-white rounded-2xl p-12 border border-slate-100 shadow-xs text-center max-w-md mx-auto my-12 space-y-3">
         <div className="w-8 h-8 rounded-full border-2 border-[#19376d] border-t-transparent animate-spin mx-auto" />
@@ -38,7 +139,22 @@ function UbahProdukContent() {
     );
   }
 
-  const product = findProductById(productId);
+  if (restriction) {
+    const catalogLabel = activeRole === "PARTNER_SERVICE" ? "Katalog Jasa" : "Katalog Produk";
+    return (
+      <AccessRestrictedCard
+        title={restriction.title}
+        description={restriction.description}
+        roleLabel={profile.roleLabel}
+        backHref="/produk"
+        backLabel={`Kembali ke ${catalogLabel}`}
+        breadcrumbItems={[
+          { label: activeRole === "PARTNER_SERVICE" ? "Jasa" : "Produk", href: "/produk" },
+          { label: "Akses Dibatasi" },
+        ]}
+      />
+    );
+  }
 
   if (!product) {
     return (
@@ -48,9 +164,7 @@ function UbahProdukContent() {
         </div>
         <div>
           <h2 className="text-base font-heading font-bold text-slate-900">Item Katalog Tidak Ditemukan</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Data item dengan ID tersebut tidak ditemukan di katalog.
-          </p>
+          <p className="text-xs text-slate-500 mt-1">Data item dengan ID tersebut tidak ditemukan di katalog.</p>
         </div>
         <Link
           href="/produk"
@@ -64,7 +178,7 @@ function UbahProdukContent() {
 
   const initialIntegerPrice = product.price.split(".")[0].replace(/\D/g, "").slice(0, MAX_PRICE_DIGITS);
 
-  const handleConfirmSave = (form: ProductFormValues) => {
+  const handleConfirmSave = async (form: ProductFormValues): Promise<ProductSaveResult | void> => {
     const validCategory = form.category as ProductCategory;
     const isProduct = validCategory === "Produk";
     const updatedItem: ProductItem = {
@@ -75,21 +189,26 @@ function UbahProdukContent() {
       price: `${form.price.trim()}.00`,
       stock: isProduct ? (parseInt(form.stock || "0", 10) || 0) : undefined,
       unit: form.unit?.trim() || (isProduct ? "Unit" : "Paket"),
-      description:
-        form.description.trim() ||
-        `Item ${validCategory.toLowerCase()} terdaftar untuk transaksi penawaran dan faktur.`,
+      description: form.description.trim(),
     };
-    saveUpdatedProductToStorage(updatedItem);
-    router.push("/produk");
+    const result = await saveUpdatedProductToStorage(updatedItem);
+    if (!result.ok) {
+      return {
+        error: result.message || "Gagal memperbarui data item katalog di server.",
+        fields: mapServerProductFieldErrors(result.fields),
+      };
+    }
+    leaveForm("/produk");
   };
 
   return (
     <ProductFormView
-      key={product.id}
+      key={`${product.id}-${formKey}-${activeRole}-${businessMode}`}
       mode="edit"
       businessMode={businessMode}
       sku={product.sku}
       initialValues={{
+        partnerId: itemPartnerId,
         name: product.name,
         category: product.category,
         status: product.status,
@@ -98,7 +217,7 @@ function UbahProdukContent() {
         stock: product.stock !== undefined ? String(product.stock) : "0",
         unit: product.unit || (product.category === "Produk" ? "Unit" : "Paket"),
       }}
-      onCancel={() => router.push("/produk")}
+      onCancel={() => leaveForm("/produk")}
       onConfirmSave={handleConfirmSave}
     />
   );
@@ -106,13 +225,7 @@ function UbahProdukContent() {
 
 export default function UbahProdukPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-8 text-xs text-slate-500 flex items-center justify-center">
-          Memuat data item katalog...
-        </div>
-      }
-    >
+    <Suspense fallback={<div className="p-8 text-xs text-slate-500 flex items-center justify-center">Memuat data item katalog...</div>}>
       <UbahProdukContent />
     </Suspense>
   );

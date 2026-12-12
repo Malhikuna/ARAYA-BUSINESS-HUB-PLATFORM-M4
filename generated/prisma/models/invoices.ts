@@ -44,6 +44,7 @@ export type InvoicesSumAggregateOutputType = {
 export type InvoicesMinAggregateOutputType = {
   id: string | null
   invoice_number: string | null
+  tracking_code: string | null
   quotation_id: string | null
   order_id: string | null
   customer_id: string | null
@@ -56,8 +57,10 @@ export type InvoicesMinAggregateOutputType = {
   tax_amount: runtime.Decimal | null
   total_amount: runtime.Decimal | null
   paid_at: Date | null
+  sent_at: Date | null
   payment_method: string | null
   snap_token: string | null
+  shipping_address: string | null
   created_at: Date | null
   updated_at: Date | null
 }
@@ -65,6 +68,7 @@ export type InvoicesMinAggregateOutputType = {
 export type InvoicesMaxAggregateOutputType = {
   id: string | null
   invoice_number: string | null
+  tracking_code: string | null
   quotation_id: string | null
   order_id: string | null
   customer_id: string | null
@@ -77,8 +81,10 @@ export type InvoicesMaxAggregateOutputType = {
   tax_amount: runtime.Decimal | null
   total_amount: runtime.Decimal | null
   paid_at: Date | null
+  sent_at: Date | null
   payment_method: string | null
   snap_token: string | null
+  shipping_address: string | null
   created_at: Date | null
   updated_at: Date | null
 }
@@ -86,6 +92,7 @@ export type InvoicesMaxAggregateOutputType = {
 export type InvoicesCountAggregateOutputType = {
   id: number
   invoice_number: number
+  tracking_code: number
   quotation_id: number
   order_id: number
   customer_id: number
@@ -98,8 +105,10 @@ export type InvoicesCountAggregateOutputType = {
   tax_amount: number
   total_amount: number
   paid_at: number
+  sent_at: number
   payment_method: number
   snap_token: number
+  shipping_address: number
   created_at: number
   updated_at: number
   _all: number
@@ -123,6 +132,7 @@ export type InvoicesSumAggregateInputType = {
 export type InvoicesMinAggregateInputType = {
   id?: true
   invoice_number?: true
+  tracking_code?: true
   quotation_id?: true
   order_id?: true
   customer_id?: true
@@ -135,8 +145,10 @@ export type InvoicesMinAggregateInputType = {
   tax_amount?: true
   total_amount?: true
   paid_at?: true
+  sent_at?: true
   payment_method?: true
   snap_token?: true
+  shipping_address?: true
   created_at?: true
   updated_at?: true
 }
@@ -144,6 +156,7 @@ export type InvoicesMinAggregateInputType = {
 export type InvoicesMaxAggregateInputType = {
   id?: true
   invoice_number?: true
+  tracking_code?: true
   quotation_id?: true
   order_id?: true
   customer_id?: true
@@ -156,8 +169,10 @@ export type InvoicesMaxAggregateInputType = {
   tax_amount?: true
   total_amount?: true
   paid_at?: true
+  sent_at?: true
   payment_method?: true
   snap_token?: true
+  shipping_address?: true
   created_at?: true
   updated_at?: true
 }
@@ -165,6 +180,7 @@ export type InvoicesMaxAggregateInputType = {
 export type InvoicesCountAggregateInputType = {
   id?: true
   invoice_number?: true
+  tracking_code?: true
   quotation_id?: true
   order_id?: true
   customer_id?: true
@@ -177,8 +193,10 @@ export type InvoicesCountAggregateInputType = {
   tax_amount?: true
   total_amount?: true
   paid_at?: true
+  sent_at?: true
   payment_method?: true
   snap_token?: true
+  shipping_address?: true
   created_at?: true
   updated_at?: true
   _all?: true
@@ -273,6 +291,7 @@ export type invoicesGroupByArgs<ExtArgs extends runtime.Types.Extensions.Interna
 export type InvoicesGroupByOutputType = {
   id: string
   invoice_number: string
+  tracking_code: string
   quotation_id: string | null
   order_id: string | null
   customer_id: string
@@ -285,8 +304,10 @@ export type InvoicesGroupByOutputType = {
   tax_amount: runtime.Decimal
   total_amount: runtime.Decimal
   paid_at: Date | null
+  sent_at: Date | null
   payment_method: string | null
   snap_token: string | null
+  shipping_address: string | null
   created_at: Date
   updated_at: Date
   _count: InvoicesCountAggregateOutputType | null
@@ -317,6 +338,7 @@ export type invoicesWhereInput = {
   NOT?: Prisma.invoicesWhereInput | Prisma.invoicesWhereInput[]
   id?: Prisma.UuidFilter<"invoices"> | string
   invoice_number?: Prisma.StringFilter<"invoices"> | string
+  tracking_code?: Prisma.StringFilter<"invoices"> | string
   quotation_id?: Prisma.UuidNullableFilter<"invoices"> | string | null
   order_id?: Prisma.UuidNullableFilter<"invoices"> | string | null
   customer_id?: Prisma.UuidFilter<"invoices"> | string
@@ -329,11 +351,15 @@ export type invoicesWhereInput = {
   tax_amount?: Prisma.DecimalFilter<"invoices"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFilter<"invoices"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.DateTimeNullableFilter<"invoices"> | Date | string | null
+  sent_at?: Prisma.DateTimeNullableFilter<"invoices"> | Date | string | null
   payment_method?: Prisma.StringNullableFilter<"invoices"> | string | null
   snap_token?: Prisma.StringNullableFilter<"invoices"> | string | null
+  shipping_address?: Prisma.StringNullableFilter<"invoices"> | string | null
   created_at?: Prisma.DateTimeFilter<"invoices"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"invoices"> | Date | string
   invoice_items?: Prisma.Invoice_itemsListRelationFilter
+  payments?: Prisma.PaymentsListRelationFilter
+  webhook_events?: Prisma.Webhook_eventsListRelationFilter
   customers?: Prisma.XOR<Prisma.CustomersScalarRelationFilter, Prisma.customersWhereInput>
   orders?: Prisma.XOR<Prisma.OrdersNullableScalarRelationFilter, Prisma.ordersWhereInput> | null
   quotations?: Prisma.XOR<Prisma.QuotationsNullableScalarRelationFilter, Prisma.quotationsWhereInput> | null
@@ -343,6 +369,7 @@ export type invoicesWhereInput = {
 export type invoicesOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   invoice_number?: Prisma.SortOrder
+  tracking_code?: Prisma.SortOrder
   quotation_id?: Prisma.SortOrderInput | Prisma.SortOrder
   order_id?: Prisma.SortOrderInput | Prisma.SortOrder
   customer_id?: Prisma.SortOrder
@@ -355,11 +382,15 @@ export type invoicesOrderByWithRelationInput = {
   tax_amount?: Prisma.SortOrder
   total_amount?: Prisma.SortOrder
   paid_at?: Prisma.SortOrderInput | Prisma.SortOrder
+  sent_at?: Prisma.SortOrderInput | Prisma.SortOrder
   payment_method?: Prisma.SortOrderInput | Prisma.SortOrder
   snap_token?: Prisma.SortOrderInput | Prisma.SortOrder
+  shipping_address?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
   invoice_items?: Prisma.invoice_itemsOrderByRelationAggregateInput
+  payments?: Prisma.paymentsOrderByRelationAggregateInput
+  webhook_events?: Prisma.webhook_eventsOrderByRelationAggregateInput
   customers?: Prisma.customersOrderByWithRelationInput
   orders?: Prisma.ordersOrderByWithRelationInput
   quotations?: Prisma.quotationsOrderByWithRelationInput
@@ -369,6 +400,7 @@ export type invoicesOrderByWithRelationInput = {
 export type invoicesWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   invoice_number?: string
+  tracking_code?: string
   quotation_id?: string
   order_id?: string
   AND?: Prisma.invoicesWhereInput | Prisma.invoicesWhereInput[]
@@ -384,20 +416,25 @@ export type invoicesWhereUniqueInput = Prisma.AtLeast<{
   tax_amount?: Prisma.DecimalFilter<"invoices"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFilter<"invoices"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.DateTimeNullableFilter<"invoices"> | Date | string | null
+  sent_at?: Prisma.DateTimeNullableFilter<"invoices"> | Date | string | null
   payment_method?: Prisma.StringNullableFilter<"invoices"> | string | null
   snap_token?: Prisma.StringNullableFilter<"invoices"> | string | null
+  shipping_address?: Prisma.StringNullableFilter<"invoices"> | string | null
   created_at?: Prisma.DateTimeFilter<"invoices"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"invoices"> | Date | string
   invoice_items?: Prisma.Invoice_itemsListRelationFilter
+  payments?: Prisma.PaymentsListRelationFilter
+  webhook_events?: Prisma.Webhook_eventsListRelationFilter
   customers?: Prisma.XOR<Prisma.CustomersScalarRelationFilter, Prisma.customersWhereInput>
   orders?: Prisma.XOR<Prisma.OrdersNullableScalarRelationFilter, Prisma.ordersWhereInput> | null
   quotations?: Prisma.XOR<Prisma.QuotationsNullableScalarRelationFilter, Prisma.quotationsWhereInput> | null
   partner_profiles?: Prisma.XOR<Prisma.Partner_profilesScalarRelationFilter, Prisma.partner_profilesWhereInput>
-}, "id" | "invoice_number" | "quotation_id" | "order_id">
+}, "id" | "invoice_number" | "tracking_code" | "quotation_id" | "order_id">
 
 export type invoicesOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   invoice_number?: Prisma.SortOrder
+  tracking_code?: Prisma.SortOrder
   quotation_id?: Prisma.SortOrderInput | Prisma.SortOrder
   order_id?: Prisma.SortOrderInput | Prisma.SortOrder
   customer_id?: Prisma.SortOrder
@@ -410,8 +447,10 @@ export type invoicesOrderByWithAggregationInput = {
   tax_amount?: Prisma.SortOrder
   total_amount?: Prisma.SortOrder
   paid_at?: Prisma.SortOrderInput | Prisma.SortOrder
+  sent_at?: Prisma.SortOrderInput | Prisma.SortOrder
   payment_method?: Prisma.SortOrderInput | Prisma.SortOrder
   snap_token?: Prisma.SortOrderInput | Prisma.SortOrder
+  shipping_address?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
   _count?: Prisma.invoicesCountOrderByAggregateInput
@@ -427,6 +466,7 @@ export type invoicesScalarWhereWithAggregatesInput = {
   NOT?: Prisma.invoicesScalarWhereWithAggregatesInput | Prisma.invoicesScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"invoices"> | string
   invoice_number?: Prisma.StringWithAggregatesFilter<"invoices"> | string
+  tracking_code?: Prisma.StringWithAggregatesFilter<"invoices"> | string
   quotation_id?: Prisma.UuidNullableWithAggregatesFilter<"invoices"> | string | null
   order_id?: Prisma.UuidNullableWithAggregatesFilter<"invoices"> | string | null
   customer_id?: Prisma.UuidWithAggregatesFilter<"invoices"> | string
@@ -439,8 +479,10 @@ export type invoicesScalarWhereWithAggregatesInput = {
   tax_amount?: Prisma.DecimalWithAggregatesFilter<"invoices"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalWithAggregatesFilter<"invoices"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.DateTimeNullableWithAggregatesFilter<"invoices"> | Date | string | null
+  sent_at?: Prisma.DateTimeNullableWithAggregatesFilter<"invoices"> | Date | string | null
   payment_method?: Prisma.StringNullableWithAggregatesFilter<"invoices"> | string | null
   snap_token?: Prisma.StringNullableWithAggregatesFilter<"invoices"> | string | null
+  shipping_address?: Prisma.StringNullableWithAggregatesFilter<"invoices"> | string | null
   created_at?: Prisma.DateTimeWithAggregatesFilter<"invoices"> | Date | string
   updated_at?: Prisma.DateTimeWithAggregatesFilter<"invoices"> | Date | string
 }
@@ -448,6 +490,7 @@ export type invoicesScalarWhereWithAggregatesInput = {
 export type invoicesCreateInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   invoice_date?: Date | string
   due_date?: Date | string | null
   status?: string
@@ -456,11 +499,15 @@ export type invoicesCreateInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
   invoice_items?: Prisma.invoice_itemsCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsCreateNestedManyWithoutInvoicesInput
   customers: Prisma.customersCreateNestedOneWithoutInvoicesInput
   orders?: Prisma.ordersCreateNestedOneWithoutInvoicesInput
   quotations?: Prisma.quotationsCreateNestedOneWithoutInvoicesInput
@@ -470,6 +517,7 @@ export type invoicesCreateInput = {
 export type invoicesUncheckedCreateInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   quotation_id?: string | null
   order_id?: string | null
   customer_id: string
@@ -482,16 +530,21 @@ export type invoicesUncheckedCreateInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
   invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsUncheckedCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsUncheckedCreateNestedManyWithoutInvoicesInput
 }
 
 export type invoicesUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -500,11 +553,15 @@ export type invoicesUpdateInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoice_items?: Prisma.invoice_itemsUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUpdateManyWithoutInvoicesNestedInput
   customers?: Prisma.customersUpdateOneRequiredWithoutInvoicesNestedInput
   orders?: Prisma.ordersUpdateOneWithoutInvoicesNestedInput
   quotations?: Prisma.quotationsUpdateOneWithoutInvoicesNestedInput
@@ -514,6 +571,7 @@ export type invoicesUpdateInput = {
 export type invoicesUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   quotation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   order_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -526,16 +584,21 @@ export type invoicesUncheckedUpdateInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUncheckedUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUncheckedUpdateManyWithoutInvoicesNestedInput
 }
 
 export type invoicesCreateManyInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   quotation_id?: string | null
   order_id?: string | null
   customer_id: string
@@ -548,8 +611,10 @@ export type invoicesCreateManyInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
 }
@@ -557,6 +622,7 @@ export type invoicesCreateManyInput = {
 export type invoicesUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -565,8 +631,10 @@ export type invoicesUpdateManyMutationInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -574,6 +642,7 @@ export type invoicesUpdateManyMutationInput = {
 export type invoicesUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   quotation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   order_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -586,8 +655,10 @@ export type invoicesUncheckedUpdateManyInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -610,6 +681,7 @@ export type InvoicesScalarRelationFilter = {
 export type invoicesCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   invoice_number?: Prisma.SortOrder
+  tracking_code?: Prisma.SortOrder
   quotation_id?: Prisma.SortOrder
   order_id?: Prisma.SortOrder
   customer_id?: Prisma.SortOrder
@@ -622,8 +694,10 @@ export type invoicesCountOrderByAggregateInput = {
   tax_amount?: Prisma.SortOrder
   total_amount?: Prisma.SortOrder
   paid_at?: Prisma.SortOrder
+  sent_at?: Prisma.SortOrder
   payment_method?: Prisma.SortOrder
   snap_token?: Prisma.SortOrder
+  shipping_address?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
 }
@@ -638,6 +712,7 @@ export type invoicesAvgOrderByAggregateInput = {
 export type invoicesMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   invoice_number?: Prisma.SortOrder
+  tracking_code?: Prisma.SortOrder
   quotation_id?: Prisma.SortOrder
   order_id?: Prisma.SortOrder
   customer_id?: Prisma.SortOrder
@@ -650,8 +725,10 @@ export type invoicesMaxOrderByAggregateInput = {
   tax_amount?: Prisma.SortOrder
   total_amount?: Prisma.SortOrder
   paid_at?: Prisma.SortOrder
+  sent_at?: Prisma.SortOrder
   payment_method?: Prisma.SortOrder
   snap_token?: Prisma.SortOrder
+  shipping_address?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
 }
@@ -659,6 +736,7 @@ export type invoicesMaxOrderByAggregateInput = {
 export type invoicesMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   invoice_number?: Prisma.SortOrder
+  tracking_code?: Prisma.SortOrder
   quotation_id?: Prisma.SortOrder
   order_id?: Prisma.SortOrder
   customer_id?: Prisma.SortOrder
@@ -671,8 +749,10 @@ export type invoicesMinOrderByAggregateInput = {
   tax_amount?: Prisma.SortOrder
   total_amount?: Prisma.SortOrder
   paid_at?: Prisma.SortOrder
+  sent_at?: Prisma.SortOrder
   payment_method?: Prisma.SortOrder
   snap_token?: Prisma.SortOrder
+  shipping_address?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
 }
@@ -791,6 +871,36 @@ export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
 }
 
+export type invoicesCreateNestedOneWithoutPaymentsInput = {
+  create?: Prisma.XOR<Prisma.invoicesCreateWithoutPaymentsInput, Prisma.invoicesUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.invoicesCreateOrConnectWithoutPaymentsInput
+  connect?: Prisma.invoicesWhereUniqueInput
+}
+
+export type invoicesUpdateOneRequiredWithoutPaymentsNestedInput = {
+  create?: Prisma.XOR<Prisma.invoicesCreateWithoutPaymentsInput, Prisma.invoicesUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.invoicesCreateOrConnectWithoutPaymentsInput
+  upsert?: Prisma.invoicesUpsertWithoutPaymentsInput
+  connect?: Prisma.invoicesWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.invoicesUpdateToOneWithWhereWithoutPaymentsInput, Prisma.invoicesUpdateWithoutPaymentsInput>, Prisma.invoicesUncheckedUpdateWithoutPaymentsInput>
+}
+
+export type invoicesCreateNestedOneWithoutWebhook_eventsInput = {
+  create?: Prisma.XOR<Prisma.invoicesCreateWithoutWebhook_eventsInput, Prisma.invoicesUncheckedCreateWithoutWebhook_eventsInput>
+  connectOrCreate?: Prisma.invoicesCreateOrConnectWithoutWebhook_eventsInput
+  connect?: Prisma.invoicesWhereUniqueInput
+}
+
+export type invoicesUpdateOneWithoutWebhook_eventsNestedInput = {
+  create?: Prisma.XOR<Prisma.invoicesCreateWithoutWebhook_eventsInput, Prisma.invoicesUncheckedCreateWithoutWebhook_eventsInput>
+  connectOrCreate?: Prisma.invoicesCreateOrConnectWithoutWebhook_eventsInput
+  upsert?: Prisma.invoicesUpsertWithoutWebhook_eventsInput
+  disconnect?: Prisma.invoicesWhereInput | boolean
+  delete?: Prisma.invoicesWhereInput | boolean
+  connect?: Prisma.invoicesWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.invoicesUpdateToOneWithWhereWithoutWebhook_eventsInput, Prisma.invoicesUpdateWithoutWebhook_eventsInput>, Prisma.invoicesUncheckedUpdateWithoutWebhook_eventsInput>
+}
+
 export type invoicesCreateNestedOneWithoutOrdersInput = {
   create?: Prisma.XOR<Prisma.invoicesCreateWithoutOrdersInput, Prisma.invoicesUncheckedCreateWithoutOrdersInput>
   connectOrCreate?: Prisma.invoicesCreateOrConnectWithoutOrdersInput
@@ -858,6 +968,7 @@ export type invoicesUncheckedUpdateOneWithoutQuotationsNestedInput = {
 export type invoicesCreateWithoutPartner_profilesInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   invoice_date?: Date | string
   due_date?: Date | string | null
   status?: string
@@ -866,11 +977,15 @@ export type invoicesCreateWithoutPartner_profilesInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
   invoice_items?: Prisma.invoice_itemsCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsCreateNestedManyWithoutInvoicesInput
   customers: Prisma.customersCreateNestedOneWithoutInvoicesInput
   orders?: Prisma.ordersCreateNestedOneWithoutInvoicesInput
   quotations?: Prisma.quotationsCreateNestedOneWithoutInvoicesInput
@@ -879,6 +994,7 @@ export type invoicesCreateWithoutPartner_profilesInput = {
 export type invoicesUncheckedCreateWithoutPartner_profilesInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   quotation_id?: string | null
   order_id?: string | null
   customer_id: string
@@ -890,11 +1006,15 @@ export type invoicesUncheckedCreateWithoutPartner_profilesInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
   invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsUncheckedCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsUncheckedCreateNestedManyWithoutInvoicesInput
 }
 
 export type invoicesCreateOrConnectWithoutPartner_profilesInput = {
@@ -929,6 +1049,7 @@ export type invoicesScalarWhereInput = {
   NOT?: Prisma.invoicesScalarWhereInput | Prisma.invoicesScalarWhereInput[]
   id?: Prisma.UuidFilter<"invoices"> | string
   invoice_number?: Prisma.StringFilter<"invoices"> | string
+  tracking_code?: Prisma.StringFilter<"invoices"> | string
   quotation_id?: Prisma.UuidNullableFilter<"invoices"> | string | null
   order_id?: Prisma.UuidNullableFilter<"invoices"> | string | null
   customer_id?: Prisma.UuidFilter<"invoices"> | string
@@ -941,8 +1062,10 @@ export type invoicesScalarWhereInput = {
   tax_amount?: Prisma.DecimalFilter<"invoices"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFilter<"invoices"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.DateTimeNullableFilter<"invoices"> | Date | string | null
+  sent_at?: Prisma.DateTimeNullableFilter<"invoices"> | Date | string | null
   payment_method?: Prisma.StringNullableFilter<"invoices"> | string | null
   snap_token?: Prisma.StringNullableFilter<"invoices"> | string | null
+  shipping_address?: Prisma.StringNullableFilter<"invoices"> | string | null
   created_at?: Prisma.DateTimeFilter<"invoices"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"invoices"> | Date | string
 }
@@ -950,6 +1073,7 @@ export type invoicesScalarWhereInput = {
 export type invoicesCreateWithoutCustomersInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   invoice_date?: Date | string
   due_date?: Date | string | null
   status?: string
@@ -958,11 +1082,15 @@ export type invoicesCreateWithoutCustomersInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
   invoice_items?: Prisma.invoice_itemsCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsCreateNestedManyWithoutInvoicesInput
   orders?: Prisma.ordersCreateNestedOneWithoutInvoicesInput
   quotations?: Prisma.quotationsCreateNestedOneWithoutInvoicesInput
   partner_profiles: Prisma.partner_profilesCreateNestedOneWithoutInvoicesInput
@@ -971,6 +1099,7 @@ export type invoicesCreateWithoutCustomersInput = {
 export type invoicesUncheckedCreateWithoutCustomersInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   quotation_id?: string | null
   order_id?: string | null
   partner_id: string
@@ -982,11 +1111,15 @@ export type invoicesUncheckedCreateWithoutCustomersInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
   invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsUncheckedCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsUncheckedCreateNestedManyWithoutInvoicesInput
 }
 
 export type invoicesCreateOrConnectWithoutCustomersInput = {
@@ -1018,6 +1151,7 @@ export type invoicesUpdateManyWithWhereWithoutCustomersInput = {
 export type invoicesCreateWithoutInvoice_itemsInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   invoice_date?: Date | string
   due_date?: Date | string | null
   status?: string
@@ -1026,10 +1160,14 @@ export type invoicesCreateWithoutInvoice_itemsInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
+  payments?: Prisma.paymentsCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsCreateNestedManyWithoutInvoicesInput
   customers: Prisma.customersCreateNestedOneWithoutInvoicesInput
   orders?: Prisma.ordersCreateNestedOneWithoutInvoicesInput
   quotations?: Prisma.quotationsCreateNestedOneWithoutInvoicesInput
@@ -1039,6 +1177,7 @@ export type invoicesCreateWithoutInvoice_itemsInput = {
 export type invoicesUncheckedCreateWithoutInvoice_itemsInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   quotation_id?: string | null
   order_id?: string | null
   customer_id: string
@@ -1051,10 +1190,14 @@ export type invoicesUncheckedCreateWithoutInvoice_itemsInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
+  payments?: Prisma.paymentsUncheckedCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsUncheckedCreateNestedManyWithoutInvoicesInput
 }
 
 export type invoicesCreateOrConnectWithoutInvoice_itemsInput = {
@@ -1076,6 +1219,7 @@ export type invoicesUpdateToOneWithWhereWithoutInvoice_itemsInput = {
 export type invoicesUpdateWithoutInvoice_itemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1084,10 +1228,14 @@ export type invoicesUpdateWithoutInvoice_itemsInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  payments?: Prisma.paymentsUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUpdateManyWithoutInvoicesNestedInput
   customers?: Prisma.customersUpdateOneRequiredWithoutInvoicesNestedInput
   orders?: Prisma.ordersUpdateOneWithoutInvoicesNestedInput
   quotations?: Prisma.quotationsUpdateOneWithoutInvoicesNestedInput
@@ -1097,6 +1245,7 @@ export type invoicesUpdateWithoutInvoice_itemsInput = {
 export type invoicesUncheckedUpdateWithoutInvoice_itemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   quotation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   order_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1109,15 +1258,20 @@ export type invoicesUncheckedUpdateWithoutInvoice_itemsInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  payments?: Prisma.paymentsUncheckedUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUncheckedUpdateManyWithoutInvoicesNestedInput
 }
 
-export type invoicesCreateWithoutOrdersInput = {
+export type invoicesCreateWithoutPaymentsInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   invoice_date?: Date | string
   due_date?: Date | string | null
   status?: string
@@ -1126,11 +1280,255 @@ export type invoicesCreateWithoutOrdersInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
   invoice_items?: Prisma.invoice_itemsCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsCreateNestedManyWithoutInvoicesInput
+  customers: Prisma.customersCreateNestedOneWithoutInvoicesInput
+  orders?: Prisma.ordersCreateNestedOneWithoutInvoicesInput
+  quotations?: Prisma.quotationsCreateNestedOneWithoutInvoicesInput
+  partner_profiles: Prisma.partner_profilesCreateNestedOneWithoutInvoicesInput
+}
+
+export type invoicesUncheckedCreateWithoutPaymentsInput = {
+  id?: string
+  invoice_number: string
+  tracking_code: string
+  quotation_id?: string | null
+  order_id?: string | null
+  customer_id: string
+  partner_id: string
+  invoice_date?: Date | string
+  due_date?: Date | string | null
+  status?: string
+  subtotal?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  paid_at?: Date | string | null
+  sent_at?: Date | string | null
+  payment_method?: string | null
+  snap_token?: string | null
+  shipping_address?: string | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsUncheckedCreateNestedManyWithoutInvoicesInput
+}
+
+export type invoicesCreateOrConnectWithoutPaymentsInput = {
+  where: Prisma.invoicesWhereUniqueInput
+  create: Prisma.XOR<Prisma.invoicesCreateWithoutPaymentsInput, Prisma.invoicesUncheckedCreateWithoutPaymentsInput>
+}
+
+export type invoicesUpsertWithoutPaymentsInput = {
+  update: Prisma.XOR<Prisma.invoicesUpdateWithoutPaymentsInput, Prisma.invoicesUncheckedUpdateWithoutPaymentsInput>
+  create: Prisma.XOR<Prisma.invoicesCreateWithoutPaymentsInput, Prisma.invoicesUncheckedCreateWithoutPaymentsInput>
+  where?: Prisma.invoicesWhereInput
+}
+
+export type invoicesUpdateToOneWithWhereWithoutPaymentsInput = {
+  where?: Prisma.invoicesWhereInput
+  data: Prisma.XOR<Prisma.invoicesUpdateWithoutPaymentsInput, Prisma.invoicesUncheckedUpdateWithoutPaymentsInput>
+}
+
+export type invoicesUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
+  invoice_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invoice_items?: Prisma.invoice_itemsUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUpdateManyWithoutInvoicesNestedInput
+  customers?: Prisma.customersUpdateOneRequiredWithoutInvoicesNestedInput
+  orders?: Prisma.ordersUpdateOneWithoutInvoicesNestedInput
+  quotations?: Prisma.quotationsUpdateOneWithoutInvoicesNestedInput
+  partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutInvoicesNestedInput
+}
+
+export type invoicesUncheckedUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
+  quotation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  order_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customer_id?: Prisma.StringFieldUpdateOperationsInput | string
+  partner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  invoice_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUncheckedUpdateManyWithoutInvoicesNestedInput
+}
+
+export type invoicesCreateWithoutWebhook_eventsInput = {
+  id?: string
+  invoice_number: string
+  tracking_code: string
+  invoice_date?: Date | string
+  due_date?: Date | string | null
+  status?: string
+  subtotal?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  paid_at?: Date | string | null
+  sent_at?: Date | string | null
+  payment_method?: string | null
+  snap_token?: string | null
+  shipping_address?: string | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  invoice_items?: Prisma.invoice_itemsCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsCreateNestedManyWithoutInvoicesInput
+  customers: Prisma.customersCreateNestedOneWithoutInvoicesInput
+  orders?: Prisma.ordersCreateNestedOneWithoutInvoicesInput
+  quotations?: Prisma.quotationsCreateNestedOneWithoutInvoicesInput
+  partner_profiles: Prisma.partner_profilesCreateNestedOneWithoutInvoicesInput
+}
+
+export type invoicesUncheckedCreateWithoutWebhook_eventsInput = {
+  id?: string
+  invoice_number: string
+  tracking_code: string
+  quotation_id?: string | null
+  order_id?: string | null
+  customer_id: string
+  partner_id: string
+  invoice_date?: Date | string
+  due_date?: Date | string | null
+  status?: string
+  subtotal?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  paid_at?: Date | string | null
+  sent_at?: Date | string | null
+  payment_method?: string | null
+  snap_token?: string | null
+  shipping_address?: string | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsUncheckedCreateNestedManyWithoutInvoicesInput
+}
+
+export type invoicesCreateOrConnectWithoutWebhook_eventsInput = {
+  where: Prisma.invoicesWhereUniqueInput
+  create: Prisma.XOR<Prisma.invoicesCreateWithoutWebhook_eventsInput, Prisma.invoicesUncheckedCreateWithoutWebhook_eventsInput>
+}
+
+export type invoicesUpsertWithoutWebhook_eventsInput = {
+  update: Prisma.XOR<Prisma.invoicesUpdateWithoutWebhook_eventsInput, Prisma.invoicesUncheckedUpdateWithoutWebhook_eventsInput>
+  create: Prisma.XOR<Prisma.invoicesCreateWithoutWebhook_eventsInput, Prisma.invoicesUncheckedCreateWithoutWebhook_eventsInput>
+  where?: Prisma.invoicesWhereInput
+}
+
+export type invoicesUpdateToOneWithWhereWithoutWebhook_eventsInput = {
+  where?: Prisma.invoicesWhereInput
+  data: Prisma.XOR<Prisma.invoicesUpdateWithoutWebhook_eventsInput, Prisma.invoicesUncheckedUpdateWithoutWebhook_eventsInput>
+}
+
+export type invoicesUpdateWithoutWebhook_eventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
+  invoice_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invoice_items?: Prisma.invoice_itemsUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUpdateManyWithoutInvoicesNestedInput
+  customers?: Prisma.customersUpdateOneRequiredWithoutInvoicesNestedInput
+  orders?: Prisma.ordersUpdateOneWithoutInvoicesNestedInput
+  quotations?: Prisma.quotationsUpdateOneWithoutInvoicesNestedInput
+  partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutInvoicesNestedInput
+}
+
+export type invoicesUncheckedUpdateWithoutWebhook_eventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
+  quotation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  order_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customer_id?: Prisma.StringFieldUpdateOperationsInput | string
+  partner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  invoice_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  discount_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUncheckedUpdateManyWithoutInvoicesNestedInput
+}
+
+export type invoicesCreateWithoutOrdersInput = {
+  id?: string
+  invoice_number: string
+  tracking_code: string
+  invoice_date?: Date | string
+  due_date?: Date | string | null
+  status?: string
+  subtotal?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  discount_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  paid_at?: Date | string | null
+  sent_at?: Date | string | null
+  payment_method?: string | null
+  snap_token?: string | null
+  shipping_address?: string | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  invoice_items?: Prisma.invoice_itemsCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsCreateNestedManyWithoutInvoicesInput
   customers: Prisma.customersCreateNestedOneWithoutInvoicesInput
   quotations?: Prisma.quotationsCreateNestedOneWithoutInvoicesInput
   partner_profiles: Prisma.partner_profilesCreateNestedOneWithoutInvoicesInput
@@ -1139,6 +1537,7 @@ export type invoicesCreateWithoutOrdersInput = {
 export type invoicesUncheckedCreateWithoutOrdersInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   quotation_id?: string | null
   customer_id: string
   partner_id: string
@@ -1150,11 +1549,15 @@ export type invoicesUncheckedCreateWithoutOrdersInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
   invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsUncheckedCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsUncheckedCreateNestedManyWithoutInvoicesInput
 }
 
 export type invoicesCreateOrConnectWithoutOrdersInput = {
@@ -1176,6 +1579,7 @@ export type invoicesUpdateToOneWithWhereWithoutOrdersInput = {
 export type invoicesUpdateWithoutOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1184,11 +1588,15 @@ export type invoicesUpdateWithoutOrdersInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoice_items?: Prisma.invoice_itemsUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUpdateManyWithoutInvoicesNestedInput
   customers?: Prisma.customersUpdateOneRequiredWithoutInvoicesNestedInput
   quotations?: Prisma.quotationsUpdateOneWithoutInvoicesNestedInput
   partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutInvoicesNestedInput
@@ -1197,6 +1605,7 @@ export type invoicesUpdateWithoutOrdersInput = {
 export type invoicesUncheckedUpdateWithoutOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   quotation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_id?: Prisma.StringFieldUpdateOperationsInput | string
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1208,16 +1617,21 @@ export type invoicesUncheckedUpdateWithoutOrdersInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUncheckedUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUncheckedUpdateManyWithoutInvoicesNestedInput
 }
 
 export type invoicesCreateWithoutQuotationsInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   invoice_date?: Date | string
   due_date?: Date | string | null
   status?: string
@@ -1226,11 +1640,15 @@ export type invoicesCreateWithoutQuotationsInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
   invoice_items?: Prisma.invoice_itemsCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsCreateNestedManyWithoutInvoicesInput
   customers: Prisma.customersCreateNestedOneWithoutInvoicesInput
   orders?: Prisma.ordersCreateNestedOneWithoutInvoicesInput
   partner_profiles: Prisma.partner_profilesCreateNestedOneWithoutInvoicesInput
@@ -1239,6 +1657,7 @@ export type invoicesCreateWithoutQuotationsInput = {
 export type invoicesUncheckedCreateWithoutQuotationsInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   order_id?: string | null
   customer_id: string
   partner_id: string
@@ -1250,11 +1669,15 @@ export type invoicesUncheckedCreateWithoutQuotationsInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
   invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutInvoicesInput
+  payments?: Prisma.paymentsUncheckedCreateNestedManyWithoutInvoicesInput
+  webhook_events?: Prisma.webhook_eventsUncheckedCreateNestedManyWithoutInvoicesInput
 }
 
 export type invoicesCreateOrConnectWithoutQuotationsInput = {
@@ -1276,6 +1699,7 @@ export type invoicesUpdateToOneWithWhereWithoutQuotationsInput = {
 export type invoicesUpdateWithoutQuotationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1284,11 +1708,15 @@ export type invoicesUpdateWithoutQuotationsInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoice_items?: Prisma.invoice_itemsUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUpdateManyWithoutInvoicesNestedInput
   customers?: Prisma.customersUpdateOneRequiredWithoutInvoicesNestedInput
   orders?: Prisma.ordersUpdateOneWithoutInvoicesNestedInput
   partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutInvoicesNestedInput
@@ -1297,6 +1725,7 @@ export type invoicesUpdateWithoutQuotationsInput = {
 export type invoicesUncheckedUpdateWithoutQuotationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   order_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_id?: Prisma.StringFieldUpdateOperationsInput | string
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1308,16 +1737,21 @@ export type invoicesUncheckedUpdateWithoutQuotationsInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUncheckedUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUncheckedUpdateManyWithoutInvoicesNestedInput
 }
 
 export type invoicesCreateManyPartner_profilesInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   quotation_id?: string | null
   order_id?: string | null
   customer_id: string
@@ -1329,8 +1763,10 @@ export type invoicesCreateManyPartner_profilesInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
 }
@@ -1338,6 +1774,7 @@ export type invoicesCreateManyPartner_profilesInput = {
 export type invoicesUpdateWithoutPartner_profilesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1346,11 +1783,15 @@ export type invoicesUpdateWithoutPartner_profilesInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoice_items?: Prisma.invoice_itemsUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUpdateManyWithoutInvoicesNestedInput
   customers?: Prisma.customersUpdateOneRequiredWithoutInvoicesNestedInput
   orders?: Prisma.ordersUpdateOneWithoutInvoicesNestedInput
   quotations?: Prisma.quotationsUpdateOneWithoutInvoicesNestedInput
@@ -1359,6 +1800,7 @@ export type invoicesUpdateWithoutPartner_profilesInput = {
 export type invoicesUncheckedUpdateWithoutPartner_profilesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   quotation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   order_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1370,16 +1812,21 @@ export type invoicesUncheckedUpdateWithoutPartner_profilesInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUncheckedUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUncheckedUpdateManyWithoutInvoicesNestedInput
 }
 
 export type invoicesUncheckedUpdateManyWithoutPartner_profilesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   quotation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   order_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customer_id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1391,8 +1838,10 @@ export type invoicesUncheckedUpdateManyWithoutPartner_profilesInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1400,6 +1849,7 @@ export type invoicesUncheckedUpdateManyWithoutPartner_profilesInput = {
 export type invoicesCreateManyCustomersInput = {
   id?: string
   invoice_number: string
+  tracking_code: string
   quotation_id?: string | null
   order_id?: string | null
   partner_id: string
@@ -1411,8 +1861,10 @@ export type invoicesCreateManyCustomersInput = {
   tax_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Date | string | null
+  sent_at?: Date | string | null
   payment_method?: string | null
   snap_token?: string | null
+  shipping_address?: string | null
   created_at?: Date | string
   updated_at?: Date | string
 }
@@ -1420,6 +1872,7 @@ export type invoicesCreateManyCustomersInput = {
 export type invoicesUpdateWithoutCustomersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1428,11 +1881,15 @@ export type invoicesUpdateWithoutCustomersInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoice_items?: Prisma.invoice_itemsUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUpdateManyWithoutInvoicesNestedInput
   orders?: Prisma.ordersUpdateOneWithoutInvoicesNestedInput
   quotations?: Prisma.quotationsUpdateOneWithoutInvoicesNestedInput
   partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutInvoicesNestedInput
@@ -1441,6 +1898,7 @@ export type invoicesUpdateWithoutCustomersInput = {
 export type invoicesUncheckedUpdateWithoutCustomersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   quotation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   order_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1452,16 +1910,21 @@ export type invoicesUncheckedUpdateWithoutCustomersInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutInvoicesNestedInput
+  payments?: Prisma.paymentsUncheckedUpdateManyWithoutInvoicesNestedInput
+  webhook_events?: Prisma.webhook_eventsUncheckedUpdateManyWithoutInvoicesNestedInput
 }
 
 export type invoicesUncheckedUpdateManyWithoutCustomersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_number?: Prisma.StringFieldUpdateOperationsInput | string
+  tracking_code?: Prisma.StringFieldUpdateOperationsInput | string
   quotation_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   order_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1473,8 +1936,10 @@ export type invoicesUncheckedUpdateManyWithoutCustomersInput = {
   tax_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   total_amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   paid_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sent_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   payment_method?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   snap_token?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1486,10 +1951,14 @@ export type invoicesUncheckedUpdateManyWithoutCustomersInput = {
 
 export type InvoicesCountOutputType = {
   invoice_items: number
+  payments: number
+  webhook_events: number
 }
 
 export type InvoicesCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   invoice_items?: boolean | InvoicesCountOutputTypeCountInvoice_itemsArgs
+  payments?: boolean | InvoicesCountOutputTypeCountPaymentsArgs
+  webhook_events?: boolean | InvoicesCountOutputTypeCountWebhook_eventsArgs
 }
 
 /**
@@ -1509,10 +1978,25 @@ export type InvoicesCountOutputTypeCountInvoice_itemsArgs<ExtArgs extends runtim
   where?: Prisma.invoice_itemsWhereInput
 }
 
+/**
+ * InvoicesCountOutputType without action
+ */
+export type InvoicesCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.paymentsWhereInput
+}
+
+/**
+ * InvoicesCountOutputType without action
+ */
+export type InvoicesCountOutputTypeCountWebhook_eventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.webhook_eventsWhereInput
+}
+
 
 export type invoicesSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   invoice_number?: boolean
+  tracking_code?: boolean
   quotation_id?: boolean
   order_id?: boolean
   customer_id?: boolean
@@ -1525,11 +2009,15 @@ export type invoicesSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   tax_amount?: boolean
   total_amount?: boolean
   paid_at?: boolean
+  sent_at?: boolean
   payment_method?: boolean
   snap_token?: boolean
+  shipping_address?: boolean
   created_at?: boolean
   updated_at?: boolean
   invoice_items?: boolean | Prisma.invoices$invoice_itemsArgs<ExtArgs>
+  payments?: boolean | Prisma.invoices$paymentsArgs<ExtArgs>
+  webhook_events?: boolean | Prisma.invoices$webhook_eventsArgs<ExtArgs>
   customers?: boolean | Prisma.customersDefaultArgs<ExtArgs>
   orders?: boolean | Prisma.invoices$ordersArgs<ExtArgs>
   quotations?: boolean | Prisma.invoices$quotationsArgs<ExtArgs>
@@ -1540,6 +2028,7 @@ export type invoicesSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
 export type invoicesSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   invoice_number?: boolean
+  tracking_code?: boolean
   quotation_id?: boolean
   order_id?: boolean
   customer_id?: boolean
@@ -1552,8 +2041,10 @@ export type invoicesSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   tax_amount?: boolean
   total_amount?: boolean
   paid_at?: boolean
+  sent_at?: boolean
   payment_method?: boolean
   snap_token?: boolean
+  shipping_address?: boolean
   created_at?: boolean
   updated_at?: boolean
   customers?: boolean | Prisma.customersDefaultArgs<ExtArgs>
@@ -1565,6 +2056,7 @@ export type invoicesSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
 export type invoicesSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   invoice_number?: boolean
+  tracking_code?: boolean
   quotation_id?: boolean
   order_id?: boolean
   customer_id?: boolean
@@ -1577,8 +2069,10 @@ export type invoicesSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   tax_amount?: boolean
   total_amount?: boolean
   paid_at?: boolean
+  sent_at?: boolean
   payment_method?: boolean
   snap_token?: boolean
+  shipping_address?: boolean
   created_at?: boolean
   updated_at?: boolean
   customers?: boolean | Prisma.customersDefaultArgs<ExtArgs>
@@ -1590,6 +2084,7 @@ export type invoicesSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
 export type invoicesSelectScalar = {
   id?: boolean
   invoice_number?: boolean
+  tracking_code?: boolean
   quotation_id?: boolean
   order_id?: boolean
   customer_id?: boolean
@@ -1602,15 +2097,19 @@ export type invoicesSelectScalar = {
   tax_amount?: boolean
   total_amount?: boolean
   paid_at?: boolean
+  sent_at?: boolean
   payment_method?: boolean
   snap_token?: boolean
+  shipping_address?: boolean
   created_at?: boolean
   updated_at?: boolean
 }
 
-export type invoicesOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "invoice_number" | "quotation_id" | "order_id" | "customer_id" | "partner_id" | "invoice_date" | "due_date" | "status" | "subtotal" | "discount_amount" | "tax_amount" | "total_amount" | "paid_at" | "payment_method" | "snap_token" | "created_at" | "updated_at", ExtArgs["result"]["invoices"]>
+export type invoicesOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "invoice_number" | "tracking_code" | "quotation_id" | "order_id" | "customer_id" | "partner_id" | "invoice_date" | "due_date" | "status" | "subtotal" | "discount_amount" | "tax_amount" | "total_amount" | "paid_at" | "sent_at" | "payment_method" | "snap_token" | "shipping_address" | "created_at" | "updated_at", ExtArgs["result"]["invoices"]>
 export type invoicesInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   invoice_items?: boolean | Prisma.invoices$invoice_itemsArgs<ExtArgs>
+  payments?: boolean | Prisma.invoices$paymentsArgs<ExtArgs>
+  webhook_events?: boolean | Prisma.invoices$webhook_eventsArgs<ExtArgs>
   customers?: boolean | Prisma.customersDefaultArgs<ExtArgs>
   orders?: boolean | Prisma.invoices$ordersArgs<ExtArgs>
   quotations?: boolean | Prisma.invoices$quotationsArgs<ExtArgs>
@@ -1634,6 +2133,8 @@ export type $invoicesPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
   name: "invoices"
   objects: {
     invoice_items: Prisma.$invoice_itemsPayload<ExtArgs>[]
+    payments: Prisma.$paymentsPayload<ExtArgs>[]
+    webhook_events: Prisma.$webhook_eventsPayload<ExtArgs>[]
     customers: Prisma.$customersPayload<ExtArgs>
     orders: Prisma.$ordersPayload<ExtArgs> | null
     quotations: Prisma.$quotationsPayload<ExtArgs> | null
@@ -1642,6 +2143,7 @@ export type $invoicesPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     invoice_number: string
+    tracking_code: string
     quotation_id: string | null
     order_id: string | null
     customer_id: string
@@ -1654,8 +2156,10 @@ export type $invoicesPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     tax_amount: runtime.Decimal
     total_amount: runtime.Decimal
     paid_at: Date | null
+    sent_at: Date | null
     payment_method: string | null
     snap_token: string | null
+    shipping_address: string | null
     created_at: Date
     updated_at: Date
   }, ExtArgs["result"]["invoices"]>
@@ -2053,6 +2557,8 @@ readonly fields: invoicesFieldRefs;
 export interface Prisma__invoicesClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   invoice_items<T extends Prisma.invoices$invoice_itemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.invoices$invoice_itemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$invoice_itemsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  payments<T extends Prisma.invoices$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.invoices$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$paymentsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  webhook_events<T extends Prisma.invoices$webhook_eventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.invoices$webhook_eventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$webhook_eventsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   customers<T extends Prisma.customersDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.customersDefaultArgs<ExtArgs>>): Prisma.Prisma__customersClient<runtime.Types.Result.GetResult<Prisma.$customersPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   orders<T extends Prisma.invoices$ordersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.invoices$ordersArgs<ExtArgs>>): Prisma.Prisma__ordersClient<runtime.Types.Result.GetResult<Prisma.$ordersPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   quotations<T extends Prisma.invoices$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.invoices$quotationsArgs<ExtArgs>>): Prisma.Prisma__quotationsClient<runtime.Types.Result.GetResult<Prisma.$quotationsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
@@ -2088,6 +2594,7 @@ export interface Prisma__invoicesClient<T, Null = never, ExtArgs extends runtime
 export interface invoicesFieldRefs {
   readonly id: Prisma.FieldRef<"invoices", 'String'>
   readonly invoice_number: Prisma.FieldRef<"invoices", 'String'>
+  readonly tracking_code: Prisma.FieldRef<"invoices", 'String'>
   readonly quotation_id: Prisma.FieldRef<"invoices", 'String'>
   readonly order_id: Prisma.FieldRef<"invoices", 'String'>
   readonly customer_id: Prisma.FieldRef<"invoices", 'String'>
@@ -2100,8 +2607,10 @@ export interface invoicesFieldRefs {
   readonly tax_amount: Prisma.FieldRef<"invoices", 'Decimal'>
   readonly total_amount: Prisma.FieldRef<"invoices", 'Decimal'>
   readonly paid_at: Prisma.FieldRef<"invoices", 'DateTime'>
+  readonly sent_at: Prisma.FieldRef<"invoices", 'DateTime'>
   readonly payment_method: Prisma.FieldRef<"invoices", 'String'>
   readonly snap_token: Prisma.FieldRef<"invoices", 'String'>
+  readonly shipping_address: Prisma.FieldRef<"invoices", 'String'>
   readonly created_at: Prisma.FieldRef<"invoices", 'DateTime'>
   readonly updated_at: Prisma.FieldRef<"invoices", 'DateTime'>
 }
@@ -2526,6 +3035,54 @@ export type invoices$invoice_itemsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.Invoice_itemsScalarFieldEnum | Prisma.Invoice_itemsScalarFieldEnum[]
+}
+
+/**
+ * invoices.payments
+ */
+export type invoices$paymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the payments
+   */
+  select?: Prisma.paymentsSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the payments
+   */
+  omit?: Prisma.paymentsOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.paymentsInclude<ExtArgs> | null
+  where?: Prisma.paymentsWhereInput
+  orderBy?: Prisma.paymentsOrderByWithRelationInput | Prisma.paymentsOrderByWithRelationInput[]
+  cursor?: Prisma.paymentsWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PaymentsScalarFieldEnum | Prisma.PaymentsScalarFieldEnum[]
+}
+
+/**
+ * invoices.webhook_events
+ */
+export type invoices$webhook_eventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the webhook_events
+   */
+  select?: Prisma.webhook_eventsSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the webhook_events
+   */
+  omit?: Prisma.webhook_eventsOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.webhook_eventsInclude<ExtArgs> | null
+  where?: Prisma.webhook_eventsWhereInput
+  orderBy?: Prisma.webhook_eventsOrderByWithRelationInput | Prisma.webhook_eventsOrderByWithRelationInput[]
+  cursor?: Prisma.webhook_eventsWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.Webhook_eventsScalarFieldEnum | Prisma.Webhook_eventsScalarFieldEnum[]
 }
 
 /**

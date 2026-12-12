@@ -290,6 +290,7 @@ export type products_servicesWhereInput = {
   tax_rates?: Prisma.XOR<Prisma.Tax_ratesNullableScalarRelationFilter, Prisma.tax_ratesWhereInput> | null
   partner_profiles?: Prisma.XOR<Prisma.Partner_profilesScalarRelationFilter, Prisma.partner_profilesWhereInput>
   quotation_items?: Prisma.Quotation_itemsListRelationFilter
+  service_requests?: Prisma.Service_requestsListRelationFilter
 }
 
 export type products_servicesOrderByWithRelationInput = {
@@ -311,6 +312,7 @@ export type products_servicesOrderByWithRelationInput = {
   tax_rates?: Prisma.tax_ratesOrderByWithRelationInput
   partner_profiles?: Prisma.partner_profilesOrderByWithRelationInput
   quotation_items?: Prisma.quotation_itemsOrderByRelationAggregateInput
+  service_requests?: Prisma.service_requestsOrderByRelationAggregateInput
 }
 
 export type products_servicesWhereUniqueInput = Prisma.AtLeast<{
@@ -335,6 +337,7 @@ export type products_servicesWhereUniqueInput = Prisma.AtLeast<{
   tax_rates?: Prisma.XOR<Prisma.Tax_ratesNullableScalarRelationFilter, Prisma.tax_ratesWhereInput> | null
   partner_profiles?: Prisma.XOR<Prisma.Partner_profilesScalarRelationFilter, Prisma.partner_profilesWhereInput>
   quotation_items?: Prisma.Quotation_itemsListRelationFilter
+  service_requests?: Prisma.Service_requestsListRelationFilter
 }, "id" | "sku">
 
 export type products_servicesOrderByWithAggregationInput = {
@@ -394,6 +397,7 @@ export type products_servicesCreateInput = {
   tax_rates?: Prisma.tax_ratesCreateNestedOneWithoutProducts_servicesInput
   partner_profiles: Prisma.partner_profilesCreateNestedOneWithoutProducts_servicesInput
   quotation_items?: Prisma.quotation_itemsCreateNestedManyWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesUncheckedCreateInput = {
@@ -413,6 +417,7 @@ export type products_servicesUncheckedCreateInput = {
   invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
   order_items?: Prisma.order_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
   quotation_items?: Prisma.quotation_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsUncheckedCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesUpdateInput = {
@@ -432,6 +437,7 @@ export type products_servicesUpdateInput = {
   tax_rates?: Prisma.tax_ratesUpdateOneWithoutProducts_servicesNestedInput
   partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutProducts_servicesNestedInput
   quotation_items?: Prisma.quotation_itemsUpdateManyWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesUncheckedUpdateInput = {
@@ -451,6 +457,7 @@ export type products_servicesUncheckedUpdateInput = {
   invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
   order_items?: Prisma.order_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
   quotation_items?: Prisma.quotation_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUncheckedUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesCreateManyInput = {
@@ -507,6 +514,11 @@ export type Products_servicesListRelationFilter = {
 
 export type products_servicesOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type Products_servicesNullableScalarRelationFilter = {
+  is?: Prisma.products_servicesWhereInput | null
+  isNot?: Prisma.products_servicesWhereInput | null
 }
 
 export type Products_servicesScalarRelationFilter = {
@@ -612,6 +624,22 @@ export type products_servicesUncheckedUpdateManyWithoutPartner_profilesNestedInp
   update?: Prisma.products_servicesUpdateWithWhereUniqueWithoutPartner_profilesInput | Prisma.products_servicesUpdateWithWhereUniqueWithoutPartner_profilesInput[]
   updateMany?: Prisma.products_servicesUpdateManyWithWhereWithoutPartner_profilesInput | Prisma.products_servicesUpdateManyWithWhereWithoutPartner_profilesInput[]
   deleteMany?: Prisma.products_servicesScalarWhereInput | Prisma.products_servicesScalarWhereInput[]
+}
+
+export type products_servicesCreateNestedOneWithoutService_requestsInput = {
+  create?: Prisma.XOR<Prisma.products_servicesCreateWithoutService_requestsInput, Prisma.products_servicesUncheckedCreateWithoutService_requestsInput>
+  connectOrCreate?: Prisma.products_servicesCreateOrConnectWithoutService_requestsInput
+  connect?: Prisma.products_servicesWhereUniqueInput
+}
+
+export type products_servicesUpdateOneWithoutService_requestsNestedInput = {
+  create?: Prisma.XOR<Prisma.products_servicesCreateWithoutService_requestsInput, Prisma.products_servicesUncheckedCreateWithoutService_requestsInput>
+  connectOrCreate?: Prisma.products_servicesCreateOrConnectWithoutService_requestsInput
+  upsert?: Prisma.products_servicesUpsertWithoutService_requestsInput
+  disconnect?: Prisma.products_servicesWhereInput | boolean
+  delete?: Prisma.products_servicesWhereInput | boolean
+  connect?: Prisma.products_servicesWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.products_servicesUpdateToOneWithWhereWithoutService_requestsInput, Prisma.products_servicesUpdateWithoutService_requestsInput>, Prisma.products_servicesUncheckedUpdateWithoutService_requestsInput>
 }
 
 export type products_servicesCreateNestedOneWithoutInvoice_itemsInput = {
@@ -722,6 +750,7 @@ export type products_servicesCreateWithoutPartner_profilesInput = {
   order_items?: Prisma.order_itemsCreateNestedManyWithoutProducts_servicesInput
   tax_rates?: Prisma.tax_ratesCreateNestedOneWithoutProducts_servicesInput
   quotation_items?: Prisma.quotation_itemsCreateNestedManyWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesUncheckedCreateWithoutPartner_profilesInput = {
@@ -740,6 +769,7 @@ export type products_servicesUncheckedCreateWithoutPartner_profilesInput = {
   invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
   order_items?: Prisma.order_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
   quotation_items?: Prisma.quotation_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsUncheckedCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesCreateOrConnectWithoutPartner_profilesInput = {
@@ -787,6 +817,98 @@ export type products_servicesScalarWhereInput = {
   partner_id?: Prisma.UuidFilter<"products_services"> | string
 }
 
+export type products_servicesCreateWithoutService_requestsInput = {
+  id?: string
+  sku: string
+  name: string
+  description?: string | null
+  type: string
+  unit?: string
+  stock?: number
+  price: runtime.Decimal | runtime.DecimalJsLike | number | string
+  is_active?: boolean
+  created_at?: Date | string
+  updated_at?: Date | string
+  invoice_items?: Prisma.invoice_itemsCreateNestedManyWithoutProducts_servicesInput
+  order_items?: Prisma.order_itemsCreateNestedManyWithoutProducts_servicesInput
+  tax_rates?: Prisma.tax_ratesCreateNestedOneWithoutProducts_servicesInput
+  partner_profiles: Prisma.partner_profilesCreateNestedOneWithoutProducts_servicesInput
+  quotation_items?: Prisma.quotation_itemsCreateNestedManyWithoutProducts_servicesInput
+}
+
+export type products_servicesUncheckedCreateWithoutService_requestsInput = {
+  id?: string
+  sku: string
+  name: string
+  description?: string | null
+  type: string
+  unit?: string
+  stock?: number
+  price: runtime.Decimal | runtime.DecimalJsLike | number | string
+  tax_rate_id?: string | null
+  is_active?: boolean
+  created_at?: Date | string
+  updated_at?: Date | string
+  partner_id: string
+  invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
+  order_items?: Prisma.order_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
+  quotation_items?: Prisma.quotation_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
+}
+
+export type products_servicesCreateOrConnectWithoutService_requestsInput = {
+  where: Prisma.products_servicesWhereUniqueInput
+  create: Prisma.XOR<Prisma.products_servicesCreateWithoutService_requestsInput, Prisma.products_servicesUncheckedCreateWithoutService_requestsInput>
+}
+
+export type products_servicesUpsertWithoutService_requestsInput = {
+  update: Prisma.XOR<Prisma.products_servicesUpdateWithoutService_requestsInput, Prisma.products_servicesUncheckedUpdateWithoutService_requestsInput>
+  create: Prisma.XOR<Prisma.products_servicesCreateWithoutService_requestsInput, Prisma.products_servicesUncheckedCreateWithoutService_requestsInput>
+  where?: Prisma.products_servicesWhereInput
+}
+
+export type products_servicesUpdateToOneWithWhereWithoutService_requestsInput = {
+  where?: Prisma.products_servicesWhereInput
+  data: Prisma.XOR<Prisma.products_servicesUpdateWithoutService_requestsInput, Prisma.products_servicesUncheckedUpdateWithoutService_requestsInput>
+}
+
+export type products_servicesUpdateWithoutService_requestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  sku?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  unit?: Prisma.StringFieldUpdateOperationsInput | string
+  stock?: Prisma.IntFieldUpdateOperationsInput | number
+  price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  is_active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invoice_items?: Prisma.invoice_itemsUpdateManyWithoutProducts_servicesNestedInput
+  order_items?: Prisma.order_itemsUpdateManyWithoutProducts_servicesNestedInput
+  tax_rates?: Prisma.tax_ratesUpdateOneWithoutProducts_servicesNestedInput
+  partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutProducts_servicesNestedInput
+  quotation_items?: Prisma.quotation_itemsUpdateManyWithoutProducts_servicesNestedInput
+}
+
+export type products_servicesUncheckedUpdateWithoutService_requestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  sku?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  unit?: Prisma.StringFieldUpdateOperationsInput | string
+  stock?: Prisma.IntFieldUpdateOperationsInput | number
+  price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  tax_rate_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  is_active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partner_id?: Prisma.StringFieldUpdateOperationsInput | string
+  invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
+  order_items?: Prisma.order_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
+  quotation_items?: Prisma.quotation_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
+}
+
 export type products_servicesCreateWithoutInvoice_itemsInput = {
   id?: string
   sku: string
@@ -803,6 +925,7 @@ export type products_servicesCreateWithoutInvoice_itemsInput = {
   tax_rates?: Prisma.tax_ratesCreateNestedOneWithoutProducts_servicesInput
   partner_profiles: Prisma.partner_profilesCreateNestedOneWithoutProducts_servicesInput
   quotation_items?: Prisma.quotation_itemsCreateNestedManyWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesUncheckedCreateWithoutInvoice_itemsInput = {
@@ -821,6 +944,7 @@ export type products_servicesUncheckedCreateWithoutInvoice_itemsInput = {
   partner_id: string
   order_items?: Prisma.order_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
   quotation_items?: Prisma.quotation_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsUncheckedCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesCreateOrConnectWithoutInvoice_itemsInput = {
@@ -855,6 +979,7 @@ export type products_servicesUpdateWithoutInvoice_itemsInput = {
   tax_rates?: Prisma.tax_ratesUpdateOneWithoutProducts_servicesNestedInput
   partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutProducts_servicesNestedInput
   quotation_items?: Prisma.quotation_itemsUpdateManyWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesUncheckedUpdateWithoutInvoice_itemsInput = {
@@ -873,6 +998,7 @@ export type products_servicesUncheckedUpdateWithoutInvoice_itemsInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   order_items?: Prisma.order_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
   quotation_items?: Prisma.quotation_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUncheckedUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesCreateWithoutOrder_itemsInput = {
@@ -891,6 +1017,7 @@ export type products_servicesCreateWithoutOrder_itemsInput = {
   tax_rates?: Prisma.tax_ratesCreateNestedOneWithoutProducts_servicesInput
   partner_profiles: Prisma.partner_profilesCreateNestedOneWithoutProducts_servicesInput
   quotation_items?: Prisma.quotation_itemsCreateNestedManyWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesUncheckedCreateWithoutOrder_itemsInput = {
@@ -909,6 +1036,7 @@ export type products_servicesUncheckedCreateWithoutOrder_itemsInput = {
   partner_id: string
   invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
   quotation_items?: Prisma.quotation_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsUncheckedCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesCreateOrConnectWithoutOrder_itemsInput = {
@@ -943,6 +1071,7 @@ export type products_servicesUpdateWithoutOrder_itemsInput = {
   tax_rates?: Prisma.tax_ratesUpdateOneWithoutProducts_servicesNestedInput
   partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutProducts_servicesNestedInput
   quotation_items?: Prisma.quotation_itemsUpdateManyWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesUncheckedUpdateWithoutOrder_itemsInput = {
@@ -961,6 +1090,7 @@ export type products_servicesUncheckedUpdateWithoutOrder_itemsInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
   quotation_items?: Prisma.quotation_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUncheckedUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesCreateWithoutQuotation_itemsInput = {
@@ -979,6 +1109,7 @@ export type products_servicesCreateWithoutQuotation_itemsInput = {
   order_items?: Prisma.order_itemsCreateNestedManyWithoutProducts_servicesInput
   tax_rates?: Prisma.tax_ratesCreateNestedOneWithoutProducts_servicesInput
   partner_profiles: Prisma.partner_profilesCreateNestedOneWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesUncheckedCreateWithoutQuotation_itemsInput = {
@@ -997,6 +1128,7 @@ export type products_servicesUncheckedCreateWithoutQuotation_itemsInput = {
   partner_id: string
   invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
   order_items?: Prisma.order_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsUncheckedCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesCreateOrConnectWithoutQuotation_itemsInput = {
@@ -1031,6 +1163,7 @@ export type products_servicesUpdateWithoutQuotation_itemsInput = {
   order_items?: Prisma.order_itemsUpdateManyWithoutProducts_servicesNestedInput
   tax_rates?: Prisma.tax_ratesUpdateOneWithoutProducts_servicesNestedInput
   partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesUncheckedUpdateWithoutQuotation_itemsInput = {
@@ -1049,6 +1182,7 @@ export type products_servicesUncheckedUpdateWithoutQuotation_itemsInput = {
   partner_id?: Prisma.StringFieldUpdateOperationsInput | string
   invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
   order_items?: Prisma.order_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUncheckedUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesCreateWithoutTax_ratesInput = {
@@ -1067,6 +1201,7 @@ export type products_servicesCreateWithoutTax_ratesInput = {
   order_items?: Prisma.order_itemsCreateNestedManyWithoutProducts_servicesInput
   partner_profiles: Prisma.partner_profilesCreateNestedOneWithoutProducts_servicesInput
   quotation_items?: Prisma.quotation_itemsCreateNestedManyWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesUncheckedCreateWithoutTax_ratesInput = {
@@ -1085,6 +1220,7 @@ export type products_servicesUncheckedCreateWithoutTax_ratesInput = {
   invoice_items?: Prisma.invoice_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
   order_items?: Prisma.order_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
   quotation_items?: Prisma.quotation_itemsUncheckedCreateNestedManyWithoutProducts_servicesInput
+  service_requests?: Prisma.service_requestsUncheckedCreateNestedManyWithoutProducts_servicesInput
 }
 
 export type products_servicesCreateOrConnectWithoutTax_ratesInput = {
@@ -1144,6 +1280,7 @@ export type products_servicesUpdateWithoutPartner_profilesInput = {
   order_items?: Prisma.order_itemsUpdateManyWithoutProducts_servicesNestedInput
   tax_rates?: Prisma.tax_ratesUpdateOneWithoutProducts_servicesNestedInput
   quotation_items?: Prisma.quotation_itemsUpdateManyWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesUncheckedUpdateWithoutPartner_profilesInput = {
@@ -1162,6 +1299,7 @@ export type products_servicesUncheckedUpdateWithoutPartner_profilesInput = {
   invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
   order_items?: Prisma.order_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
   quotation_items?: Prisma.quotation_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUncheckedUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesUncheckedUpdateManyWithoutPartner_profilesInput = {
@@ -1210,6 +1348,7 @@ export type products_servicesUpdateWithoutTax_ratesInput = {
   order_items?: Prisma.order_itemsUpdateManyWithoutProducts_servicesNestedInput
   partner_profiles?: Prisma.partner_profilesUpdateOneRequiredWithoutProducts_servicesNestedInput
   quotation_items?: Prisma.quotation_itemsUpdateManyWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesUncheckedUpdateWithoutTax_ratesInput = {
@@ -1228,6 +1367,7 @@ export type products_servicesUncheckedUpdateWithoutTax_ratesInput = {
   invoice_items?: Prisma.invoice_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
   order_items?: Prisma.order_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
   quotation_items?: Prisma.quotation_itemsUncheckedUpdateManyWithoutProducts_servicesNestedInput
+  service_requests?: Prisma.service_requestsUncheckedUpdateManyWithoutProducts_servicesNestedInput
 }
 
 export type products_servicesUncheckedUpdateManyWithoutTax_ratesInput = {
@@ -1254,12 +1394,14 @@ export type Products_servicesCountOutputType = {
   invoice_items: number
   order_items: number
   quotation_items: number
+  service_requests: number
 }
 
 export type Products_servicesCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   invoice_items?: boolean | Products_servicesCountOutputTypeCountInvoice_itemsArgs
   order_items?: boolean | Products_servicesCountOutputTypeCountOrder_itemsArgs
   quotation_items?: boolean | Products_servicesCountOutputTypeCountQuotation_itemsArgs
+  service_requests?: boolean | Products_servicesCountOutputTypeCountService_requestsArgs
 }
 
 /**
@@ -1293,6 +1435,13 @@ export type Products_servicesCountOutputTypeCountQuotation_itemsArgs<ExtArgs ext
   where?: Prisma.quotation_itemsWhereInput
 }
 
+/**
+ * Products_servicesCountOutputType without action
+ */
+export type Products_servicesCountOutputTypeCountService_requestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.service_requestsWhereInput
+}
+
 
 export type products_servicesSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1313,6 +1462,7 @@ export type products_servicesSelect<ExtArgs extends runtime.Types.Extensions.Int
   tax_rates?: boolean | Prisma.products_services$tax_ratesArgs<ExtArgs>
   partner_profiles?: boolean | Prisma.partner_profilesDefaultArgs<ExtArgs>
   quotation_items?: boolean | Prisma.products_services$quotation_itemsArgs<ExtArgs>
+  service_requests?: boolean | Prisma.products_services$service_requestsArgs<ExtArgs>
   _count?: boolean | Prisma.Products_servicesCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["products_services"]>
 
@@ -1375,6 +1525,7 @@ export type products_servicesInclude<ExtArgs extends runtime.Types.Extensions.In
   tax_rates?: boolean | Prisma.products_services$tax_ratesArgs<ExtArgs>
   partner_profiles?: boolean | Prisma.partner_profilesDefaultArgs<ExtArgs>
   quotation_items?: boolean | Prisma.products_services$quotation_itemsArgs<ExtArgs>
+  service_requests?: boolean | Prisma.products_services$service_requestsArgs<ExtArgs>
   _count?: boolean | Prisma.Products_servicesCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type products_servicesIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1394,6 +1545,7 @@ export type $products_servicesPayload<ExtArgs extends runtime.Types.Extensions.I
     tax_rates: Prisma.$tax_ratesPayload<ExtArgs> | null
     partner_profiles: Prisma.$partner_profilesPayload<ExtArgs>
     quotation_items: Prisma.$quotation_itemsPayload<ExtArgs>[]
+    service_requests: Prisma.$service_requestsPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1808,6 +1960,7 @@ export interface Prisma__products_servicesClient<T, Null = never, ExtArgs extend
   tax_rates<T extends Prisma.products_services$tax_ratesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.products_services$tax_ratesArgs<ExtArgs>>): Prisma.Prisma__tax_ratesClient<runtime.Types.Result.GetResult<Prisma.$tax_ratesPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   partner_profiles<T extends Prisma.partner_profilesDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.partner_profilesDefaultArgs<ExtArgs>>): Prisma.Prisma__partner_profilesClient<runtime.Types.Result.GetResult<Prisma.$partner_profilesPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   quotation_items<T extends Prisma.products_services$quotation_itemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.products_services$quotation_itemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$quotation_itemsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  service_requests<T extends Prisma.products_services$service_requestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.products_services$service_requestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$service_requestsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2339,6 +2492,30 @@ export type products_services$quotation_itemsArgs<ExtArgs extends runtime.Types.
   take?: number
   skip?: number
   distinct?: Prisma.Quotation_itemsScalarFieldEnum | Prisma.Quotation_itemsScalarFieldEnum[]
+}
+
+/**
+ * products_services.service_requests
+ */
+export type products_services$service_requestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the service_requests
+   */
+  select?: Prisma.service_requestsSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the service_requests
+   */
+  omit?: Prisma.service_requestsOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.service_requestsInclude<ExtArgs> | null
+  where?: Prisma.service_requestsWhereInput
+  orderBy?: Prisma.service_requestsOrderByWithRelationInput | Prisma.service_requestsOrderByWithRelationInput[]
+  cursor?: Prisma.service_requestsWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.Service_requestsScalarFieldEnum | Prisma.Service_requestsScalarFieldEnum[]
 }
 
 /**
