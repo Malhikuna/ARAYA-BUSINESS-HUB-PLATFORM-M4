@@ -1,7 +1,7 @@
 import React from "react";
 import { ProductItem, BusinessMode } from "@/types/product";
 import { ProductMetrics } from "@/components/produk/ProductMetricCards";
-import { formatRupiah } from "@/lib/format";
+import { formatRibuan, formatRupiah } from "@/lib/format";
 import { partnerService } from "@/lib/services/partner-directory";
 import { useVerifiedPartners } from "@/lib/auth/use-verified-partners";
 import { ExportPdfPreviewModal } from "@/components/common/ExportPdfPreviewModal";
@@ -52,23 +52,34 @@ export function ProductExportPdfModal({
         partnerService.findVerifiedById(selectedPartnerId)?.nama_usaha ||
         selectedPartnerId;
 
+  const hasActiveFilter =
+    Boolean(searchTerm.trim()) ||
+    (isAdmin && selectedPartnerId !== "Semua partner") ||
+    (businessMode === "Semua" && selectedCategory !== "Semua kategori") ||
+    selectedStatus !== "Semua status";
+  const itemTypeLabel = isProductMode ? "produk" : isServiceMode ? "jasa" : "item katalog";
+
   const filters = [
     ...(isAdmin ? [{ label: "Partner", value: partnerFilterLabel }] : []),
-    ...(businessMode === "Semua"
-      ? [{ label: "Kategori", value: selectedCategory }]
-      : [{ label: "Tipe Usaha", value: businessMode }]),
+    { label: "Kategori", value: businessMode === "Semua" ? selectedCategory : businessMode },
     { label: "Status", value: selectedStatus },
     { label: "Cari", value: searchTerm.trim() ? `"${searchTerm.trim()}"` : "Semua" },
   ];
 
+  const categoryColumnHeader = isServiceMode
+    ? "Satuan Layanan"
+    : isProductMode
+    ? "Stok"
+    : "Kategori / Stok";
+
   const columns = [
     { header: "No", className: "w-9 text-slate-500" },
-    { header: businessMode === "Jasa" ? "Nama Layanan Jasa" : "Nama & SKU", className: "font-bold text-slate-900" },
+    { header: isServiceMode ? "Nama Layanan Jasa" : "Nama & SKU", className: "font-bold text-slate-900 wrap-break-word [overflow-wrap:anywhere]" },
     ...(isAdmin ? [{ header: "Partner", className: "text-slate-700 whitespace-nowrap" }] : []),
-    { header: businessMode === "Jasa" ? "Satuan Layanan" : "Kategori / Stok", className: "text-slate-700 whitespace-nowrap" },
+    { header: categoryColumnHeader, className: "text-slate-700 wrap-break-word [overflow-wrap:anywhere] min-w-[105px]" },
     { header: "Harga Acuan", align: "right" as const, className: "font-bold text-slate-900 whitespace-nowrap" },
     { header: "Status", className: "text-slate-700 whitespace-nowrap" },
-    { header: "Deskripsi", className: "text-slate-700" },
+    { header: "Deskripsi", className: "text-slate-700 wrap-break-word [overflow-wrap:anywhere]" },
   ];
 
   return (
@@ -111,25 +122,35 @@ export function ProductExportPdfModal({
       columns={columns}
       rows={filteredProducts.map((item, idx) => {
         const partnerName =
-          partnerService.findVerifiedById(item.partnerId)?.nama_usaha || item.partnerId || "—";
+          partnerService.findVerifiedById(item.partnerId)?.nama_usaha || item.partnerId || "-";
+        const formattedStock = formatRibuan(String(item.stock ?? 0)) || "0";
+        const thirdCell = isServiceMode
+          ? `Per ${item.unit || "Paket"}`
+          : isProductMode
+          ? `${formattedStock} ${item.unit || "Unit"}`
+          : item.category === "Produk"
+          ? `Produk (${formattedStock} ${item.unit || "Unit"})`
+          : `Jasa (Per ${item.unit || "Paket"})`;
         return [
           idx + 1,
           <div key={item.id}>
-            <div className="font-bold text-slate-900">{item.name}</div>
-            {item.category === "Produk" && businessMode !== "Jasa" && (
+            <div className="font-bold text-slate-900 wrap-break-word [overflow-wrap:anywhere]">{item.name}</div>
+            {item.category === "Produk" && !isServiceMode && (
               <div className="text-[10px] font-mono text-slate-500 font-normal">{item.sku}</div>
             )}
           </div>,
           ...(isAdmin ? [partnerName] : []),
-          item.category === "Produk"
-            ? `Produk (${item.stock ?? 0} ${item.unit || "Unit"})`
-            : `Jasa (Per ${item.unit || "Paket"})`,
+          thirdCell,
           formatRupiah(item.price),
           item.status,
           item.description,
         ];
       })}
-      emptyMessage="Tidak ada data item katalog yang sesuai dengan filter pencarian."
+      emptyMessage={
+        hasActiveFilter
+          ? `Tidak ada data ${itemTypeLabel} yang sesuai dengan filter pencarian.`
+          : `Belum ada data ${itemTypeLabel}.`
+      }
       totalItems={filteredProducts.length}
       itemLabel="item katalog"
       onClose={onClose}

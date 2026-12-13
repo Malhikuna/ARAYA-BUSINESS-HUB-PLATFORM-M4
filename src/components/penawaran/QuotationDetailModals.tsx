@@ -115,6 +115,7 @@ export function QuotationDetailModals({
             : undefined
         }
         totalItems={quotation.items.length}
+        emptyMessage="Belum ada item jasa pada penawaran ini."
         itemLabel="Item"
         onClose={onCloseExport}
         onConfirmDownload={() => {
