@@ -133,7 +133,7 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
 
     const customer = await prisma.customers.create({
       data: {
-        user_id: custUserM1,
+        partner_id: SEEDED_PARTNER_JASA_ID,
         name: `Pelanggan Workflow ${uniqSuffix}`,
         email: `wf-${uniqSuffix}@example.com`,
         phone: `0812${String(uniqSuffix).slice(-8)}`,
@@ -144,7 +144,6 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
       data: {
         partner_id: SEEDED_PARTNER_JASA_ID,
         customer_id: customer.id,
-        customer_user_id: custUserM1,
         customer_name: customer.name,
         customer_email: customer.email,
         customer_phone: customer.phone,

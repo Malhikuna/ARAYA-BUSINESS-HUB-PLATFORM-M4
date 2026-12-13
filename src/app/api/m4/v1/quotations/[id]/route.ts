@@ -1,6 +1,5 @@
 import { generateTraceId, createAuthErrorResponse, createSuccessResponse } from '@/lib/auth/response';
 import { requireServicePartner } from '@/lib/auth/partner-guard';
-import { resolveDbUuid } from '@/lib/services/partner-profile.service';
 import { getQuotationById, QuotationNotFoundError } from '@/lib/services/quotation.service';
 
 interface RouteParams {
@@ -29,18 +28,13 @@ export async function GET(request: Request, { params }: RouteParams) {
     }
 
     if (auth.isCustomer && auth.authUser) {
-      const actorUuid = resolveDbUuid(auth.authUser.userId, 'user');
-      const ownerUuid = quotation.customers?.user_id
-        ? resolveDbUuid(quotation.customers.user_id, 'user')
-        : null;
-      if (!ownerUuid || ownerUuid !== actorUuid) {
-        return createAuthErrorResponse(
-          'QUOTATION_NOT_FOUND',
-          `Penawaran dengan ID '${id}' tidak ditemukan.`,
-          traceId,
-          404
-        );
-      }
+      // Skema v4.2 menghapus kolom customers.user_id (Customer tidak login di M4).
+      return createAuthErrorResponse(
+        'FORBIDDEN',
+        'Akses penawaran melalui akun Customer telah dinonaktifkan pada skema v4.2.',
+        traceId,
+        403
+      );
     }
 
     return createSuccessResponse(quotation, 200, traceId);

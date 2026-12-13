@@ -1,6 +1,5 @@
 import { prisma } from '../prisma';
 import { formatRupiah } from '../format';
-import { resolveDbUuid } from './partner-profile.service';
 import {
   InvalidQuotationStatusError,
   QuotationForbiddenError,
@@ -12,7 +11,7 @@ import {
 const WORKFLOW_INCLUDE = {
   customers: true,
   service_requests: {
-    select: { id: true, title: true, status: true, customer_user_id: true },
+    select: { id: true, title: true, status: true },
   },
   quotation_items: {
     include: { products_services: true },
@@ -127,14 +126,10 @@ export async function approveQuotationByCustomer(
   const quotation = await findQuotationForWorkflow(id);
 
   if (!actor.isAdmin) {
-    const actorUserUuid = resolveDbUuid(actor.userId, 'user');
-    const ownerUserUuid = quotation.customers?.user_id
-      ? resolveDbUuid(quotation.customers.user_id, 'user')
-      : null;
-
-    if (!ownerUserUuid || ownerUserUuid !== actorUserUuid) {
-      throw new QuotationNotFoundError(id);
-    }
+    // Skema v4.2 menghapus customers.user_id; persetujuan dipindah ke Partner Jasa di PR BE.
+    throw new QuotationForbiddenError(
+      'Persetujuan penawaran via akun Customer telah dinonaktifkan pada skema v4.2.'
+    );
   }
 
   if (quotation.status !== 'terkirim') {

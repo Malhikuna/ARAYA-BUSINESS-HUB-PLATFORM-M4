@@ -172,14 +172,15 @@ export async function resolveVerifiedServicePartner(user: AuthUser): Promise<{ p
 
 const SERVICE_REQUEST_INCLUDE = {
   customers: {
-    select: { id: true, user_id: true, name: true, email: true, phone: true },
+    select: { id: true, name: true, email: true, phone: true },
   },
   quotations: {
     select: { id: true, quotation_number: true, status: true, total_amount: true },
   },
 } as const;
 
-export async function createServiceRequest(rawInput: unknown, fallbackCustomerUserId?: string) {
+export async function createServiceRequest(rawInput: unknown, _fallbackCustomerUserId?: string) {
+  void _fallbackCustomerUserId;
   const parsed = createServiceRequestSchema.safeParse(rawInput);
   if (!parsed.success) {
     const fields: Record<string, string> = {};
@@ -193,8 +194,6 @@ export async function createServiceRequest(rawInput: unknown, fallbackCustomerUs
   const data = parsed.data;
   const targetPartnerId = normalizeDbUuid(data.partner_id, 'partner');
   const normalizedEmail = data.customer_email.toLowerCase();
-  const rawCustomerUserId = data.customer_user_id ?? fallbackCustomerUserId ?? null;
-  const customerUserId = rawCustomerUserId != null ? normalizeDbUuid(rawCustomerUserId, 'user') : null;
 
   const partner = await prisma.partner_profiles.findUnique({
     where: { partner_id: targetPartnerId },
@@ -216,6 +215,7 @@ export async function createServiceRequest(rawInput: unknown, fallbackCustomerUs
   return prisma.$transaction(async (tx) => {
     const existingCustomer = await tx.customers.findFirst({
       where: {
+        partner_id: partner.partner_id,
         OR: [{ email: normalizedEmail }, { phone: data.customer_phone }],
       },
     });
@@ -223,16 +223,10 @@ export async function createServiceRequest(rawInput: unknown, fallbackCustomerUs
     let customerId: string;
     if (existingCustomer) {
       customerId = existingCustomer.id;
-      if (customerUserId && !existingCustomer.user_id) {
-        await tx.customers.update({
-          where: { id: existingCustomer.id },
-          data: { user_id: customerUserId, updated_at: new Date() },
-        });
-      }
     } else {
       const createdCustomer = await tx.customers.create({
         data: {
-          user_id: customerUserId,
+          partner_id: partner.partner_id,
           name: data.customer_name,
           email: normalizedEmail,
           phone: data.customer_phone,
@@ -245,7 +239,6 @@ export async function createServiceRequest(rawInput: unknown, fallbackCustomerUs
       data: {
         partner_id: partner.partner_id,
         customer_id: customerId,
-        customer_user_id: customerUserId,
         customer_name: data.customer_name,
         customer_email: normalizedEmail,
         customer_phone: data.customer_phone,
