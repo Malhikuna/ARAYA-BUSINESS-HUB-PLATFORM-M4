@@ -1,11 +1,15 @@
 import { prisma } from '../prisma';
 import { formatRupiah } from '../format';
+import { calculateQuotationTotals } from './calculation.service';
 import {
   InvalidQuotationStatusError,
   QuotationForbiddenError,
   QuotationNotFoundError,
+  QuotationValidationError,
   UUID_REGEX,
   serializeQuotationFinancials,
+  updateQuotationSchema,
+  type QuotationStatus,
 } from './quotation.schema';
 
 const WORKFLOW_INCLUDE = {
@@ -50,7 +54,7 @@ export function buildWhatsAppQuotationUrl(params: {
   const lines = [
     `Halo ${params.customerName},`,
     `Berikut penawaran layanan jasa kami dengan nomor *${params.quotationNumber}* senilai *${totalFormatted}*.`,
-    'Silakan tinjau detail penawaran melalui dashboard Araya Business Hub dan klik Setujui untuk melanjutkan ke pembayaran.',
+    'Silakan tinjau PDF penawaran terlampir dan balas pesan ini jika Anda menyetujui penawaran agar kami dapat menerbitkan invoice.',
     'Terima kasih.',
   ];
 
@@ -117,24 +121,19 @@ export async function sendQuotationViaWhatsApp(id: string, partnerId?: string) {
 }
 
 /**
- * Customer login M1 menyetujui penawaran berstatus 'terkirim' -> 'disetujui' + catat approved_at.
+ * Partner Jasa pemilik mencatat persetujuan pelanggan (setelah konfirmasi via WhatsApp):
+ * status 'terkirim' -> 'disetujui' + catat approved_at (PRD v4.2 / UC-06).
  */
-export async function approveQuotationByCustomer(
-  id: string,
-  actor: { userId: string; isAdmin?: boolean }
-) {
+export async function approveQuotationByPartner(id: string, partnerId: string) {
   const quotation = await findQuotationForWorkflow(id);
 
-  if (!actor.isAdmin) {
-    // Skema v4.2 menghapus customers.user_id; persetujuan dipindah ke Partner Jasa di PR BE.
-    throw new QuotationForbiddenError(
-      'Persetujuan penawaran via akun Customer telah dinonaktifkan pada skema v4.2.'
-    );
+  if (quotation.partner_id !== partnerId) {
+    throw new QuotationForbiddenError('Anda tidak memiliki akses menyetujui penawaran milik partner lain.');
   }
 
   if (quotation.status !== 'terkirim') {
     throw new InvalidQuotationStatusError(
-      `Hanya penawaran berstatus 'terkirim' yang dapat disetujui Customer. Status saat ini: '${quotation.status}'.`
+      `Hanya penawaran berstatus 'terkirim' yang dapat ditandai disetujui. Status saat ini: '${quotation.status}'.`
     );
   }
 
@@ -149,5 +148,142 @@ export async function approveQuotationByCustomer(
     include: WORKFLOW_INCLUDE,
   });
 
+  return serializeQuotationFinancials(updated);
+}
+
+/**
+ * Ubah penawaran oleh Partner Jasa pemilik (PRD v4.2):
+ * - Boleh diubah saat status 'draf' atau 'terkirim' (terkirim otomatis kembali ke 'draf' + sent_at = null).
+ * - Jika sudah 'disetujui', terkunci (422). Pajak selalu 0.
+ */
+export async function updateQuotation(
+  id: string,
+  rawInput: unknown,
+  authPartnerId: string
+) {
+  const existing = await findQuotationForWorkflow(id);
+  if (existing.partner_id !== authPartnerId) {
+    throw new QuotationForbiddenError('Anda tidak memiliki akses mengubah penawaran partner lain.');
+  }
+  if (existing.status === 'disetujui') {
+    throw new InvalidQuotationStatusError(
+      'Penawaran yang sudah disetujui bersifat final dan tidak dapat diubah lagi.'
+    );
+  }
+
+  const parsed = updateQuotationSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    const fields: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      fields[issue.path.join('.') || 'root'] = issue.message;
+    }
+    throw new QuotationValidationError('Data pembaruan penawaran tidak valid.', fields);
+  }
+
+  const data = parsed.data;
+  const zeroTaxItems = data.items?.map((item) => ({ ...item, tax_rate: 0 }));
+  if (zeroTaxItems) {
+    const productIds = Array.from(new Set(zeroTaxItems.map((it) => it.product_service_id)));
+    const existingProducts = await prisma.products_services.findMany({
+      where: { id: { in: productIds } },
+      select: { id: true, name: true, type: true, is_active: true, partner_id: true },
+    });
+    const productMap = new Map(existingProducts.map((p) => [p.id, p]));
+    const missingIds = productIds.filter((pid) => !productMap.has(pid));
+    if (missingIds.length > 0) {
+      throw new QuotationValidationError('Produk atau jasa tidak ditemukan.', {
+        product_service_id: `Item dengan ID '${missingIds.join(', ')}' tidak terdaftar di sistem.`,
+      });
+    }
+    const invalidItems = existingProducts.filter(
+      (p) => p.type !== 'SERVICE' || !p.is_active || p.partner_id !== authPartnerId
+    );
+    if (invalidItems.length > 0) {
+      throw new QuotationValidationError(
+        'Penawaran hanya dapat menggunakan item Jasa aktif milik Partner.',
+        { items: `Item '${invalidItems.map((i) => i.name).join(', ')}' bukan Jasa aktif milik Partner.` }
+      );
+    }
+  }
+
+  const totals = zeroTaxItems ? calculateQuotationTotals(zeroTaxItems) : null;
+  const shouldRevertToDraft = existing.status === 'terkirim';
+  const now = new Date();
+
+  const updated = await prisma.$transaction(async (tx) => {
+    if (totals) {
+      await tx.quotation_items.deleteMany({ where: { quotation_id: existing.id } });
+    }
+    return tx.quotations.update({
+      where: { id: existing.id },
+      data: {
+        ...(data.quotation_date ? { quotation_date: new Date(data.quotation_date) } : {}),
+        ...(data.valid_until !== undefined
+          ? { valid_until: data.valid_until ? new Date(data.valid_until) : null }
+          : {}),
+        ...(data.notes !== undefined ? { notes: data.notes ?? null } : {}),
+        ...(shouldRevertToDraft ? { status: 'draf', sent_at: null } : {}),
+        ...(totals
+          ? {
+              subtotal: totals.formatted.subtotal,
+              discount_amount: totals.formatted.total_discount,
+              tax_amount: '0.00',
+              total_amount: totals.formatted.grand_total,
+              quotation_items: {
+                create: totals.calculatedItems.map((it) => ({
+                  product_service_id: it.product_service_id,
+                  description: it.description ?? null,
+                  quantity: it.quantity,
+                  unit_price: it.unit_price,
+                  discount_amount: it.discount_amount,
+                  tax_rate: 0,
+                  subtotal: it.subtotal,
+                  tax_amount: 0,
+                  total_amount: it.total_amount,
+                })),
+              },
+            }
+          : {}),
+        updated_at: now,
+      },
+      include: WORKFLOW_INCLUDE,
+    });
+  });
+
+  return serializeQuotationFinancials(updated);
+}
+
+export async function updateQuotationStatus(id: string, newStatus: QuotationStatus) {
+  const quotation = await findQuotationForWorkflow(id);
+  if (quotation.status === 'disetujui' && newStatus !== 'disetujui') {
+    throw new InvalidQuotationStatusError(
+      "Penawaran yang sudah berstatus 'disetujui' bersifat final dan tidak dapat diubah lagi."
+    );
+  }
+
+  const allowedTransitions: Record<string, QuotationStatus[]> = {
+    draf: ['draf', 'terkirim'],
+    terkirim: ['terkirim', 'draf', 'disetujui'],
+    disetujui: ['disetujui'],
+  };
+  const allowedNext = allowedTransitions[quotation.status] || [];
+  if (!allowedNext.includes(newStatus)) {
+    throw new InvalidQuotationStatusError(
+      `Transisi status tidak valid dari '${quotation.status}' ke '${newStatus}'.`
+    );
+  }
+
+  const now = new Date();
+  const updated = await prisma.quotations.update({
+    where: { id: quotation.id },
+    data: {
+      status: newStatus,
+      ...(newStatus === 'draf' ? { sent_at: null } : {}),
+      ...(newStatus === 'terkirim' && !quotation.sent_at ? { sent_at: now } : {}),
+      ...(newStatus === 'disetujui' && !quotation.approved_at ? { approved_at: now } : {}),
+      updated_at: now,
+    },
+    include: WORKFLOW_INCLUDE,
+  });
   return serializeQuotationFinancials(updated);
 }

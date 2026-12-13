@@ -1,12 +1,11 @@
 import { z } from 'zod';
 
-export type QuotationStatus = 'draf' | 'terkirim' | 'disetujui' | 'ditolak';
+export type QuotationStatus = 'draf' | 'terkirim' | 'disetujui';
 
 export const VALID_QUOTATION_STATUSES: QuotationStatus[] = [
   'draf',
   'terkirim',
   'disetujui',
-  'ditolak',
 ];
 
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -58,7 +57,11 @@ export function formatDecimalValue(value: unknown): string {
 export const quotationItemSchema = z.object({
   product_service_id: z.string().uuid('ID produk/jasa wajib berupa UUID yang valid.'),
   description: z.string().trim().max(1000).nullable().optional(),
-  quantity: z.coerce.number().positive('Kuantitas item harus lebih besar dari 0.'),
+  quantity: z.coerce
+    .number()
+    .int('Kuantitas item harus berupa bilangan bulat (tidak boleh desimal).')
+    .min(1, 'Kuantitas item harus lebih besar dari 0.')
+    .max(9999, 'Kuantitas item maksimal 9.999.'),
   unit_price: z.coerce.number().nonnegative('Harga satuan tidak boleh negatif.'),
   discount_amount: z.coerce.number().nonnegative('Diskon item tidak boleh negatif.').optional().default(0),
   tax_rate: z.coerce.number().min(0, 'Tarif pajak minimal 0%').max(100, 'Tarif pajak maksimal 100%').optional().default(0),
@@ -77,7 +80,7 @@ export const createQuotationSchema = z
       .string()
       .refine(isValidDateInput, 'Format valid_until tidak valid.')
       .optional(),
-    status: z.enum(['draf', 'terkirim', 'disetujui', 'ditolak'] as const).optional().default('draf'),
+    status: z.enum(['draf', 'terkirim', 'disetujui'] as const).optional().default('draf'),
     notes: z.string().trim().max(2000).nullable().optional(),
     items: z
       .array(quotationItemSchema)
@@ -93,13 +96,31 @@ export const createQuotationSchema = z
     }
   });
 
+export const updateQuotationSchema = z.object({
+  quotation_date: z
+    .string()
+    .refine(isValidDateInput, 'Format quotation_date tidak valid.')
+    .optional(),
+  valid_until: z
+    .string()
+    .refine(isValidDateInput, 'Format valid_until tidak valid.')
+    .nullable()
+    .optional(),
+  notes: z.string().trim().max(2000).nullable().optional(),
+  items: z
+    .array(quotationItemSchema)
+    .min(1, 'Item penawaran tidak boleh kosong. Minimal satu jasa wajib disertakan.')
+    .optional(),
+});
+
 export const updateQuotationStatusSchema = z.object({
-  status: z.enum(['draf', 'terkirim', 'disetujui', 'ditolak'] as const, {
-    message: "Status harus bernilai 'draf', 'terkirim', 'disetujui', atau 'ditolak'.",
+  status: z.enum(['draf', 'terkirim', 'disetujui'] as const, {
+    message: "Status harus bernilai 'draf', 'terkirim', atau 'disetujui'.",
   }),
 });
 
 export type CreateQuotationInput = z.infer<typeof createQuotationSchema>;
+export type UpdateQuotationInput = z.infer<typeof updateQuotationSchema>;
 
 export class EmptyQuotationItemsError extends Error {
   code = 'EMPTY_QUOTATION_ITEMS';

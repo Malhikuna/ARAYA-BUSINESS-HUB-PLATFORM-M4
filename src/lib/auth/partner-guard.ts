@@ -12,7 +12,8 @@ import type { AuthUser } from './types';
 export interface PartnerGuardOptions {
   requiredTipeUsaha?: PartnerBusinessType;
   requireAuth?: boolean;
-  allowCustomer?: boolean;
+  /** Default true untuk rute master (Katalog/Pelanggan); false untuk rute transaksi sesuai BR-03 */
+  allowAdmin?: boolean;
   traceId?: string;
   m3ApiUrl?: string;
   fetchImpl?: typeof fetch;
@@ -22,7 +23,6 @@ export type AuthorizePartnerResult =
   | {
       ok: true;
       isAdmin: boolean;
-      isCustomer: boolean;
       authUser: AuthUser | null;
       partnerProfile: ResolvedPartnerProfile | null;
     }
@@ -40,13 +40,9 @@ export function isPartnerRole(role: string): boolean {
   return role.trim().toLowerCase() === 'partner';
 }
 
-export function isCustomerRole(role: string): boolean {
-  return role.trim().toLowerCase() === 'customer';
-}
-
 /**
- * Guard otorisasi Partner (via M3 API + fallback lokal partner_profiles) atau Admin.
- * Mengembalikan HTTP 403 amplop standar jika Partner belum terverifikasi atau tipe_usaha tidak sesuai.
+ * Guard otorisasi Partner (via M3 API + fallback lokal partner_profiles) atau Admin (jika allowAdmin = true).
+ * Mengembalikan HTTP 403 amplop standar jika Partner belum terverifikasi, tipe_usaha tidak sesuai, atau Admin dilarang (BR-03).
  */
 export async function authorizePartnerOrAdmin(
   request: Request,
@@ -74,15 +70,22 @@ export async function authorizePartnerOrAdmin(
         response: createAuthErrorResponse('UNAUTHENTICATED', 'Autentikasi diperlukan.', traceId, 401),
       };
     }
-    return { ok: true, isAdmin: false, isCustomer: false, authUser: null, partnerProfile: null };
+    return { ok: true, isAdmin: false, authUser: null, partnerProfile: null };
   }
 
   if (isAdminRole(user.role)) {
-    return { ok: true, isAdmin: true, isCustomer: false, authUser: user, partnerProfile: null };
-  }
-
-  if (options.allowCustomer && isCustomerRole(user.role)) {
-    return { ok: true, isAdmin: false, isCustomer: true, authUser: user, partnerProfile: null };
+    if (options.allowAdmin === false) {
+      return {
+        ok: false,
+        response: createAuthErrorResponse(
+          'FORBIDDEN',
+          'Administrator Penjualan hanya mengelola Katalog dan Pelanggan (BR-03).',
+          traceId,
+          403
+        ),
+      };
+    }
+    return { ok: true, isAdmin: true, authUser: user, partnerProfile: null };
   }
 
   if (!isPartnerRole(user.role)) {
@@ -117,7 +120,7 @@ export async function authorizePartnerOrAdmin(
       };
     }
 
-    return { ok: true, isAdmin: false, isCustomer: false, authUser: user, partnerProfile };
+    return { ok: true, isAdmin: false, authUser: user, partnerProfile };
   } catch (error) {
     if (error instanceof PartnerForbiddenError) {
       return {
@@ -130,7 +133,7 @@ export async function authorizePartnerOrAdmin(
 }
 
 /**
- * Guard khusus Partner Jasa terverifikasi (atau Admin) untuk Permintaan Jasa & Penawaran.
+ * Guard khusus Partner Jasa terverifikasi untuk Permintaan Jasa & Penawaran (Admin ditolak 403 sesuai BR-03).
  */
 export async function requireServicePartner(
   request: Request,
@@ -138,6 +141,7 @@ export async function requireServicePartner(
 ): Promise<AuthorizePartnerResult> {
   return authorizePartnerOrAdmin(request, {
     ...options,
+    allowAdmin: options.allowAdmin ?? false,
     requiredTipeUsaha: 'jasa',
   });
 }

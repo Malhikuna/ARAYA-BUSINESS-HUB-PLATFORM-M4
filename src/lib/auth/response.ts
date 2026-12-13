@@ -17,7 +17,7 @@ export function createAuthErrorResponse(
   code: string,
   message: string,
   traceId: string,
-  status: 400 | 401 | 403 | 404 | 409 | 422 | 500 = 400,
+  status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500 = 400,
   fields: Record<string, string> | null = null
 ): NextResponse<UniformErrorResponse> {
   const body: UniformErrorResponse = {

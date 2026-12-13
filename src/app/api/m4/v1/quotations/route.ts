@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { generateTraceId, createAuthErrorResponse, createSuccessResponse } from '@/lib/auth/response';
 import { requireServicePartner } from '@/lib/auth/partner-guard';
-import { resolveDbUuid } from '@/lib/services/partner-profile.service';
 import {
   getQuotations,
   createQuotation,
@@ -15,7 +14,7 @@ export async function GET(request: Request) {
   const traceId = request.headers.get('x-request-id') || generateTraceId();
 
   try {
-    const auth = await requireServicePartner(request, { traceId, allowCustomer: true, requireAuth: true });
+    const auth = await requireServicePartner(request, { traceId, requireAuth: true });
     if (!auth.ok) {
       return auth.response;
     }
@@ -24,13 +23,7 @@ export async function GET(request: Request) {
     const search = searchParams.get('search') || undefined;
     const status = searchParams.get('status') || undefined;
     const customer_id = searchParams.get('customer_id') || undefined;
-    const partner_id = auth.partnerProfile
-      ? auth.partnerProfile.partner_id
-      : searchParams.get('partner_id') || undefined;
-    const customer_user_id =
-      auth.isCustomer && auth.authUser
-        ? resolveDbUuid(auth.authUser.userId, 'user')
-        : undefined;
+    const partner_id = auth.partnerProfile?.partner_id;
     const page = searchParams.get('page') ? Number(searchParams.get('page')) : undefined;
     const limit = searchParams.get('limit') ? Number(searchParams.get('limit')) : undefined;
 
@@ -38,7 +31,6 @@ export async function GET(request: Request) {
       search,
       status,
       customer_id,
-      customer_user_id,
       partner_id,
       page,
       limit,

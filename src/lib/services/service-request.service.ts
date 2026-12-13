@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getAuthUser } from '../auth/guard';
 import { verifyJwt } from '../auth/jwt';
 import type { AuthUser } from '../auth/types';
+import { getPhoneLookupVariants } from '../phone-format';
 import { prisma } from '../prisma';
 
 export const SEEDED_PARTNER_JASA_ID = '00000000-0000-0000-0000-000000000001';
@@ -29,9 +30,11 @@ const DEV_USER_ALIASES: Record<string, string> = {
 
 export const createServiceRequestSchema = z.object({
   partner_id: z.string().trim().min(1, 'ID Partner tujuan wajib diisi.'),
-  customer_user_id: z.union([z.string().trim().min(1), z.number().int().positive()]).nullable().optional(),
   customer_name: z.string().trim().min(1, 'Nama pelanggan wajib diisi.').max(150, 'Nama pelanggan maksimal 150 karakter.'),
-  customer_email: z.string().trim().email('Format email pelanggan tidak valid.').max(255, 'Email maksimal 255 karakter.'),
+  customer_email: z
+    .union([z.literal(''), z.string().trim().email('Format email pelanggan tidak valid.').max(255, 'Email maksimal 255 karakter.')])
+    .nullable()
+    .optional(),
   customer_phone: z
     .string()
     .trim()
@@ -88,10 +91,6 @@ export function isAdminRole(role: string): boolean {
 
 export function isPartnerRole(role: string): boolean {
   return role.trim().toLowerCase() === 'partner';
-}
-
-export function isCustomerRole(role: string): boolean {
-  return role.trim().toLowerCase() === 'customer';
 }
 
 export interface RequestCaller {
@@ -179,8 +178,7 @@ const SERVICE_REQUEST_INCLUDE = {
   },
 } as const;
 
-export async function createServiceRequest(rawInput: unknown, _fallbackCustomerUserId?: string) {
-  void _fallbackCustomerUserId;
+export async function createServiceRequest(rawInput: unknown) {
   const parsed = createServiceRequestSchema.safeParse(rawInput);
   if (!parsed.success) {
     const fields: Record<string, string> = {};
@@ -193,7 +191,7 @@ export async function createServiceRequest(rawInput: unknown, _fallbackCustomerU
 
   const data = parsed.data;
   const targetPartnerId = normalizeDbUuid(data.partner_id, 'partner');
-  const normalizedEmail = data.customer_email.toLowerCase();
+  const normalizedEmail = data.customer_email?.trim() ? data.customer_email.trim().toLowerCase() : null;
 
   const partner = await prisma.partner_profiles.findUnique({
     where: { partner_id: targetPartnerId },
@@ -213,10 +211,11 @@ export async function createServiceRequest(rawInput: unknown, _fallbackCustomerU
   }
 
   return prisma.$transaction(async (tx) => {
+    const phoneVariants = getPhoneLookupVariants(data.customer_phone);
     const existingCustomer = await tx.customers.findFirst({
       where: {
         partner_id: partner.partner_id,
-        OR: [{ email: normalizedEmail }, { phone: data.customer_phone }],
+        phone: { in: phoneVariants },
       },
     });
 
