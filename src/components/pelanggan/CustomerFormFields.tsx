@@ -9,9 +9,9 @@ import type { DevUserRole } from "@/lib/auth/dev-role";
 import type { VerifiedPartnerRecord } from "@/lib/services/partner-directory";
 import { SelectDropdown } from "@/components/common/SelectDropdown";
 
-export const MAX_CUSTOMER_NAME_LENGTH = 150;
-export const MAX_CUSTOMER_EMAIL_LENGTH = 255;
-export const MAX_CUSTOMER_ADDRESS_LENGTH = 250;
+export const MAX_CUSTOMER_NAME_LENGTH = 80;
+export const MAX_CUSTOMER_EMAIL_LENGTH = 100;
+export const MAX_CUSTOMER_ADDRESS_LENGTH = 160;
 
 export interface CustomerFormFieldsProps {
   form: CustomerForm;

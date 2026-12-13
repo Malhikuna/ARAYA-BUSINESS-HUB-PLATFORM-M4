@@ -289,7 +289,6 @@ describe('Administrator Penjualan PRD v4.2 Compliance Suite', () => {
         ],
         totalRegistered: 1,
         activeCustomers: 1,
-        selectedCity: 'Semua kota',
         searchTerm: '',
         isAdmin: true,
         selectedPartnerId: SEEDED_PARTNER_JASA_ID,

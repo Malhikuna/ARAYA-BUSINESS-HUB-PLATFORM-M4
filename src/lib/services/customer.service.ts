@@ -108,8 +108,8 @@ export function validateCustomerInput(
   if (!isUpdate || input.name !== undefined) {
     if (!name) {
       fields.name = 'Nama pelanggan wajib diisi.';
-    } else if (name.length > 150) {
-      fields.name = 'Nama pelanggan maksimal 150 karakter.';
+    } else if (name.length > 80) {
+      fields.name = 'Nama pelanggan maksimal 80 karakter.';
     } else if (/^\d+$/.test(name.replace(/\s/g, ''))) {
       fields.name = 'Nama pelanggan tidak boleh hanya berupa angka.';
     } else if (!/[a-zA-Z]/.test(name)) {
@@ -122,9 +122,13 @@ export function validateCustomerInput(
   if (email) {
     if (!EMAIL_REGEX.test(email)) {
       fields.email = 'Format email pelanggan tidak valid.';
-    } else if (email.length > 255) {
-      fields.email = 'Email pelanggan maksimal 255 karakter.';
+    } else if (email.length > 100) {
+      fields.email = 'Email pelanggan maksimal 100 karakter.';
     }
+  }
+
+  if (address && address.length > 160) {
+    fields.address = 'Alamat pelanggan maksimal 160 karakter.';
   }
 
   // PRD Bab 4.5 #2 & BR-04: format tunggal WhatsApp Indonesia +62 (10-14 digit termasuk kode negara 62, selaras dengan FE).
@@ -150,6 +154,16 @@ export function validateCustomerInput(
     address,
     partner_id: partnerId || undefined,
   };
+}
+
+function deriveCustomerSource(counts: {
+  service_requests: number;
+  orders: number;
+  invoices: number;
+}): 'Permintaan jasa' | 'Checkout katalog' | 'Input partner' {
+  if (counts.service_requests > 0) return 'Permintaan jasa';
+  if (counts.orders > 0 || counts.invoices > 0) return 'Checkout katalog';
+  return 'Input partner';
 }
 
 export async function getCustomers(query: GetCustomersQuery = {}) {
@@ -199,12 +213,7 @@ export async function getCustomers(query: GetCustomersQuery = {}) {
 
   const items = rawItems.map(({ _count, ...row }) => ({
     ...row,
-    source:
-      _count.service_requests > 0
-        ? ('Permintaan jasa' as const)
-        : _count.orders > 0 || _count.invoices > 0
-        ? ('Checkout katalog' as const)
-        : ('Input partner' as const),
+    source: deriveCustomerSource(_count),
   }));
 
   return {
@@ -224,13 +233,26 @@ export async function getCustomerById(id: string) {
   }
   const customer = await prisma.customers.findUnique({
     where: { id },
+    include: {
+      _count: {
+        select: {
+          service_requests: true,
+          orders: true,
+          invoices: { where: { quotation_id: null, shipping_address: { not: null } } },
+        },
+      },
+    },
   });
 
   if (!customer) {
     throw new CustomerNotFoundError(id);
   }
 
-  return customer;
+  const { _count, ...row } = customer;
+  return {
+    ...row,
+    source: deriveCustomerSource(_count),
+  };
 }
 
 export async function createCustomer(

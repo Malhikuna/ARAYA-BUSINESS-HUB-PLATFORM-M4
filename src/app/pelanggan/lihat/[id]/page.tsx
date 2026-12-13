@@ -3,12 +3,11 @@
 import React, { useEffect, useState, useSyncExternalStore, Suspense } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { IdCard, Phone, Mail, MapPin, AlertCircle, Pencil, Building2 } from "lucide-react";
+import { IdCard, Phone, Mail, AlertCircle, Pencil, Building2 } from "lucide-react";
 import { AccessRestrictedCard } from "@/components/common/AccessRestrictedCard";
 import {
   findCustomerById,
   fetchCustomerByIdFromDatabase,
-  detectCityFromAddress,
 } from "@/lib/data/mock-customers";
 import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { Customer } from "@/types/customer";
@@ -65,15 +64,15 @@ function LihatPelangganDetailView({
         <p className="text-xs text-slate-500 mt-1">{detailSubtitle}</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
         {/* Left Column: Read-Only Identity Card (8 cols) */}
-        <div className="lg:col-span-8 bg-white rounded-2xl p-6 sm:p-7 shadow-xs border border-slate-100 space-y-5">
-          <div className="bg-[#f0f4fa] rounded-xl px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2.5 text-slate-900 font-semibold text-sm">
-              <IdCard className="w-4 h-4 text-[#19376d]" />
-              <span>Informasi identitas pelanggan</span>
+        <div className="lg:col-span-8 min-w-0 max-w-full overflow-hidden bg-white rounded-2xl p-6 sm:p-7 shadow-xs border border-slate-100 space-y-5">
+          <div className="bg-[#f0f4fa] rounded-xl px-4 py-3 flex items-center justify-between gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 text-slate-900 font-semibold text-sm min-w-0">
+              <IdCard className="w-4 h-4 text-[#19376d] shrink-0" />
+              <span className="truncate">Informasi identitas pelanggan</span>
             </div>
-            <span className="text-xs text-slate-500 font-mono font-semibold">
+            <span className="text-xs text-slate-500 font-mono font-semibold truncate max-w-44" title={customer.id}>
               ID: {customer.id}
             </span>
           </div>
@@ -101,39 +100,32 @@ function LihatPelangganDetailView({
 
           <div>
             <span className="block text-xs font-semibold text-slate-800 mb-1.5">Nama pelanggan</span>
-            <div className="w-full min-h-11 px-4 py-2.5 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs sm:text-sm font-bold text-slate-900 flex items-center">
-              {customer.name}
+            <div className="w-full min-h-11 px-4 py-2.5 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs sm:text-sm font-bold text-slate-900 flex items-center min-w-0 overflow-hidden">
+              <span className="min-w-0 flex-1 wrap-break-word [overflow-wrap:anywhere]">{customer.name}</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <span className="block text-xs font-semibold text-slate-800 mb-1.5">Nomor WhatsApp</span>
-              <div className="w-full h-11 px-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs font-mono text-slate-800 flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>{formattedPhone}</span>
-              </div>
-            </div>
-            <div>
-              <span className="block text-xs font-semibold text-slate-800 mb-1.5">Kota operasional</span>
-              <div className="w-full h-11 px-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs text-slate-800 flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>{detectCityFromAddress(customer.address || "", customer.city || "") || "—"}</span>
-              </div>
+          <div>
+            <span className="block text-xs font-semibold text-slate-800 mb-1.5">Nomor WhatsApp</span>
+            <div className="w-full h-11 px-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs font-mono text-slate-800 flex items-center gap-2 min-w-0 overflow-hidden">
+              <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="truncate">{formattedPhone}</span>
             </div>
           </div>
 
           <div>
             <span className="block text-xs font-semibold text-slate-800 mb-1.5">Email</span>
-            <div className="w-full h-11 px-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs text-slate-800 flex items-center gap-2">
+            <div className="w-full min-h-11 px-4 py-2.5 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs text-slate-800 flex items-center gap-2 min-w-0 overflow-hidden">
               <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>{customer.email?.trim() && customer.email.trim() !== "-" ? customer.email.trim().toLowerCase() : "—"}</span>
+              <span className="min-w-0 flex-1 break-all leading-snug">
+                {customer.email?.trim() && customer.email.trim() !== "-" ? customer.email.trim().toLowerCase() : "—"}
+              </span>
             </div>
           </div>
 
           <div>
             <span className="block text-xs font-semibold text-slate-800 mb-1.5">Alamat lengkap</span>
-            <div className="w-full min-h-24 p-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs text-slate-700 leading-relaxed">
+            <div className="w-full max-w-full min-h-24 p-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs text-slate-700 leading-relaxed overflow-hidden wrap-break-word [overflow-wrap:anywhere] break-words">
               {customer.address?.trim() ? customer.address : <span className="text-slate-400 italic">Belum diisi</span>}
             </div>
           </div>

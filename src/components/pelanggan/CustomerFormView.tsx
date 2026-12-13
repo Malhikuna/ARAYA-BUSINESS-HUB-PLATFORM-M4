@@ -9,7 +9,11 @@ import {
   validateIndonesianPhone,
 } from "@/lib/phone-format";
 import { CustomerForm, FormErrors } from "@/types/customer";
-import { validateCustomerName } from "@/lib/customer-api-error";
+import {
+  MAX_CUSTOMER_ADDRESS_LENGTH_API,
+  MAX_CUSTOMER_EMAIL_LENGTH_API,
+  validateCustomerName,
+} from "@/lib/customer-api-error";
 import { useDevRole } from "@/lib/auth/dev-role";
 import { useVerifiedPartners } from "@/lib/auth/use-verified-partners";
 import { partnerService } from "@/lib/services/partner-directory";
@@ -70,6 +74,11 @@ export function CustomerFormView({
     const trimmedEmail = form.email.trim();
     if (trimmedEmail && !emailRegex.test(trimmedEmail)) {
       errs.email = "Format email tidak valid, contoh: nama@perusahaan.co.id.";
+    } else if (trimmedEmail.length > MAX_CUSTOMER_EMAIL_LENGTH_API) {
+      errs.email = `Email pelanggan maksimal ${MAX_CUSTOMER_EMAIL_LENGTH_API} karakter.`;
+    }
+    if (form.address.trim().length > MAX_CUSTOMER_ADDRESS_LENGTH_API) {
+      errs.address = `Alamat pelanggan maksimal ${MAX_CUSTOMER_ADDRESS_LENGTH_API} karakter.`;
     }
 
     // Anti-duplikasi hanya berdasarkan (partner_id, phone) sesuai PRD v4.2
@@ -307,17 +316,35 @@ export function CustomerFormView({
         onConfirm={handleConfirm}
         onCancel={() => setIsConfirmOpen(false)}
       >
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#102a54] text-white flex items-center justify-center font-bold text-xs shrink-0">{initials}</div>
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-slate-900 truncate">{form.name.trim()}</div>
-            <div className="text-[11px] font-mono text-slate-500">
-              {[isEdit ? customerId : null, formattedPhone, form.email.trim() || null].filter(Boolean).join(" | ")}
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-[#102a54] text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">{initials}</div>
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div
+              className="text-sm font-bold text-slate-900 truncate"
+              title={form.name.trim()}
+            >
+              {form.name.trim()}
             </div>
+            <div className="text-[11px] font-mono text-slate-500 truncate">
+              {[isEdit ? customerId : null, formattedPhone].filter(Boolean).join(" | ")}
+            </div>
+            {form.email.trim() && (
+              <div
+                className="text-[11px] font-mono text-slate-500 truncate"
+                title={form.email.trim().toLowerCase()}
+              >
+                {form.email.trim().toLowerCase()}
+              </div>
+            )}
           </div>
         </div>
         {form.address.trim() && (
-          <div className="pt-2 border-t border-slate-200/80 text-xs text-slate-600">{form.address.trim()}</div>
+          <div
+            className="pt-2 border-t border-slate-200/80 text-xs text-slate-600 leading-relaxed wrap-break-word [overflow-wrap:anywhere] line-clamp-2"
+            title={form.address.trim()}
+          >
+            {form.address.trim()}
+          </div>
         )}
       </ConfirmationModal>
     </>

@@ -11,7 +11,7 @@ import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 export interface CustomerMobileCardListProps {
   customers: Customer[];
   showPartnerCol: boolean;
-  showSourceCol: boolean;
+  emptyMessage?: string;
   onRequestDelete: (customer: Customer) => void;
 }
 
@@ -22,7 +22,7 @@ export interface CustomerMobileCardListProps {
 export function CustomerMobileCardList({
   customers,
   showPartnerCol,
-  showSourceCol,
+  emptyMessage = "Belum ada data pelanggan.",
   onRequestDelete,
 }: CustomerMobileCardListProps) {
   const router = useRouter();
@@ -30,7 +30,7 @@ export function CustomerMobileCardList({
   if (customers.length === 0) {
     return (
       <div className="md:hidden px-5 py-12 text-center text-slate-400 text-xs">
-        Tidak ada data pelanggan yang sesuai dengan pencarian.
+        {emptyMessage}
       </div>
     );
   }
@@ -39,9 +39,6 @@ export function CustomerMobileCardList({
     <div className="md:hidden divide-y divide-slate-100">
       {customers.map((cust) => {
         const pInfo = getCustomerPartnerInfo(cust);
-        const resolvedSource = cust.source || "Input partner";
-        const isM5Source =
-          resolvedSource === "Permintaan jasa" || resolvedSource === "Checkout katalog";
         const formattedPhone = normalizeInitialIndonesianPhone(cust.phone) || "-";
         const cleanEmail =
           cust.email?.trim() && cust.email.trim() !== "-" ? cust.email.trim().toLowerCase() : null;
@@ -59,11 +56,11 @@ export function CustomerMobileCardList({
                 router.push(`/pelanggan/lihat/${cust.id}`);
               }
             }}
-            className={`p-4 space-y-3 outline-none transition-colors cursor-pointer ${
+            className={`p-4 space-y-3 overflow-hidden outline-none transition-colors cursor-pointer ${
               cust.isNew ? "bg-emerald-50/40 hover:bg-emerald-50/70" : "hover:bg-[#f5f8ff] focus:bg-[#f5f8ff]"
             }`}
           >
-            {/* Header Kartu: Avatar + Nama + Badge Baru / Sumber */}
+            {/* Header Kartu: Avatar + Nama + Badge Baru */}
             <div className="flex items-start justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div className="relative shrink-0">
@@ -76,7 +73,7 @@ export function CustomerMobileCardList({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <h3 className="font-bold text-slate-900 text-sm leading-snug wrap-break-word">
+                    <h3 className="font-bold text-slate-900 text-sm leading-snug wrap-break-word [overflow-wrap:anywhere]">
                       {cust.name}
                     </h3>
                     {cust.isNew && (
@@ -102,16 +99,6 @@ export function CustomerMobileCardList({
                   )}
                 </div>
               </div>
-
-              {showSourceCol && (
-                <span
-                  className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
-                    isM5Source ? "bg-[#c5f0ff] text-[#0c4a6e]" : "bg-[#e0e7ff] text-[#1e1b4b]"
-                  }`}
-                >
-                  {resolvedSource}
-                </span>
-              )}
             </div>
 
             {/* Rincian Kontak */}
@@ -120,10 +107,12 @@ export function CustomerMobileCardList({
                 <Phone aria-hidden="true" className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span className="font-mono text-slate-700 truncate">{formattedPhone}</span>
               </div>
-              <div className="flex items-center gap-2 min-w-0">
-                <Mail aria-hidden="true" className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <div className="flex items-start gap-2 min-w-0">
+                <Mail aria-hidden="true" className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                 {cleanEmail ? (
-                  <span className="truncate">{cleanEmail}</span>
+                  <span className="min-w-0 flex-1 break-all line-clamp-2 leading-snug" title={cleanEmail}>
+                    {cleanEmail}
+                  </span>
                 ) : (
                   <span className="text-slate-400">—</span>
                 )}
@@ -131,7 +120,12 @@ export function CustomerMobileCardList({
               <div className="flex items-start gap-2 min-w-0">
                 <MapPin aria-hidden="true" className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                 {cust.address?.trim() ? (
-                  <span className="line-clamp-2 leading-relaxed">{cust.address}</span>
+                  <span
+                    className="min-w-0 flex-1 wrap-break-word [overflow-wrap:anywhere] line-clamp-2 leading-relaxed"
+                    title={cust.address.trim()}
+                  >
+                    {cust.address}
+                  </span>
                 ) : (
                   <span className="text-slate-400 italic">Belum diisi</span>
                 )}

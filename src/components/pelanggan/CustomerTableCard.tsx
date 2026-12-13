@@ -10,7 +10,6 @@ import {
   ShieldCheck,
   UserPlus,
   Download,
-  Filter,
   Building2,
   Pencil,
   Trash2,
@@ -32,8 +31,6 @@ export interface CustomerTableCardProps {
   recentNewCount: number;
   newThisMonthCount: number;
   searchTerm: string;
-  selectedCity: string;
-  availableCities?: string[];
   selectedPartnerId?: CustomerPartnerFilter;
   currentData: Customer[];
   filteredCount: number;
@@ -42,7 +39,6 @@ export interface CustomerTableCardProps {
   startIndex: number;
   endIndex: number;
   onSearchChange: (val: string) => void;
-  onCityChange: (val: string) => void;
   onPartnerFilterChange?: (val: CustomerPartnerFilter) => void;
   onPageChange: (page: number) => void;
   onOpenExportPreview: () => void;
@@ -55,8 +51,6 @@ export function CustomerTableCard({
   recentNewCount,
   newThisMonthCount,
   searchTerm,
-  selectedCity,
-  availableCities = [],
   selectedPartnerId = "Semua partner",
   currentData,
   filteredCount,
@@ -65,7 +59,6 @@ export function CustomerTableCard({
   startIndex,
   endIndex,
   onSearchChange,
-  onCityChange,
   onPartnerFilterChange,
   onPageChange,
   onOpenExportPreview,
@@ -74,7 +67,12 @@ export function CustomerTableCard({
   const router = useRouter();
   const { activeRole } = useDevRole();
   const showPartnerCol = activeRole === "ADMIN";
-  const showSourceCol = activeRole === "PARTNER_SERVICE" || activeRole === "PARTNER_PRODUCT";
+  const hasActiveFilter =
+    Boolean(searchTerm.trim()) ||
+    (showPartnerCol && selectedPartnerId !== "Semua partner");
+  const emptyMessage = hasActiveFilter
+    ? "Tidak ada data pelanggan yang sesuai dengan pencarian."
+    : "Belum ada data pelanggan.";
   const verifiedPartners = useVerifiedPartners();
 
   return (
@@ -136,7 +134,7 @@ export function CustomerTableCard({
             type="text"
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={showPartnerCol ? "Cari nama pelanggan, partner, kota, telepon..." : "Cari nama pelanggan, kota, telepon, alamat..."}
+            placeholder={showPartnerCol ? "Cari nama pelanggan, partner, WhatsApp, email, alamat..." : "Cari nama pelanggan, WhatsApp, email, alamat..."}
             className="w-full h-10 pl-9 pr-8 rounded-xl bg-[#f0f4fa] text-xs placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-[#19376d] transition-all"
             suppressHydrationWarning
           />
@@ -153,14 +151,14 @@ export function CustomerTableCard({
           )}
         </div>
 
-        <div className="grid grid-cols-2 @md:flex @md:flex-wrap @md:items-center @md:justify-end gap-2 sm:gap-2.5 w-full @3xl:w-auto shrink-0">
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5 w-full @3xl:w-auto shrink-0">
           {showPartnerCol && onPartnerFilterChange && (
             <FilterSelect
               ariaLabel="Filter partner pemilik"
               value={selectedPartnerId}
               onChange={onPartnerFilterChange}
               variant="soft"
-              className="col-span-2 @md:col-span-1 w-full @md:w-auto"
+              className="flex-1 @md:flex-none w-full @md:w-auto"
               leadingIcon={<Building2 aria-hidden="true" className="w-3.5 h-3.5 text-slate-500" />}
               options={[
                 { value: "Semua partner", label: "Semua partner" },
@@ -171,21 +169,6 @@ export function CustomerTableCard({
               ]}
             />
           )}
-
-          <FilterSelect
-            ariaLabel="Filter kota pelanggan"
-            value={selectedCity}
-            onChange={onCityChange}
-            variant="soft"
-            className="w-full @md:w-auto"
-            leadingIcon={<Filter aria-hidden="true" className="w-3.5 h-3.5 text-slate-500" />}
-            options={[
-              "Semua kota",
-              ...(availableCities && availableCities.length > 0
-                ? availableCities
-                : ["Bandung", "Jakarta", "Surabaya", "Semarang", "Yogyakarta"]),
-            ]}
-          />
 
           <button
             type="button"
@@ -205,7 +188,7 @@ export function CustomerTableCard({
         <CustomerMobileCardList
           customers={currentData}
           showPartnerCol={showPartnerCol}
-          showSourceCol={showSourceCol}
+          emptyMessage={emptyMessage}
           onRequestDelete={onRequestDelete}
         />
 
@@ -213,11 +196,10 @@ export function CustomerTableCard({
           <table className="w-full min-w-220 xl:min-w-full table-fixed text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#eef4ff] text-slate-700 font-semibold border-b border-slate-200/70">
-                <th scope="col" className={`${showPartnerCol ? "w-[18%]" : showSourceCol ? "w-[19%]" : "w-[22%]"} px-4 sm:px-5 py-3.5 md:sticky md:left-0 md:z-15 xl:static sticky-first-col bg-[#eef4ff]`}>Nama Pelanggan</th>
+                <th scope="col" className={`${showPartnerCol ? "w-[18%]" : "w-[22%]"} px-4 sm:px-5 py-3.5 md:sticky md:left-0 md:z-15 xl:static sticky-first-col bg-[#eef4ff]`}>Nama Pelanggan</th>
                 {showPartnerCol && <th scope="col" className="w-[15%] px-3 sm:px-4 py-3.5">Partner</th>}
                 <th scope="col" className="w-[18%] px-3 sm:px-4 py-3.5">Nomor WhatsApp</th>
-                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[18%]" : "w-[22%]"} px-3 sm:px-4 py-3.5`}>Email</th>
-                {showSourceCol && <th scope="col" className="w-[14%] px-3 sm:px-4 py-3.5">Sumber</th>}
+                <th scope="col" className={`${showPartnerCol ? "w-[18%]" : "w-[22%]"} px-3 sm:px-4 py-3.5`}>Email</th>
                 <th scope="col" className="px-3 sm:px-4 py-3.5">Alamat</th>
                 <th scope="col" className="w-20 px-2 sm:px-3 py-3.5 text-right whitespace-nowrap">Aksi</th>
               </tr>
@@ -226,9 +208,6 @@ export function CustomerTableCard({
               {currentData.length > 0 ? (
                 currentData.map((cust) => {
                   const pInfo = getCustomerPartnerInfo(cust);
-                  const resolvedSource = cust.source || "Input partner";
-                  const isM5Source =
-                    resolvedSource === "Permintaan jasa" || resolvedSource === "Checkout katalog";
                   return (
                     <tr
                       key={cust.id}
@@ -253,7 +232,10 @@ export function CustomerTableCard({
                             </div>
                             {cust.isNew && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />}
                           </div>
-                          <span className="font-bold text-slate-900 group-hover:text-[#19376d] transition-colors text-xs truncate">
+                          <span
+                            className="font-bold text-slate-900 group-hover:text-[#19376d] transition-colors text-xs truncate"
+                            title={cust.name}
+                          >
                             {cust.name}
                           </span>
                           {cust.isNew && (
@@ -276,20 +258,20 @@ export function CustomerTableCard({
                       <td className="px-3 sm:px-4 py-3.5 font-mono tracking-tight text-slate-600 truncate" title={normalizeInitialIndonesianPhone(cust.phone) || "-"}>
                         {normalizeInitialIndonesianPhone(cust.phone) || "-"}
                       </td>
-                      <td className="px-3 sm:px-4 py-3.5 text-slate-600 truncate">
+                      <td
+                        className="px-3 sm:px-4 py-3.5 text-slate-600 truncate"
+                        title={
+                          cust.email?.trim() && cust.email.trim() !== "-"
+                            ? cust.email.trim().toLowerCase()
+                            : "Belum diisi"
+                        }
+                      >
                         {cust.email?.trim() && cust.email.trim() !== "-" ? (
                           cust.email.trim().toLowerCase()
                         ) : (
                           <span className="text-slate-400">—</span>
                         )}
                       </td>
-                      {showSourceCol && (
-                        <td className="px-3 sm:px-4 py-3.5 whitespace-nowrap">
-                          <span className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${isM5Source ? "bg-[#c5f0ff] text-[#0c4a6e]" : "bg-[#e0e7ff] text-[#1e1b4b]"}`}>
-                            {resolvedSource}
-                          </span>
-                        </td>
-                      )}
                       <td className="px-3 sm:px-4 py-3.5 text-slate-600 truncate" title={cust.address?.trim() || "Belum diisi"}>
                         {cust.address?.trim() ? cust.address : <span className="text-slate-400 italic">Belum diisi</span>}
                       </td>
@@ -324,8 +306,8 @@ export function CustomerTableCard({
                 })
               ) : (
                 <tr>
-                  <td colSpan={showPartnerCol || showSourceCol ? 6 : 5} className="px-4 sm:px-6 py-12 text-center text-slate-400 text-xs">
-                    Tidak ada data pelanggan yang sesuai dengan pencarian.
+                  <td colSpan={showPartnerCol ? 6 : 5} className="px-4 sm:px-6 py-12 text-center text-slate-400 text-xs">
+                    {emptyMessage}
                   </td>
                 </tr>
               )}
