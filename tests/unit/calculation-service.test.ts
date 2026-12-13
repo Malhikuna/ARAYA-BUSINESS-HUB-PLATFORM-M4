@@ -4,8 +4,9 @@ import { roundHalfUp, formatFinancialDecimal, calculateLineItem, calculateQuotat
 
 describe('PRO-48: Financial Calculation Service', () => {
   describe('roundHalfUp() & formatFinancialDecimal()', () => {
-    it('membulatkan angka ke atas ketika digit ke-3 adalah 5 (Round-Half-Up)', () => {
+    it('membulatkan angka ke atas ketika digit ke-3 adalah 5 (Round-Half-Up bebas float IEEE-754)', () => {
       assert.strictEqual(roundHalfUp(12.345), 12.35);
+      assert.strictEqual(roundHalfUp(35.855), 35.86);
       assert.strictEqual(roundHalfUp(12.344), 12.34);
       assert.strictEqual(roundHalfUp(0.005), 0.01);
       assert.strictEqual(roundHalfUp(0.004), 0.0);
