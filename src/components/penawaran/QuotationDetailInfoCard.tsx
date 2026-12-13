@@ -20,8 +20,11 @@ import {
   derivePermintaanIdFromQuotationNumber,
   normalizeQuotationStatus,
 } from "@/lib/data/mock-quotations";
-import { findPermintaanById } from "@/lib/data/mock-permintaan";
+import { findPermintaanById, hasCachedDbPermintaan } from "@/lib/data/mock-permintaan";
+import { formatRequestDisplayCode, isUuid } from "@/lib/data/quotation-workflow-api";
 import { buildWhatsAppUrl } from "@/components/permintaan/whatsapp-url";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
+import { ResponsiveTableScroll } from "@/components/common/ResponsiveTableScroll";
 
 export interface QuotationDetailInfoCardProps {
   quotation: Quotation;
@@ -34,13 +37,24 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
   const [copied, setCopied] = useState(false);
 
   const { labelMasaBerlaku } = hitungMasaBerlaku(quotation.quotation_date, quotation.valid_until);
-  const permintaan = quotation.permintaan_id ? findPermintaanById(quotation.permintaan_id) : null;
+  const isDbQuotation = isUuid(quotation.id);
+  const derivedPmtId =
+    quotation.permintaan_id ||
+    quotation.service_request_id ||
+    (!isDbQuotation ? derivePermintaanIdFromQuotationNumber(quotation.quotation_number) : undefined);
+  const displayPmtCode = derivedPmtId ? formatRequestDisplayCode(derivedPmtId) : undefined;
+  const permintaanLookupId = isDbQuotation ? quotation.service_request_id : derivedPmtId;
+  const permintaan =
+    permintaanLookupId && (!isDbQuotation || hasCachedDbPermintaan())
+      ? findPermintaanById(permintaanLookupId)
+      : null;
 
-  const initials = quotation.customer_name
-    .replace(/^(PT|CV|UD)\s+/i, "")
-    .trim()
-    .slice(0, 2)
-    .toUpperCase();
+  const cleanCustomer = quotation.customer_name.replace(/^(PT|CV|UD)\s+/i, "").trim();
+  const customerWords = cleanCustomer.split(/\s+/).filter(Boolean);
+  const initials =
+    customerWords.length >= 2
+      ? `${customerWords[0][0]}${customerWords[1][0]}`.toUpperCase()
+      : (cleanCustomer.slice(0, 2) || "CS").toUpperCase();
 
   const handleCopyNumber = () => {
     navigator.clipboard.writeText(quotation.quotation_number);
@@ -51,13 +65,12 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
   const canonicalStatus = normalizeQuotationStatus(quotation.status);
   const isDraft = canonicalStatus === "DRAFT";
   const isApproved = canonicalStatus === "APPROVED";
-  const isSent = canonicalStatus === "SENT";
-  const isRejected = canonicalStatus === "REJECTED";
 
-  const phoneDisplay = quotation.customer_phone || permintaan?.whatsapp || "";
+  const phoneDisplay = normalizeInitialIndonesianPhone(quotation.customer_phone || permintaan?.whatsapp || "");
   const waUrl = buildWhatsAppUrl(phoneDisplay);
-  const derivedPmtId =
-    quotation.permintaan_id || derivePermintaanIdFromQuotationNumber(quotation.quotation_number);
+  const permintaanHref = derivedPmtId
+    ? `/permintaan/${encodeURIComponent(quotation.service_request_id || derivedPmtId)}`
+    : null;
 
   return (
     <div className="space-y-6">
@@ -79,7 +92,7 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
                     permintaan?.customerAvatarBg || "bg-blue-100 text-blue-700"
                   }`}
                 >
-                  {permintaan?.customerInitials || initials}
+                  {initials}
                 </div>
                 <div className="min-w-0 space-y-0.5">
                   <div className="font-bold text-slate-900 text-sm truncate">
@@ -106,13 +119,13 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
             <div className="space-y-1.5">
               <span className="text-slate-400 block text-[11px] font-medium">Asal permintaan</span>
               <div>
-                {derivedPmtId ? (
+                {displayPmtCode && permintaanHref ? (
                   <Link
-                    href={`/permintaan/lihat/${derivedPmtId}`}
+                    href={permintaanHref}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#eef4ff] hover:bg-[#dbeafe] text-[#19376d] border border-blue-200 transition-colors shadow-2xs group"
                   >
                     <ClipboardList className="w-3.5 h-3.5 text-[#19376d]" />
-                    <span>Permintaan {derivedPmtId}</span>
+                    <span>Permintaan {displayPmtCode}</span>
                     <ExternalLink className="w-3.5 h-3.5 text-[#19376d] group-hover:translate-x-0.5 transition-transform" />
                   </Link>
                 ) : (
@@ -144,6 +157,7 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
                   onClick={handleCopyNumber}
                   title="Salin nomor penawaran"
                   className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                  suppressHydrationWarning
                 >
                   {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
@@ -159,22 +173,17 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
                     <span>Draf</span>
                   </span>
-                ) : isSent ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                    <span>Terkirim</span>
-                  </span>
                 ) : isApproved ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     <span>Disetujui</span>
                   </span>
-                ) : isRejected ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">
-                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                    <span>Ditolak</span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                    <span>Terkirim</span>
                   </span>
-                ) : null}
+                )}
               </div>
             </div>
 
@@ -200,7 +209,7 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
         </div>
 
         {/* Tabel Layanan */}
-        <div className="w-full overflow-x-auto custom-scrollbar rounded-xl border border-slate-100">
+        <ResponsiveTableScroll className="rounded-xl border border-slate-100">
           <table className="w-full min-w-140 sm:min-w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#eef4ff] text-slate-700 font-semibold border-b border-slate-200/80">
@@ -225,7 +234,7 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
                     )}
                   </td>
                   <td className="px-3 py-3.5 text-center text-slate-600">
-                    {item.unit || "per bulan"}
+                    {item.unit || "Paket"}
                   </td>
                   <td className="px-3 py-3.5 text-center font-bold text-slate-900">
                     {item.quantity}
@@ -240,7 +249,7 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
               ))}
             </tbody>
           </table>
-        </div>
+        </ResponsiveTableScroll>
 
         {/* Catatan untuk Customer & Box Total */}
         <div className="space-y-4 pt-2">
@@ -254,9 +263,11 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
                 {quotation.notes?.trim() || "Tidak ada catatan."}
               </p>
             </div>
-            <p className="text-[11px] text-slate-400">
-              Catatan ini akan tercantum di lembar penawaran resmi.
-            </p>
+            {quotation.notes?.trim() && (
+              <p className="text-[11px] text-slate-400">
+                Catatan ini akan tercantum di lembar penawaran resmi.
+              </p>
+            )}
           </div>
 
           <div className="w-full bg-[#f0f4fa] rounded-2xl p-4 sm:p-5 space-y-3 border border-blue-100/60 shadow-2xs">
@@ -264,10 +275,10 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
               <span>Subtotal</span>
               <span className="font-semibold text-slate-900">{formatRupiah(quotation.subtotal)}</span>
             </div>
-            {quotation.tax_amount > 0 && (
+            {quotation.discount_amount > 0 && (
               <div className="flex items-center justify-between text-xs text-slate-600">
-                <span>PPN ({quotation.tax_rate ?? 11}%)</span>
-                <span className="font-semibold text-slate-900">{formatRupiah(quotation.tax_amount)}</span>
+                <span>Diskon</span>
+                <span className="font-semibold text-emerald-700">- {formatRupiah(quotation.discount_amount)}</span>
               </div>
             )}
             <div className="pt-2.5 border-t border-slate-200/80 flex items-center justify-between gap-4">
@@ -294,7 +305,13 @@ export function QuotationDetailInfoCard({ quotation }: QuotationDetailInfoCardPr
       {/* 3. Catatan Info Bawah */}
       <div className="flex items-center gap-2 text-xs text-slate-500 bg-[#f8fafc] p-3.5 rounded-xl border border-slate-100">
         <Info className="w-4 h-4 text-slate-400 shrink-0" />
-        <span>Kirim penawaran ke WhatsApp customer untuk mendapatkan persetujuan daring sebelum menerbitkan invoice.</span>
+        <span>
+          {isApproved && quotation.invoice_id
+            ? `Penawaran telah disetujui dan invoice ${quotation.invoice_number || "terkait"} sudah diterbitkan.`
+            : isApproved
+            ? "Penawaran telah disetujui customer dan terkunci. Klik \"Buat invoice\" untuk menerbitkan tagihan."
+            : "Kirim PDF penawaran lewat WhatsApp, lalu klik \"Tandai disetujui\" setelah customer menyetujui agar invoice dapat diterbitkan."}
+        </span>
       </div>
     </div>
   );

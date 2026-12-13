@@ -3,16 +3,21 @@
 import React, { useEffect, useState, useSyncExternalStore, Suspense } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AlertCircle, ShieldAlert } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { BackLink } from "@/components/common/BackLink";
-import { getStoredPermintaan, savePermintaanToStorage } from "@/lib/data/mock-permintaan";
+import { AccessRestrictedCard } from "@/components/common/AccessRestrictedCard";
+import {
+  getStoredPermintaan,
+  hasCachedDbPermintaan,
+  savePermintaanToStorage,
+} from "@/lib/data/mock-permintaan";
 import {
   applyLocalQuotationOverlayToRequests,
-  fetchServiceRequestByIdFromApi,
+  fetchServiceRequestDetailResultApi,
   getLocalActiveAddedQuotations,
   mergeServiceRequestsWithLocal,
-  isUuid,
+  isServiceRequestApiId,
 } from "@/lib/data/service-requests-api";
 import { PermintaanItem } from "@/types/permintaan";
 import { PermintaanDetailHero } from "@/components/permintaan/PermintaanDetailHero";
@@ -34,17 +39,35 @@ function useIsMounted(): boolean {
 function DetailPermintaanContent() {
   const router = useRouter();
   const isMounted = useIsMounted();
-  const { activeRole, tipeUsaha } = useDevRole();
+  const { activeRole, tipeUsaha, profile } = useDevRole();
   const isUnauthorizedRole = !canAccessRoute(activeRole, "/permintaan/lihat", tipeUsaha).allowed;
   const routeParams = useParams<{ id: string }>();
   const itemId = routeParams?.id ? decodeURIComponent(routeParams.id) : "";
+  const fetchKey = `${itemId}:${activeRole}`;
 
-  const localItem = isMounted && !isUnauthorizedRole
-    ? getStoredPermintaan().find((p) => p.id.toLowerCase() === itemId.toLowerCase()) || null
-    : null;
+  const localItem =
+    isMounted && !isUnauthorizedRole && hasCachedDbPermintaan()
+      ? getStoredPermintaan().find(
+          (p) =>
+            p.id.toLowerCase() === itemId.toLowerCase() ||
+            (p.displayCode || "").toLowerCase() === itemId.toLowerCase()
+        ) || null
+      : null;
 
-  const [apiItem, setApiItem] = useState<PermintaanItem | null>(null);
-  const [isLoadingApi, setIsLoadingApi] = useState<boolean>(() => isUuid(itemId));
+  const [apiState, setApiState] = useState<{
+    forKey: string;
+    item: PermintaanItem | null;
+    forbidden: boolean;
+    message?: string;
+  }>({
+    forKey: "",
+    item: null,
+    forbidden: false,
+  });
+  const shouldFetchApi = isMounted && !isUnauthorizedRole && isServiceRequestApiId(itemId);
+  const resolvedApi = apiState.forKey === fetchKey ? apiState : null;
+  const isLoadingApi = shouldFetchApi && !resolvedApi;
+  const apiItem = resolvedApi?.item || null;
 
   useEffect(() => {
     if (isMounted && isUnauthorizedRole) {
@@ -53,33 +76,38 @@ function DetailPermintaanContent() {
   }, [isMounted, isUnauthorizedRole, router]);
 
   useEffect(() => {
-    if (!isMounted || isUnauthorizedRole || !isUuid(itemId)) return;
+    if (!shouldFetchApi) return;
     let active = true;
-    fetchServiceRequestByIdFromApi(itemId)
-      .then((found) => {
+    fetchServiceRequestDetailResultApi(itemId)
+      .then((res) => {
         if (!active) return;
-        if (!found) {
-          setApiItem(null);
+        if (!res.ok) {
+          setApiState({
+            forKey: fetchKey,
+            item: null,
+            forbidden: res.status === 403,
+            message: res.message,
+          });
           return;
         }
         const stored = getStoredPermintaan();
         const resolved = applyLocalQuotationOverlayToRequests(
-          [found],
+          [res.item],
           getLocalActiveAddedQuotations()
         )[0];
-        setApiItem(resolved);
+        setApiState({ forKey: fetchKey, item: resolved, forbidden: false });
         const existingNonMock = stored.filter((p) => !p.id.startsWith("PMT-"));
         savePermintaanToStorage(mergeServiceRequestsWithLocal([resolved], existingNonMock));
       })
-      .finally(() => {
-        if (active) setIsLoadingApi(false);
+      .catch(() => {
+        if (active) setApiState({ forKey: fetchKey, item: null, forbidden: false });
       });
     return () => {
       active = false;
     };
-  }, [isMounted, isUnauthorizedRole, itemId]);
+  }, [shouldFetchApi, itemId, fetchKey]);
 
-  const item = apiItem || localItem;
+  const item = resolvedApi?.forbidden ? null : apiItem || localItem;
 
   if (!isMounted || (isLoadingApi && !item)) {
     return (
@@ -92,23 +120,29 @@ function DetailPermintaanContent() {
 
   if (isUnauthorizedRole) {
     return (
-      <div className="bg-white rounded-2xl p-8 border border-slate-100 shadow-xs text-center max-w-md mx-auto my-12 space-y-4">
-        <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
-          <ShieldAlert className="w-6 h-6" />
-        </div>
-        <div>
-          <h2 className="text-base font-heading font-bold text-slate-900">Akses Khusus Partner Jasa</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Detail Permintaan Jasa hanya dapat diakses oleh Partner Jasa sesuai aturan BR-13.
-          </p>
-        </div>
-        <Link
-          href="/produk"
-          className="inline-flex items-center justify-center px-5 h-10 rounded-xl bg-[#19376d] text-white text-xs font-semibold hover:bg-[#122852] transition-colors"
-        >
-          Kembali ke Katalog
-        </Link>
-      </div>
+      <AccessRestrictedCard
+        title="Akses Khusus Partner Jasa"
+        description="Halaman detail permintaan hanya tersedia untuk akun Partner Jasa."
+        roleLabel={profile.roleLabel}
+        backHref="/produk"
+        backLabel={activeRole === "PARTNER_PRODUCT" ? "Kembali ke Katalog Produk" : "Kembali ke Katalog"}
+      />
+    );
+  }
+
+  if (resolvedApi?.forbidden) {
+    return (
+      <AccessRestrictedCard
+        title="Data Milik Partner Lain"
+        description={
+          resolvedApi.message ||
+          "Anda tidak memiliki izin untuk mengakses permintaan jasa milik partner lain."
+        }
+        roleLabel={profile.roleLabel}
+        backHref="/permintaan"
+        backLabel="Kembali ke Daftar Permintaan"
+        breadcrumbItems={[{ label: "Permintaan", href: "/permintaan" }, { label: "Akses Dibatasi" }]}
+      />
     );
   }
 

@@ -2,21 +2,24 @@
 
 import React, { useState, useMemo, useEffect, useCallback, useSyncExternalStore, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
-  initialCustomers, getCustomerInitials, detectCityFromAddress, subscribeCustomerStorage,
+  initialCustomers, detectCityFromAddress, normalizePhoneDigits, subscribeCustomerStorage,
   getStoredCustomers, getServerStoredCustomers, getStoredCustomerUpdates, getServerStoredCustomerUpdates,
-  getStoredDeletedCustomers, getServerStoredDeletedCustomers, saveNewCustomerToStorage, deleteCustomerFromStorage,
-  syncCustomersFromDatabase,
+  getStoredDeletedCustomers, getServerStoredDeletedCustomers, getCustomersDbSynced, getServerCustomersDbSynced,
+  deleteCustomerFromStorage, syncCustomersFromDatabase,
 } from "@/lib/data/mock-customers";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { Customer } from "@/types/customer";
+import { formatTanggalWaktu } from "@/lib/format";
 import { downloadCustomerReportPdf } from "@/lib/export-customer-pdf";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
-import { ConfirmationModal } from "@/components/common/ConfirmationModal";
-import { ExportPdfPreviewModal } from "@/components/common/ExportPdfPreviewModal";
-import { ToastNotification, ToastStatus } from "@/components/common/ToastNotification";
+import { FormAlertBanner } from "@/components/common/FormAlertBanner";
+import { ToastNotification, ToastStatus, ToastVariant } from "@/components/common/ToastNotification";
 import { CustomerTableCard } from "@/components/pelanggan/CustomerTableCard";
+import { CustomerDeleteModal } from "@/components/pelanggan/CustomerDeleteModal";
+import { CustomerExportPdfModal } from "@/components/pelanggan/CustomerExportPdfModal";
 import { useDevRole, getCustomerPartnerInfo } from "@/lib/auth/dev-role";
+import { useVerifiedPartners } from "@/lib/auth/use-verified-partners";
 
 const ITEMS_PER_PAGE = 10;
 let cachedClock = 0;
@@ -30,42 +33,53 @@ const getClockSnapshot = () => (cachedClock === 0 && typeof window !== "undefine
 const getServerClockSnapshot = () => 0;
 
 function DaftarPelangganContent() {
-  const searchParams = useSearchParams();
-  const [statusParam, newNameParam, phoneParam, emailParam, addressParam] = [
-    searchParams.get("status"), searchParams.get("name"), searchParams.get("phone"),
-    searchParams.get("email"), searchParams.get("address"),
-  ];
-  const hasHandledUrlRef = React.useRef(false);
-
   const currentTime = useSyncExternalStore(subscribeToClock, getClockSnapshot, getServerClockSnapshot);
   const rawSaved = useSyncExternalStore(subscribeCustomerStorage, getStoredCustomers, getServerStoredCustomers);
   const rawUpdates = useSyncExternalStore(subscribeCustomerStorage, getStoredCustomerUpdates, getServerStoredCustomerUpdates);
   const rawDeleted = useSyncExternalStore(subscribeCustomerStorage, getStoredDeletedCustomers, getServerStoredDeletedCustomers);
-  const { isDev, activeRole } = useDevRole();
+  const rawDbSynced = useSyncExternalStore(subscribeCustomerStorage, getCustomersDbSynced, getServerCustomersDbSynced);
+  const { isDev, activeRole, activePartnerId } = useDevRole();
+  const verifiedPartners = useVerifiedPartners();
 
   const savedCustomers = useMemo<Customer[]>(() => { try { return JSON.parse(rawSaved); } catch { return []; } }, [rawSaved]);
   const updatedCustomers = useMemo<Record<string, Customer>>(() => { try { return JSON.parse(rawUpdates); } catch { return {}; } }, [rawUpdates]);
   const deletedCustomerIds = useMemo<string[]>(() => { try { return JSON.parse(rawDeleted); } catch { return []; } }, [rawDeleted]);
 
-  const [toastConfig, setToastConfig] = useState({
+  const [toastConfig, setToastConfig] = useState<{
+    title: string;
+    description: string;
+    variant: ToastVariant;
+  }>({
     title: "Pelanggan tersimpan",
-    description: "Data sudah tersedia untuk penawaran, invoice, dan order.",
+    description: "Data sudah tersedia untuk transaksi penjualan.",
+    variant: "success",
   });
   const [toastStatus, setToastStatus] = useState<ToastStatus>("hidden");
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const showToast = useCallback((title: string, description: string) => {
-    setToastConfig({ title, description });
-    setToastStatus("visible");
-    if (typeof window !== "undefined" && window.scrollY > 100) window.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
+  const showToast = useCallback(
+    (title: string, description: string, variant: ToastVariant = "success") => {
+      setToastConfig({ title, description, variant });
+      setToastStatus("visible");
+      if (typeof window !== "undefined" && window.scrollY > 100) window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    []
+  );
 
+  // Re-sync pelanggan dari database setiap kali role aktif berubah (BR-03)
   useEffect(() => {
-    syncCustomersFromDatabase();
-  }, []);
+    void syncCustomersFromDatabase();
+  }, [activeRole]);
 
   useEffect(() => {
     const consumeFlashToast = () => {
       try {
+        const deniedMsg = sessionStorage.getItem("araya_customer_access_denied_msg");
+        if (deniedMsg) {
+          sessionStorage.removeItem("araya_customer_access_denied_msg");
+          showToast("Akses Dibatasi", deniedMsg, "warning");
+          return;
+        }
         const flag = sessionStorage.getItem("araya_show_toast");
         if (!flag) return;
         const toastName = sessionStorage.getItem("araya_toast_name") || "Pelanggan";
@@ -74,7 +88,11 @@ function DaftarPelangganContent() {
         if (flag === "updated") {
           showToast("Perubahan pelanggan tersimpan", `Data "${toastName}" berhasil diperbarui.`);
         } else {
-          showToast("Pelanggan tersimpan", "Data sudah tersedia untuk penawaran, invoice, dan order.");
+          const desc =
+            activeRole === "PARTNER_PRODUCT"
+              ? "Data pelanggan sudah tersedia untuk transaksi invoice dan order."
+              : "Data sudah tersedia untuk penawaran, invoice, dan order.";
+          showToast("Pelanggan tersimpan", desc);
         }
       } catch { /* ignore */ }
     };
@@ -84,19 +102,25 @@ function DaftarPelangganContent() {
       window.clearTimeout(timerId);
       window.removeEventListener("araya-storage-update", consumeFlashToast);
     };
-  }, [showToast]);
+  }, [showToast, activeRole]);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCity, setSelectedCity] = useState("Semua kota");
-  const [selectedPartnerType, setSelectedPartnerType] = useState<"Semua partner" | "Produk" | "Jasa">("Semua partner");
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string>("Semua partner");
   const [currentPage, setCurrentPage] = useState(1);
   const [isExportPreviewOpen, setIsExportPreviewOpen] = useState(false);
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!isDev) return;
     const onRoleChange = () => {
-      setCustomerToDelete(null); setIsExportPreviewOpen(false); setSelectedCity("Semua kota"); setSelectedPartnerType("Semua partner"); setCurrentPage(1);
+      setCustomerToDelete(null);
+      setActionError(null);
+      setIsExportPreviewOpen(false);
+      setSelectedCity("Semua kota");
+      setSelectedPartnerId("Semua partner");
+      setCurrentPage(1);
     };
     window.addEventListener("araya-dev-role-change", onRoleChange);
     return () => window.removeEventListener("araya-dev-role-change", onRoleChange);
@@ -107,28 +131,15 @@ function DaftarPelangganContent() {
     setTimeout(() => setToastStatus("hidden"), 320);
   }, []);
 
-  useEffect(() => {
-    if (statusParam === "created" && !hasHandledUrlRef.current) {
-      hasHandledUrlRef.current = true;
-      if (newNameParam) {
-        const addr = addressParam || "Jl. Asia Afrika No. 45, Bandung";
-        saveNewCustomerToStorage({
-          id: `CUST-${Date.now()}`, name: newNameParam, initials: getCustomerInitials(newNameParam, 2),
-          avatarBg: "bg-blue-100 text-blue-700", phone: phoneParam || "0812 3456 7890",
-          email: (emailParam || "kontak@majubersama.co.id").trim().toLowerCase(), address: addr,
-          city: detectCityFromAddress(addr, "Bandung"), createdAt: new Date().toISOString(),
-        });
-      }
-      window.history.replaceState(null, "", "/pelanggan");
-    }
-  }, [statusParam, newNameParam, phoneParam, emailParam, addressParam]);
-
   const customerList = useMemo(() => {
-    const baseList = savedCustomers.length > 0
+    const hasDbSynced = rawDbSynced === "true" || savedCustomers.some((c) => !c.id.startsWith("CUST-"));
+    const baseList = hasDbSynced
+      ? savedCustomers
+      : savedCustomers.length > 0
       ? [
           ...savedCustomers,
           ...initialCustomers.filter(
-            (c) => !savedCustomers.some((s) => s.id === c.id || s.name.toLowerCase() === c.name.toLowerCase() || (s.email && c.email && s.email.toLowerCase() === c.email.toLowerCase()))
+            (c) => !savedCustomers.some((s) => s.id === c.id || s.name.toLowerCase() === c.name.toLowerCase())
           ),
         ]
       : initialCustomers;
@@ -137,12 +148,17 @@ function DaftarPelangganContent() {
       : baseList;
     const allActive = deletedCustomerIds.length > 0 ? afterUpdates.filter((item) => !deletedCustomerIds.includes(item.id)) : afterUpdates;
     const roleFiltered =
-      isDev && (activeRole === "PARTNER_PRODUCT" || activeRole === "PARTNER_SERVICE")
-        ? allActive.filter((item) => getCustomerPartnerInfo(item.name).partnerRole === activeRole)
+      activeRole === "PARTNER_PRODUCT" || activeRole === "PARTNER_SERVICE"
+        ? allActive.filter((item) => {
+            if (activePartnerId && item.partnerId) {
+              return item.partnerId.toLowerCase() === activePartnerId.toLowerCase();
+            }
+            return activePartnerId ? getCustomerPartnerInfo(item).partnerRole === activeRole : true;
+          })
         : allActive;
     return [...roleFiltered]
       .map((item) => {
-        const resolvedCity = detectCityFromAddress(item.address || "", item.city || "Bandung");
+        const resolvedCity = detectCityFromAddress(item.address || "", item.city || "");
         return item.city === resolvedCity ? item : { ...item, city: resolvedCity };
       })
       .sort((a, b) => {
@@ -154,7 +170,7 @@ function DaftarPelangganContent() {
         const timeB = Number.isFinite(rawB) ? rawB : 0;
         return timeB - timeA;
       });
-  }, [savedCustomers, updatedCustomers, deletedCustomerIds, isDev, activeRole]);
+  }, [rawDbSynced, savedCustomers, updatedCustomers, deletedCustomerIds, activeRole, activePartnerId]);
 
   const availableCities = useMemo(() => {
     const set = new Set<string>();
@@ -168,20 +184,34 @@ function DaftarPelangganContent() {
   const filteredCustomers = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
     const termDigits = term.replace(/\D/g, "");
+    const partnerMap = new Map(verifiedPartners.map((partner) => [partner.partner_id.toLowerCase(), partner]));
 
     return customerList.filter((item) => {
-      const pInfo = getCustomerPartnerInfo(item.name);
-      const partnerText = isDev && activeRole === "ADMIN" ? `${pInfo.partnerName} ${pInfo.partnerType} partner ${pInfo.partnerType}` : "";
-      const haystack = `${item.name} ${item.initials || ""} ${item.phone || ""} ${item.email || ""} ${item.address || ""} ${item.city || ""} ${partnerText}`.toLowerCase();
-      const matchSearch = !term || haystack.includes(term) || (termDigits.length >= 3 && (item.phone || "").replace(/\D/g, "").includes(termDigits));
+      const pInfo = getCustomerPartnerInfo(item);
+      const hydratedPartner = item.partnerId ? partnerMap.get(item.partnerId.toLowerCase()) : undefined;
+      const partnerName = hydratedPartner?.nama_usaha ?? pInfo.partnerName;
+      const partnerType = hydratedPartner
+        ? hydratedPartner.tipe_usaha === "PRODUCT"
+          ? "Produk"
+          : "Jasa"
+        : pInfo.partnerType;
+      const partnerText = activeRole === "ADMIN" ? `${partnerName} ${partnerType} partner ${partnerType}` : "";
+      const formattedPhone = normalizeInitialIndonesianPhone(item.phone || "");
+      const haystack = `${item.name} ${item.initials || ""} ${item.phone || ""} ${formattedPhone} ${item.email || ""} ${item.address || ""} ${item.city || ""} ${partnerText}`.toLowerCase();
+      const rawDigits = (item.phone || "").replace(/\D/g, "");
+      const localDigits = normalizePhoneDigits(item.phone || "");
+      const matchSearch =
+        !term ||
+        haystack.includes(term) ||
+        (termDigits.length >= 3 && (rawDigits.includes(termDigits) || localDigits.includes(termDigits)));
       const matchCity = selectedCity === "Semua kota" || item.city === selectedCity;
-      const matchPartnerType =
-        !(isDev && activeRole === "ADMIN") ||
-        selectedPartnerType === "Semua partner" ||
-        pInfo.partnerType === selectedPartnerType;
-      return matchSearch && matchCity && matchPartnerType;
+      const matchPartner =
+        activeRole !== "ADMIN" ||
+        selectedPartnerId === "Semua partner" ||
+        pInfo.partnerId.toLowerCase() === selectedPartnerId.toLowerCase();
+      return matchSearch && matchCity && matchPartner;
     });
-  }, [customerList, searchTerm, selectedCity, selectedPartnerType, isDev, activeRole]);
+  }, [customerList, searchTerm, selectedCity, selectedPartnerId, activeRole, verifiedPartners]);
 
   const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE) || 1;
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -189,36 +219,68 @@ function DaftarPelangganContent() {
   const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, filteredCustomers.length);
   const currentData = filteredCustomers.slice(startIndex, endIndex);
 
-  const recentNewCount = useMemo(() => {
-    return customerList.filter((c) => Boolean(c.isNew)).length;
-  }, [customerList]);
-
+  const recentNewCount = useMemo(() => customerList.filter((c) => Boolean(c.isNew)).length, [customerList]);
   const totalCount = customerList.length;
-  const newlyCreatedCount = recentNewCount;
-  const newThisMonthCount = 3 + newlyCreatedCount;
+  const activeCount = useMemo(() => customerList.filter((c) => Boolean(c.phone?.trim())).length, [customerList]);
+  const newThisMonthCount = useMemo(() => {
+    const now = currentTime > 0 ? new Date(currentTime) : new Date();
+    const month = now.getMonth();
+    const year = now.getFullYear();
+    return customerList.filter((c) => {
+      if (c.isNew) return true;
+      if (!c.createdAt) return false;
+      const d = new Date(c.createdAt);
+      return !isNaN(d.getTime()) && d.getMonth() === month && d.getFullYear() === year;
+    }).length;
+  }, [customerList, currentTime]);
 
   const handleConfirmExportPdf = () => {
-    downloadCustomerReportPdf({ customers: filteredCustomers, totalRegistered: totalCount, activeCustomers: Math.min(15, totalCount), selectedCity, searchTerm });
+    downloadCustomerReportPdf({
+      customers: filteredCustomers,
+      totalRegistered: totalCount,
+      activeCustomers: activeCount,
+      selectedCity,
+      searchTerm,
+      isAdmin: activeRole === "ADMIN",
+      selectedPartnerId,
+    });
     setIsExportPreviewOpen(false);
     showToast("Laporan PDF berhasil diunduh", `${filteredCustomers.length} data pelanggan telah diekspor ke dalam dokumen PDF.`);
   };
 
-  const handleConfirmDeleteCustomer = () => {
-    if (!customerToDelete) return;
+  const handleConfirmDeleteCustomer = async () => {
+    if (!customerToDelete || isDeleting) return;
     const target = customerToDelete;
-    deleteCustomerFromStorage(target.id);
-    setCustomerToDelete(null);
-    showToast("Pelanggan berhasil dihapus", `Data "${target.name}" telah dihapus dari daftar pelanggan.`);
+    setIsDeleting(true);
+    setActionError(null);
+    try {
+      const result = await deleteCustomerFromStorage(target.id);
+      setCustomerToDelete(null);
+      if (!result.ok) {
+        setActionError(result.message || `Gagal menghapus data pelanggan "${target.name}".`);
+        if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      showToast("Pelanggan berhasil dihapus", `Data "${target.name}" telah dihapus dari daftar pelanggan.`);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const previewDateLabel = useMemo(() => {
     const refTime = currentTime > 0 ? new Date(currentTime) : new Date("2026-11-01T13:30:00+07:00");
-    return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(refTime);
+    return formatTanggalWaktu(refTime);
   }, [currentTime]);
 
   return (
     <>
-      <ToastNotification status={toastStatus} title={toastConfig.title} description={toastConfig.description} onDismiss={handleDismiss} />
+      <ToastNotification
+        status={toastStatus}
+        title={toastConfig.title}
+        description={toastConfig.description}
+        variant={toastConfig.variant}
+        onDismiss={handleDismiss}
+      />
       <Breadcrumb separator="/" items={[{ label: "Pelanggan" }]} />
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4 sm:mb-6 min-h-16.5 relative">
@@ -230,77 +292,48 @@ function DaftarPelangganContent() {
         </div>
       </div>
 
+      <FormAlertBanner
+        visible={Boolean(actionError)}
+        title="Gagal menghapus pelanggan"
+        description={actionError || ""}
+        onClose={() => setActionError(null)}
+      />
+
       <CustomerTableCard
-        totalCount={totalCount} recentNewCount={recentNewCount} newThisMonthCount={newThisMonthCount}
+        totalCount={totalCount} activeCount={activeCount} recentNewCount={recentNewCount} newThisMonthCount={newThisMonthCount}
         searchTerm={searchTerm} selectedCity={selectedCity} availableCities={availableCities}
-        selectedPartnerType={selectedPartnerType} currentData={currentData}
+        selectedPartnerId={selectedPartnerId} currentData={currentData}
         filteredCount={filteredCustomers.length} safeCurrentPage={safeCurrentPage} totalPages={totalPages}
         startIndex={startIndex} endIndex={endIndex}
         onSearchChange={(val) => { setSearchTerm(val); setCurrentPage(1); }}
         onCityChange={(val) => { setSelectedCity(val); setCurrentPage(1); }}
-        onPartnerTypeChange={(val) => { setSelectedPartnerType(val); setCurrentPage(1); }}
+        onPartnerFilterChange={(val) => { setSelectedPartnerId(val); setCurrentPage(1); }}
         onPageChange={(page) => page >= 1 && page <= totalPages && setCurrentPage(page)}
         onOpenExportPreview={() => setIsExportPreviewOpen(true)}
         onRequestDelete={(cust) => setCustomerToDelete(cust)}
       />
 
-      <ExportPdfPreviewModal
+      <CustomerExportPdfModal
         open={isExportPreviewOpen}
-        title="Pratinjau laporan PDF daftar pelanggan"
-        documentSubtitle="Laporan Daftar Pelanggan — Modul Penawaran & Tagihan Penjualan"
-        printedAtLabel={previewDateLabel}
-        filters={[
-          ...(isDev && activeRole === "ADMIN"
-            ? [{ label: "Tipe Partner", value: selectedPartnerType === "Semua partner" ? "Semua" : `Partner ${selectedPartnerType}` }]
-            : []),
-          { label: "Filter Kota", value: selectedCity },
-          { label: "Cari", value: searchTerm.trim() ? `"${searchTerm.trim()}"` : "Semua" },
-        ]}
-        summaryCards={[
-          { label: "Total Pelanggan Terdaftar", value: `${totalCount} Pelanggan`, accent: "navy" },
-          { label: "Pelanggan Aktif", value: `${Math.min(15, totalCount)} Transaksi berjalan`, accent: "teal" },
-          { label: "Data Terekspor (Sesuai Filter)", value: `${filteredCustomers.length} Data pelanggan`, accent: "navy", highlightValue: true },
-        ]}
-        columns={[
-          { header: "No", className: "w-9 text-slate-500" },
-          { header: "Nama Pelanggan", className: "font-bold text-slate-900" },
-          { header: "Telepon", className: "font-mono text-slate-700 whitespace-nowrap" },
-          { header: "Email", className: "text-slate-700 break-all" },
-          { header: "Alamat Lengkap", className: "text-slate-700" },
-        ]}
-        rows={filteredCustomers.map((item, idx) => [idx + 1, item.name, item.phone, item.email ? item.email.toLowerCase() : "-", item.address])}
-        emptyMessage="Tidak ada data pelanggan yang sesuai dengan filter pencarian."
-        totalItems={filteredCustomers.length}
-        itemLabel="pelanggan"
+        isAdmin={activeRole === "ADMIN"}
+        filteredCustomers={filteredCustomers}
+        totalCount={totalCount}
+        activeCount={activeCount}
+        selectedPartnerId={selectedPartnerId}
+        selectedCity={selectedCity}
+        searchTerm={searchTerm}
+        previewDateLabel={previewDateLabel}
         onClose={() => setIsExportPreviewOpen(false)}
         onConfirmDownload={handleConfirmExportPdf}
       />
 
-      <ConfirmationModal
-        open={Boolean(customerToDelete)}
-        title="Hapus data pelanggan?"
-        subtitle="Konfirmasi penghapusan data dari daftar pelanggan"
-        description="Apakah Anda yakin ingin menghapus pelanggan ini? Data yang telah dihapus tidak akan tampil lagi pada pemilihan pelanggan di dokumen penawaran baru."
-        confirmLabel="Ya, hapus"
-        variant="danger"
-        onConfirm={handleConfirmDeleteCustomer}
+      <CustomerDeleteModal
+        customer={customerToDelete}
+        activeRole={activeRole}
+        isDeleting={isDeleting}
         onCancel={() => setCustomerToDelete(null)}
-      >
-        {customerToDelete && (
-          <>
-            <div className="flex items-center gap-3">
-              <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${customerToDelete.avatarBg}`}>
-                {customerToDelete.initials}
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-slate-900 truncate">{customerToDelete.name}</div>
-                <div className="text-[11px] font-mono text-slate-500">{customerToDelete.id} | {customerToDelete.phone}</div>
-              </div>
-            </div>
-            <div className="pt-2 border-t border-slate-200/80 text-xs text-slate-600">{customerToDelete.address}</div>
-          </>
-        )}
-      </ConfirmationModal>
+        onConfirm={() => void handleConfirmDeleteCustomer()}
+      />
     </>
   );
 }

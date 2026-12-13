@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { PermintaanItem } from "@/types/permintaan";
 import { buildWhatsAppUrl } from "@/components/permintaan/whatsapp-url";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
 export interface PermintaanDetailContentProps {
   item: PermintaanItem;
@@ -21,18 +22,19 @@ export interface PermintaanDetailContentProps {
 
 export function PermintaanDetailContent({ item }: PermintaanDetailContentProps) {
   const waUrl = buildWhatsAppUrl(item.whatsapp);
+  const formattedWhatsApp = normalizeInitialIndonesianPhone(item.whatsapp);
 
   return (
     <div className="space-y-6">
       {/* Card 1: Isi Permintaan */}
       <div className="bg-white rounded-2xl p-6 sm:p-7 shadow-xs border border-slate-100 space-y-5">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5 text-slate-900 font-bold text-sm">
-            <FileText className="w-4 h-4 text-[#19376d]" />
+            <FileText className="w-4 h-4 text-[#19376d] shrink-0" />
             <span>Isi permintaan</span>
           </div>
-          <span className="font-mono text-xs font-semibold text-slate-500">
-            ID tiket: {item.ticketId}
+          <span className="font-mono text-xs font-semibold text-slate-500 whitespace-nowrap">
+            Nomor: {item.displayCode || item.ticketId}
           </span>
         </div>
 
@@ -49,10 +51,8 @@ export function PermintaanDetailContent({ item }: PermintaanDetailContentProps) 
               Jasa diminati
             </span>
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#eef4ff] text-[#19376d] text-xs font-semibold">
-              <Briefcase className="w-3.5 h-3.5" />
-              <span>
-                {item.serviceName} ({item.serviceCode})
-              </span>
+              <Briefcase className="w-3.5 h-3.5 shrink-0" />
+              <span>{item.serviceName}</span>
             </div>
           </div>
 
@@ -104,14 +104,14 @@ export function PermintaanDetailContent({ item }: PermintaanDetailContentProps) 
 
       {/* Card 2: Informasi Customer */}
       <div className="bg-white rounded-2xl p-6 sm:p-7 shadow-xs border border-slate-100 space-y-5">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5 text-slate-900 font-bold text-sm">
-            <Building2 className="w-4 h-4 text-[#19376d]" />
+            <Building2 className="w-4 h-4 text-[#19376d] shrink-0" />
             <span>Informasi customer</span>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#eef4ff] text-[#19376d] border border-blue-200/80 shadow-2xs">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#eef4ff] text-[#19376d] border border-blue-200/80 shadow-2xs whitespace-nowrap shrink-0">
             <BadgeCheck className="w-3.5 h-3.5 text-[#19376d] shrink-0" />
-            <span>Akun customer</span>
+            <span>Customer tanpa akun</span>
           </span>
         </div>
 
@@ -168,12 +168,12 @@ export function PermintaanDetailContent({ item }: PermintaanDetailContentProps) 
                 rel="noopener noreferrer"
                 className="text-xs sm:text-sm font-mono font-bold text-slate-900 hover:text-emerald-700 transition-colors inline-flex items-center gap-1.5"
               >
-                <span>{item.whatsapp}</span>
+                <span>{formattedWhatsApp}</span>
                 <ExternalLink className="w-3 h-3 text-slate-400" />
               </a>
             ) : (
               <span className="text-xs sm:text-sm font-mono font-bold text-slate-500">
-                {item.whatsapp || "-"}
+                {formattedWhatsApp || "-"}
               </span>
             )}
             <div className="text-[11px] text-slate-500">

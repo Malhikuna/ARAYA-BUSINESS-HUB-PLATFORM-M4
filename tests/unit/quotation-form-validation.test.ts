@@ -1,6 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { validateQuotationForm } from "@/lib/quotation-form-validation";
+import {
+  MAX_QUOTATION_ITEM_QUANTITY,
+  parseQuotationQuantityInput,
+  validateQuotationForm,
+} from "@/lib/quotation-form-validation";
+import { quotationItemSchema } from "@/lib/services/quotation.schema";
 import {
   derivePermintaanIdFromQuotationNumber,
   calculateValidUntil,
@@ -61,6 +66,24 @@ describe("validateQuotationForm (PRD UC-04 & BR-13)", () => {
     });
     assert.equal(zeroQtyRes.isValid, false);
     assert.equal(zeroQtyRes.bannerType, "error");
+
+    const invalidDatesRes = validateQuotationForm({
+      permintaanData: activePermintaan,
+      selectedCustomerId: "CUST-001",
+      quotationDate: "2026-12-10",
+      validUntil: "2026-12-05",
+      items: [{ product_service_id: "ITEM-002", name: "Jasa Pembuatan Website Korporat", quantity: 1, unit_price: 3200000, subtotal: 3200000, category: "Jasa" }],
+    });
+    assert.equal(invalidDatesRes.isValid, false);
+
+    const zeroPriceRes = validateQuotationForm({
+      permintaanData: activePermintaan,
+      selectedCustomerId: "CUST-001",
+      quotationDate: "2026-12-10",
+      validUntil: "2026-12-24",
+      items: [{ product_service_id: "ITEM-002", name: "Jasa Pembuatan Website Korporat", quantity: 1, unit_price: 0, subtotal: 0, category: "Jasa" }],
+    });
+    assert.equal(zeroPriceRes.isValid, false);
   });
 
   it("menolak item Produk fisik dan Jasa Nonaktif sesuai BR-13 & UC-04", () => {
@@ -93,6 +116,42 @@ describe("validateQuotationForm (PRD UC-04 & BR-13)", () => {
     assert.equal(dupRes.bannerType, "error");
     assert.ok(dupRes.actionHref?.startsWith("/penawaran/lihat/"));
   });
+
+  it("mem-parsing & membatasi input jumlah penawaran ke bilangan bulat 1–9.999 (anti titik/desimal & overflow)", () => {
+    assert.deepEqual(parseQuotationQuantityInput("1.0"), { value: 1, wasClamped: false, hadInvalidChar: true });
+    assert.deepEqual(parseQuotationQuantityInput("1."), { value: 1, wasClamped: false, hadInvalidChar: true });
+    assert.deepEqual(parseQuotationQuantityInput("2,5"), { value: 2, wasClamped: false, hadInvalidChar: true });
+    assert.deepEqual(parseQuotationQuantityInput("029"), { value: 29, wasClamped: false, hadInvalidChar: false });
+    assert.deepEqual(parseQuotationQuantityInput("0"), { value: 0, wasClamped: false, hadInvalidChar: false });
+    assert.deepEqual(parseQuotationQuantityInput("0291029109210921092"), {
+      value: MAX_QUOTATION_ITEM_QUANTITY,
+      wasClamped: true,
+      hadInvalidChar: false,
+    });
+
+    const decimalRes = validateQuotationForm({
+      permintaanData: activePermintaan,
+      selectedCustomerId: "CUST-001",
+      catalogProducts: sampleCatalog,
+      items: [{ product_service_id: "ITEM-002", name: "Jasa Pembuatan Website Korporat", quantity: 1.5, unit_price: 3200000, subtotal: 4800000, category: "Jasa" }],
+    });
+    assert.equal(decimalRes.isValid, false);
+
+    const overflowRes = validateQuotationForm({
+      permintaanData: activePermintaan,
+      selectedCustomerId: "CUST-001",
+      catalogProducts: sampleCatalog,
+      items: [{ product_service_id: "ITEM-002", name: "Jasa Pembuatan Website Korporat", quantity: 10000, unit_price: 3200000, subtotal: 32000000000, category: "Jasa" }],
+    });
+    assert.equal(overflowRes.isValid, false);
+
+    // Schema backend juga menolak desimal & angka > 9.999
+    const baseItem = { product_service_id: "550e8400-e29b-41d4-a716-446655440000", unit_price: 750000 };
+    assert.equal(quotationItemSchema.safeParse({ ...baseItem, quantity: 1 }).success, true);
+    assert.equal(quotationItemSchema.safeParse({ ...baseItem, quantity: 9999 }).success, true);
+    assert.equal(quotationItemSchema.safeParse({ ...baseItem, quantity: 1.5 }).success, false);
+    assert.equal(quotationItemSchema.safeParse({ ...baseItem, quantity: 10000 }).success, false);
+  });
 });
 
 describe("quotation-helpers (regex PNW-, tanggal, status, harga, nomor aman)", () => {
@@ -112,10 +171,11 @@ describe("quotation-helpers (regex PNW-, tanggal, status, harga, nomor aman)", (
     assert.equal(calculateValidUntil("2026-11-10", Number.NaN), "");
   });
 
-  it("memisahkan status REJECTED / ditolak dari SENT / terkirim", () => {
-    assert.equal(normalizeQuotationStatus("REJECTED"), "REJECTED");
-    assert.equal(normalizeQuotationStatus("ditolak"), "REJECTED");
-    assert.equal(getQuotationStatusLabel("REJECTED"), "Ditolak");
+  it("menormalkan 3 status resmi v4.2 (Draf, Terkirim, Disetujui) dan memetakan status legacy ke Terkirim", () => {
+    assert.equal(normalizeQuotationStatus("draf"), "DRAFT");
+    assert.equal(normalizeQuotationStatus("terkirim"), "SENT");
+    assert.equal(normalizeQuotationStatus("disetujui"), "APPROVED");
+    assert.equal(normalizeQuotationStatus("PENDING_APPROVAL"), "SENT");
     assert.equal(getQuotationStatusLabel("PENDING_APPROVAL"), "Terkirim");
     assert.equal(getQuotationStatusLabel("draf"), "Draf");
     assert.equal(getQuotationStatusLabel("disetujui"), "Disetujui");
