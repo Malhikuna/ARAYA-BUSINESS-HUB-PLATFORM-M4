@@ -21,7 +21,7 @@ export interface RouteAccessDecision {
 export interface StoredAuthSession {
   role?: string;
   tipe_usaha?: string | null;
-  partner_id?: string | null;
+  partner_id?: string | number | null;
   name?: string;
 }
 

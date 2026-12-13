@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useCallback, useSyncExternalStore, Suspense } from "react";
+import React, { useState, useCallback, useEffect, useSyncExternalStore, Suspense } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { ensureAuthSessionSynced } from "@/lib/auth/auth-session";
 
 const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
 
@@ -52,6 +53,15 @@ export function AppLayout({
   }, []);
 
   const currentSidebarOpen = isDrawerViewport ? isDrawerOpen : isDesktopSidebarOpen;
+
+  useEffect(() => {
+    ensureAuthSessionSynced();
+    const handleStorageSync = () => {
+      ensureAuthSessionSynced();
+    };
+    window.addEventListener("storage", handleStorageSync);
+    return () => window.removeEventListener("storage", handleStorageSync);
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#f3f6fa] text-slate-800 flex flex-col font-sans antialiased print:bg-white print:min-h-0">

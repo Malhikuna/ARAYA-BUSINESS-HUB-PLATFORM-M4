@@ -2,6 +2,7 @@ import { Customer } from "@/types/customer";
 import { PermintaanItem } from "@/types/permintaan";
 import { ProductItem } from "@/types/product";
 import { resolveClientBearerHeader } from "@/lib/auth/client-auth-header";
+import { getAuthSessionToken } from "@/lib/auth/auth-session";
 import { initialCustomers, getStoredCustomers } from "@/lib/data/mock-customers";
 import { initialProducts, getStoredProducts } from "@/lib/data/mock-products";
 import { formatRupiah } from "@/lib/format";
@@ -123,11 +124,7 @@ export function resolveQuotationAuthHeader(
 ): string | undefined {
   let token = options?.storedToken;
   if (token === undefined && typeof window !== "undefined") {
-    try {
-      token = localStorage.getItem("araya_access_token");
-    } catch {
-      token = null;
-    }
+    token = getAuthSessionToken();
   }
   if (token && token.trim()) return `Bearer ${token.trim()}`;
   const allowMock =

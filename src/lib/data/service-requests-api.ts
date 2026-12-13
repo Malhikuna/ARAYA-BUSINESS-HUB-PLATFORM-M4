@@ -1,5 +1,6 @@
 import { PermintaanItem } from "@/types/permintaan";
 import { resolveClientBearerHeader } from "@/lib/auth/client-auth-header";
+import { getAuthSessionToken } from "@/lib/auth/auth-session";
 import {
   DbServiceRequestRow,
   DbServiceRequestQuotation,
@@ -62,11 +63,7 @@ export function resolveBearerHeader(
 ): string | undefined {
   let token = options?.storedToken;
   if (token === undefined && typeof window !== "undefined") {
-    try {
-      token = localStorage.getItem("araya_access_token");
-    } catch {
-      token = null;
-    }
+    token = getAuthSessionToken();
   }
   if (token && token.trim()) return `Bearer ${token.trim()}`;
   const allowMock = options?.allowMockFallback ?? isMockAuthAllowedByEnv();
