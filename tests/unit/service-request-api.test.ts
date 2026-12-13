@@ -18,7 +18,7 @@ const PARTNER_PRODUK_ID = '00000000-0000-0000-0000-000000000002';
 const SERVICE_KEY = process.env.SERVICE_KEY || 'araya-m4-service-key-2026';
 
 describe('Service Requests API Test Suite (M4-US3 / PRO-304)', () => {
-  it('POST /api/m4/v1/service-requests menolak payload tidak valid (400) dan partner bertipe produk (403)', async () => {
+  it('POST /api/m4/v1/service-requests menolak payload tidak valid (400) dan partner bertipe produk (422 sesuai PRD §6.2)', async () => {
     const invalidRes = await createServiceRequestHandler(
       new Request('http://localhost:3000/api/m4/v1/service-requests', {
         method: 'POST',
@@ -37,19 +37,25 @@ describe('Service Requests API Test Suite (M4-US3 / PRO-304)', () => {
         body: JSON.stringify({
           partner_id: PARTNER_PRODUK_ID,
           customer_name: 'Pelanggan Uji',
-          customer_email: 'uji.produk@example.com',
-          customer_phone: '081234567890',
+          phone: '081234567890',
           title: 'Permintaan ke Partner Produk',
         }),
       })
     );
-    assert.equal(produkTargetRes.status, 403);
+    assert.equal(produkTargetRes.status, 422);
+    const produkJson = await produkTargetRes.json();
+    assert.equal(produkJson.error.code, 'PARTNER_NOT_SERVICE');
   });
 
-  it('POST /api/m4/v1/service-requests (X-Service-Key tanpa login Customer v4.2) menyimpan status baru dan auto-upsert customers', async () => {
+  it('POST /api/m4/v1/service-requests (Kontrak K-06 tanpa login Customer) menghasilkan PMT-YYYYMM-XXXX, menyertakan jasa diminati, dan mendukung GET by request_number', async () => {
     const suffix = Date.now();
-    const newEmail = `m5.req.${suffix}@example.com`;
     const newPhone = `0819${String(suffix).slice(-8)}`;
+    const activeService = await prisma.products_services.findFirst({
+      where: { partner_id: SEEDED_PARTNER_JASA_ID, type: 'SERVICE', is_active: true },
+      select: { id: true, name: true },
+    });
+    assert.ok(activeService, 'Seed harus memiliki minimal 1 jasa aktif milik Partner Jasa');
+
     let createdRequestId: string | undefined;
     let createdCustomerId: string | undefined;
 
@@ -60,11 +66,11 @@ describe('Service Requests API Test Suite (M4-US3 / PRO-304)', () => {
           headers: { 'Content-Type': 'application/json', 'x-service-key': SERVICE_KEY },
           body: JSON.stringify({
             partner_id: SEEDED_PARTNER_JASA_ID,
-            customer_name: 'Customer M5 Baru',
-            customer_email: newEmail,
-            customer_phone: newPhone,
+            product_service_id: activeService.id,
+            customer_name: 'Customer M5 Tanpa Akun',
+            phone: newPhone,
             title: 'Jasa Audit Keamanan Aplikasi',
-            description: 'Butuh audit sebelum rilis.',
+            message: 'Butuh audit sebelum rilis (kontrak K-06).',
           }),
         })
       );
@@ -73,12 +79,45 @@ describe('Service Requests API Test Suite (M4-US3 / PRO-304)', () => {
       const json = await res.json();
       assert.equal(json.success, true);
       assert.equal(json.data.status, 'baru');
+      assert.match(json.data.request_number, /^PMT-\d{6}-\d{4}$/);
       assert.equal(json.data.partner_id, SEEDED_PARTNER_JASA_ID);
+      assert.equal(json.data.product_service_id, activeService.id);
+      assert.equal(json.data.products_services?.name, activeService.name);
+      assert.equal(json.data.description, 'Butuh audit sebelum rilis (kontrak K-06).');
       assert.ok(json.data.customer_id);
-      assert.equal(json.data.customers.email, newEmail);
 
       createdRequestId = json.data.id;
       createdCustomerId = json.data.customer_id;
+
+      // GET detail menggunakan request_number resmi PMT-YYYYMM-XXXX
+      const byNumRes = await getServiceRequestByIdHandler(
+        new Request(`http://localhost:3000/api/m4/v1/service-requests/${json.data.request_number}`, {
+          headers: { authorization: 'Bearer mock-partner-token' },
+        }),
+        { params: Promise.resolve({ id: json.data.request_number }) }
+      );
+      assert.equal(byNumRes.status, 200);
+      const byNumJson = await byNumRes.json();
+      assert.equal(byNumJson.data.id, createdRequestId);
+      assert.equal(byNumJson.data.request_number, json.data.request_number);
+      assert.equal(byNumJson.data.quotation_id, null);
+
+      // Query filter ?status=NEW dan ?status=QUOTED dinormalisasi ke status DB (baru / sudah_ditawarkan)
+      const quotedListRes = await getServiceRequestsHandler(
+        new Request('http://localhost:3000/api/m4/v1/service-requests?status=QUOTED&limit=20', {
+          headers: { authorization: 'Bearer mock-partner-token' },
+        })
+      );
+      assert.equal(quotedListRes.status, 200);
+      const quotedListJson = await quotedListRes.json();
+      assert.equal(quotedListJson.success, true);
+      assert.equal(
+        quotedListJson.data.every(
+          (row: { status: string; quotation_id: string | null }) =>
+            row.status === 'sudah_ditawarkan' && typeof row.quotation_id === 'string' && row.quotation_id.length > 0
+        ),
+        true
+      );
     } finally {
       if (createdRequestId) {
         await prisma.service_requests.deleteMany({ where: { id: createdRequestId } });

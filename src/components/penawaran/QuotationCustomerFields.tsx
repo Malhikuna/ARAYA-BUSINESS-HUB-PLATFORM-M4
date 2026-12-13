@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useRef } from "react";
-import { FileText, Calendar } from "lucide-react";
+import { FileText } from "lucide-react";
 import { Customer } from "@/types/customer";
 import { getTodayDateStr } from "@/lib/data/mock-quotations";
+import { SelectDropdown } from "@/components/common/SelectDropdown";
 
 export interface QuotationCustomerFieldsProps {
   customers: Customer[];
@@ -59,35 +60,33 @@ export function QuotationCustomerFields({
             <label htmlFor="customer" className="block text-xs font-bold text-slate-900">
               Pelanggan <span className="text-red-500">*</span>
             </label>
-            <select
+            <SelectDropdown
               id="customer"
-              required
+              ariaLabel="Pelanggan"
               value={selectedCustomerId}
-              onChange={(e) => onCustomerChange(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] outline-none transition-all cursor-pointer"
-            >
-              <option value="">Pilih pelanggan...</option>
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              placeholder="Pilih pelanggan..."
+              options={[
+                { value: "", label: "Pilih pelanggan..." },
+                ...customers.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+              onChange={onCustomerChange}
+              triggerClassName="h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] cursor-pointer"
+            />
             <p className="text-[11px] text-slate-400">
               Pilih entitas penerima dokumen penawaran harga resmi.
             </p>
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="space-y-1.5">
-            <label htmlFor="quote-number" className="block text-xs font-bold text-slate-900">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr] gap-3.5">
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+            <span className="block text-xs font-bold text-slate-900">
               Nomor penawaran
-            </label>
-            <div className="flex items-center justify-between h-10 px-3 rounded-xl bg-[#f0f4fa] border border-slate-200/90 text-xs font-mono font-bold text-[#19376d]">
-              <span>{quotationNumber}</span>
-              <span className="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-600 text-[10px] font-sans font-semibold">
-                Otomatis sistem
+            </span>
+            <div className="flex items-center justify-between gap-2 h-10 px-3 rounded-xl bg-[#f0f4fa] border border-slate-200/90 text-xs font-mono font-bold text-[#19376d]">
+              <span className="whitespace-nowrap truncate">{quotationNumber}</span>
+              <span className="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-600 text-[10px] font-sans font-semibold whitespace-nowrap shrink-0">
+                Otomatis
               </span>
             </div>
           </div>
@@ -108,13 +107,13 @@ export function QuotationCustomerFields({
                 min={todayStr}
                 value={quotationDate}
                 onChange={(e) => onDateChange(e.target.value)}
-                className="w-full h-10 pl-3 pr-9 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] outline-none transition-all cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] outline-none transition-all cursor-pointer"
+                suppressHydrationWarning
               />
-              <Calendar className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+          <div className="space-y-1.5">
             <label htmlFor="valid-until" className="block text-xs font-bold text-slate-900">
               Berlaku sampai <span className="text-red-500">*</span>
             </label>
@@ -130,9 +129,9 @@ export function QuotationCustomerFields({
                 min={quotationDate || todayStr}
                 value={validUntil}
                 onChange={(e) => onValidUntilChange(e.target.value)}
-                className="w-full h-10 pl-3 pr-9 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] outline-none transition-all cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-[#19376d]/20 focus:border-[#19376d] outline-none transition-all cursor-pointer"
+                suppressHydrationWarning
               />
-              <Calendar className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
             <p className="text-[11px] text-slate-400">Default 14 hari, dapat disesuaikan</p>
           </div>

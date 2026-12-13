@@ -6,6 +6,7 @@ import { buildWhatsAppUrl } from "@/components/permintaan/whatsapp-url";
 import {
   buildCreateQuotationHref,
   resolveLinkedQuotationLink,
+  resolvePermintaanProgress,
 } from "@/lib/data/service-requests-api";
 
 export interface PermintaanDetailHeroProps {
@@ -14,9 +15,19 @@ export interface PermintaanDetailHeroProps {
 
 export function PermintaanDetailHero({ item }: PermintaanDetailHeroProps) {
   const isNew = item.status === "Baru";
+  const progress = resolvePermintaanProgress(item);
   const linkedQuotation = resolveLinkedQuotationLink(item);
   const waUrl = buildWhatsAppUrl(item.whatsapp);
   const displayCode = item.displayCode || item.id;
+  const heroSubtitle = isNew
+    ? "Diterima melalui etalase daring · Membutuhkan tanggapan penawaran harga resmi"
+    : progress.hasInvoice
+    ? "Diterima melalui etalase daring · Invoice resmi telah diterbitkan untuk permintaan ini"
+    : progress.isApproved
+    ? "Diterima melalui etalase daring · Penawaran telah disetujui customer"
+    : progress.isSent
+    ? "Diterima melalui etalase daring · Penawaran telah dikirim ke WhatsApp customer"
+    : "Diterima melalui etalase daring · Draf penawaran sudah dibuat untuk permintaan ini";
 
   return (
     <>
@@ -44,9 +55,7 @@ export function PermintaanDetailHero({ item }: PermintaanDetailHeroProps) {
           </h1>
 
           <p className="text-xs sm:text-sm text-slate-500">
-            {isNew
-              ? "Diterima melalui etalase daring · Membutuhkan tanggapan penawaran harga resmi"
-              : "Diterima melalui etalase daring · Penawaran resmi telah diterbitkan kepada klien"}
+            {heroSubtitle}
           </p>
         </div>
 

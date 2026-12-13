@@ -38,8 +38,9 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
       assert.equal(result.total_amount, 4107000);
     });
 
-    it('harus memvalidasi bahwa array items wajib minimal 1 item (tolak jika kosong)', () => {
+    it('harus memvalidasi bahwa array items wajib minimal 1 item dan service_request_id wajib diisi (PRD §6.2)', () => {
       const parsed = createQuotationSchema.safeParse({
+        service_request_id: '00000000-0000-4000-8000-000000000001',
         customer_id: '00000000-0000-0000-0000-000000000001',
         items: [],
       });
@@ -48,6 +49,12 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
       if (!parsed.success) {
         assert.ok(parsed.error.issues.some((i) => i.message.includes('tidak boleh kosong')));
       }
+
+      const missingReq = createQuotationSchema.safeParse({
+        customer_id: '00000000-0000-0000-0000-000000000001',
+        items: [{ product_service_id: 'a0000000-0000-4000-8000-000000000001', quantity: 1, unit_price: 100000 }],
+      });
+      assert.equal(missingReq.success, false);
     });
   });
 
@@ -74,6 +81,7 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
         body: JSON.stringify({
+          service_request_id: '00000000-0000-4000-8000-000000000099',
           customer_id: customer.id,
           items: [
             {
@@ -104,10 +112,25 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
       assert.ok(customer, 'Customer seeder harus ada');
       assert.ok(serviceItem, 'Item Jasa aktif seeder harus ada');
 
+      const suffix = String(Date.now()).slice(-6);
+      const tempReq = await prisma.service_requests.create({
+        data: {
+          request_number: `PMT-TEST-${suffix}`,
+          partner_id: '00000000-0000-0000-0000-000000000001',
+          customer_id: customer.id,
+          customer_name: customer.name,
+          customer_email: customer.email || `qapi-${suffix}@example.com`,
+          customer_phone: customer.phone,
+          title: 'Permintaan Uji Nomor Urut Penawaran',
+          status: 'baru',
+        },
+      });
+
       const req = new Request('http://localhost:3000/api/m4/v1/quotations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
         body: JSON.stringify({
+          service_request_id: tempReq.id,
           customer_id: customer.id,
           notes: 'Penawaran uji coba otomatis',
           items: [
@@ -197,6 +220,7 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
       } finally {
         await prisma.quotation_items.deleteMany({ where: { quotation_id: json.data.id } });
         await prisma.quotations.delete({ where: { id: json.data.id } }).catch(() => undefined);
+        await prisma.service_requests.delete({ where: { id: tempReq.id } }).catch(() => undefined);
       }
     });
 
