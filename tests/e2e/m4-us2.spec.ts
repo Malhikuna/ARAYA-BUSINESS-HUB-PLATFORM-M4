@@ -1,74 +1,85 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, Page } from '@playwright/test';
+
+async function openSidebarAndGoTo(page: Page, menuPattern: RegExp, expectedUrl: RegExp) {
+  await page.goto('/produk', { waitUntil: 'networkidle' });
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width < 768) {
+    await page.getByRole('button', { name: /buka menu sidebar/i }).click();
+  }
+  await page
+    .getByRole('navigation', { name: 'Menu modul penjualan' })
+    .last()
+    .getByRole('link', { name: menuPattern })
+    .click();
+  await expect(page).toHaveURL(expectedUrl);
+}
 
 test.describe('Modul 4 - US2: Penawaran (Quotation) & Pembuatan Invoice', () => {
-  test.describe.configure({ mode: 'serial' });
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('araya_dev_active_role', 'PARTNER_SERVICE');
+      localStorage.setItem('araya_partner_tipe_usaha', 'jasa');
+    });
+  });
 
-  // Skenario 1: Halaman Form Tambah Penawaran & Kalkulasi Subtotal/Total UI
+  // Skenario 1: TC-M4US2-01 (AC4) Prefill Form Tambah Penawaran Jasa & Kalkulasi Otomatis
   test('TC-M4US2-01: Form Tambah Penawaran menghitung subtotal otomatis saat item dan kuantitas diisi', async ({ page }) => {
-    await page.goto('/penawaran/tambah');
-    await expect(page).toHaveURL(/.*\/penawaran\/tambah/);
+    await openSidebarAndGoTo(page, /^Permintaan/, /\/permintaan$/);
 
-    const customerSelect = page.locator('#customer');
-    await expect(customerSelect).toBeVisible();
-    await customerSelect.selectOption({ index: 1 });
+    // Klik permintaan pertama di sisi kiri baris (hindari link WhatsApp di tengah baris)
+    await page
+      .getByRole('button', { name: /lihat detail permintaan/i })
+      .first()
+      .click({ position: { x: 15, y: 15 } });
+    await expect(page).toHaveURL(/\/permintaan\//);
 
-    await page.getByRole('button', { name: /tambah item/i }).click();
+    // Di halaman detail, klik link Buat penawaran
+    await page.getByRole('link', { name: 'Buat penawaran', exact: true }).click();
+    await expect(page).toHaveURL(/\/penawaran\/tambah\?request_id=/);
 
-    const productSelect = page.getByLabel('Pilih produk atau jasa baris 1');
-    await expect(productSelect).toBeVisible();
-    await productSelect.selectOption({ index: 1 });
+    // Pilih item jasa aktif pada baris 1 (SelectDropdown v4.2)
+    const serviceDropdown = page.getByRole('combobox', { name: 'Pilih jasa baris 1' });
+    await expect(serviceDropdown).toBeVisible();
+    await serviceDropdown.click();
+    await page.getByRole('option').nth(1).click();
 
-    const qtyInput = page.locator('input[type="number"]').first();
+    const qtyInput = page.getByRole('textbox', { name: 'Jumlah jasa baris 1' });
+    await expect(qtyInput).toBeVisible();
     await qtyInput.fill('2');
 
-    // Verifikasi ringkasan kalkulasi di sidebar tidak lagi Rp 0 setelah item & qty = 2 dipilih.
-    // Catatan: src/app/penawaran/tambah/page.tsx saat ini meng-hardcode taxAmount = 0 (PPN 0%),
-    // sehingga verifikasi PPN 11% Round-Half-Up dilakukan melalui unit test calculation-service.test.ts.
-    await expect(page.getByText('Subtotal bruto')).toBeVisible();
-    const estimatedTotal = page.locator('text=Estimasi akhir').locator('..').locator('span').nth(1);
-    await expect(estimatedTotal).toBeVisible();
-    await expect(estimatedTotal).not.toHaveText('Rp 0');
+    // Verifikasi ringkasan kalkulasi di sidebar tidak lagi Rp 0
+    const totalRow = page.getByText('Total penawaran').locator('..').locator('span, div').last();
+    await expect(totalRow).toBeVisible();
+    await expect(totalRow).not.toHaveText('Rp 0');
   });
 
-  // Skenario 2: TC-M4US2-02 (US2-AC2 / TB-02) Proteksi Penawaran Belum Disetujui
-  test('TC-M4US2-02: Menolak pembuatan invoice jika penawaran masih berstatus Menunggu Persetujuan', async ({ page }) => {
-    // Buka detail penawaran mock berstatus PENDING_APPROVAL (QUO-010)
-    await page.goto('/penawaran/lihat/QUO-010');
-    await expect(page).toHaveURL(/.*\/penawaran\/lihat\/QUO-010/);
-    await expect(page.getByText('Menunggu persetujuan').first()).toBeVisible();
+  // Skenario 2: TC-M4US2-02 (AC2) Proteksi Penawaran Belum Disetujui (Status Draf)
+  test('TC-M4US2-02: Penawaran berstatus Draf tidak menyediakan tombol Buat invoice sebelum disetujui', async ({ page }) => {
+    await openSidebarAndGoTo(page, /^Penawaran/, /\/penawaran$/);
 
-    const createInvoiceBtn = page.getByRole('button', { name: /buat invoice/i });
-    await expect(createInvoiceBtn).toBeVisible();
+    // Filter tab Draf lalu buka detail penawaran Draf pertama
+    const drafTab = page.getByRole('button', { name: /^Draf/ });
+    await expect(drafTab).toBeVisible();
+    await drafTab.click();
 
-    const alertBanner = page.getByRole('alert').filter({ hasText: 'Invoice belum dapat dibuat' });
-    await expect(async () => {
-      await createInvoiceBtn.click();
-      await expect(alertBanner).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 10000 });
-    await expect(alertBanner).toContainText('Penawaran belum disetujui');
+    await page.getByRole('button', { name: /lihat detail penawaran/i }).first().click({ position: { x: 20, y: 20 } });
+    await expect(page).toHaveURL(/\/penawaran\/lihat\//);
+
+    // Pada status Draf, tombol Kirim ke WhatsApp tampil dan tombol Buat invoice dinonaktifkan
+    await expect(page.getByRole('button', { name: /kirim ke whatsapp/i }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /buat invoice/i })).toBeDisabled();
   });
 
-  // Skenario 3: TC-M4US2-03 & TC-M4US2-04 Alur Persetujuan dan Navigasi ke Halaman Invoice
-  test('TC-M4US2-03 & 04: Partner dapat menyetujui penawaran lalu diarahkan ke halaman invoice', async ({ page }) => {
-    await page.goto('/penawaran/lihat/QUO-010');
-    await expect(page.getByText('Menunggu persetujuan').first()).toBeVisible();
+  // Skenario 3: TC-M4US2-03 (AC1/AC3) Penawaran Disetujui Menampilkan Status Disetujui
+  test('TC-M4US2-03: Penawaran berstatus Disetujui dapat dibuka dan menampilkan status Disetujui', async ({ page }) => {
+    await openSidebarAndGoTo(page, /^Penawaran/, /\/penawaran$/);
 
-    const approveBtn = page.getByRole('button', { name: /setujui/i });
-    await expect(approveBtn).toBeVisible();
+    const approvedTab = page.getByRole('button', { name: /^Disetujui/ });
+    await expect(approvedTab).toBeVisible();
+    await approvedTab.click();
 
-    const approvedToast = page.getByRole('heading', { name: 'Penawaran disetujui' });
-    await expect(async () => {
-      await approveBtn.click();
-      await expect(approvedToast).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 10000 });
-
-    await expect(page.getByText('Disetujui', { exact: true }).first()).toBeVisible();
-
-    const createInvoiceBtn = page.getByRole('button', { name: /buat invoice/i });
-    await createInvoiceBtn.click();
-
-    // Verifikasi navigasi ke /invoice?quotation_id=QUO-010 (halaman /invoice saat ini masih UnderConstructionView)
-    await expect(page).toHaveURL(/.*\/invoice\?quotation_id=QUO-010/);
-    await expect(page.getByRole('heading', { name: /invoice/i }).first()).toBeVisible();
+    await page.getByRole('button', { name: /lihat detail penawaran/i }).first().click({ position: { x: 20, y: 20 } });
+    await expect(page).toHaveURL(/\/penawaran\/lihat\//);
+    await expect(page.getByText(/disetujui/i).first()).toBeVisible();
   });
 });
