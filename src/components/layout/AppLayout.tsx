@@ -79,7 +79,7 @@ export function AppLayout({
             onCloseMobile={closeDrawer}
           />
         </Suspense>
-        <main className="@container flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full transition-all duration-300 ease-in-out print:p-0 print:m-0 print:max-w-none print:w-full print:block">
+        <main className="@container flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full transition-[padding] duration-300 ease-in-out print:p-0 print:m-0 print:max-w-none print:w-full print:block">
           {children}
         </main>
       </div>

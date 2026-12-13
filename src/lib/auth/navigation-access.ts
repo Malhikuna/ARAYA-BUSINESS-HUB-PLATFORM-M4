@@ -21,6 +21,7 @@ export interface RouteAccessDecision {
 export interface StoredAuthSession {
   role?: string;
   tipe_usaha?: string | null;
+  partner_id?: string | null;
   name?: string;
 }
 
@@ -127,12 +128,12 @@ export function canAccessRoute(
 
   if (effectiveRole === "PARTNER_PRODUCT") {
     if (isPermintaanRoute || isPenawaranRoute) {
+      const featureLabel = isPermintaanRoute ? "Permintaan" : "Penawaran";
       return {
         allowed: false,
         redirectTo: "/produk",
         title: "Akses Khusus Partner Jasa",
-        reason:
-          "Partner Produk tidak memiliki akses ke halaman Permintaan maupun Penawaran sesuai aturan M4-US1-AC3 & BR-13.",
+        reason: `Halaman ${featureLabel} hanya tersedia untuk akun Partner Jasa.`,
       };
     }
     return { allowed: true, redirectTo: "/produk" };

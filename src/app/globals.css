@@ -6,7 +6,7 @@
  * dengan menambahkan class `light` atau `dark` pada <html> (atau elemen mana pun).
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   --background: light-dark(#f7f8fa, #0b1020);
   --foreground: light-dark(#0f172a, #e6e9f2);
@@ -67,6 +67,12 @@
   h5,
   h6 {
     font-family: var(--font-heading);
+  }
+
+  select,
+  select option {
+    background-color: #ffffff;
+    color: #1e293b;
   }
 }
 
@@ -138,4 +144,33 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: #94a3b8;
 }
+
+/* Indikator bayangan tepi kanan & kolom pertama sticky pada tabel Tablet (md–lg) */
+.table-scroll-fade-right {
+  background: linear-gradient(to left, rgba(15, 23, 42, 0.1), rgba(15, 23, 42, 0));
+}
+
+[data-scrolled-left="true"] .sticky-first-col {
+  box-shadow: 6px 0 12px -6px rgba(15, 23, 42, 0.16);
+}
+
+.group:focus .sticky-first-col-body {
+  background-color: #f5f8ff;
+}
+
+@media screen {
+  /* Kunci scroll halaman belakang hanya pada root <html> (bukan body) agar Navbar/Sidebar sticky tidak ikut bergeser */
+  html:has([role="dialog"][aria-modal="true"]) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+  }
+}
+
 

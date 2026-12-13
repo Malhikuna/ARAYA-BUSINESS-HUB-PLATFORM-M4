@@ -53,7 +53,7 @@ export const DEV_ROLE_PROFILES: Record<DevUserRole, DevRoleProfile> = {
   },
   PARTNER_SERVICE: {
     id: "PARTNER_SERVICE",
-    name: "Nadia Putri",
+    name: "Feby Putri",
     roleLabel: "Partner Jasa",
     navbarBadgeLabel: "Partner Jasa",
     catalogMenuName: "Jasa",
@@ -164,12 +164,16 @@ export function useDevRole() {
 
   let sessionResolved: { role: DevUserRole; tipeUsaha: PartnerTipeUsaha | null } | null = null;
   let sessionName: string | undefined;
+  let sessionPartnerId: string | null = null;
   if (rawSession) {
     try {
       const parsed = JSON.parse(rawSession) as StoredAuthSession;
       sessionResolved = resolveRoleFromAuthSession(parsed);
       if (typeof parsed.name === "string" && parsed.name.trim()) {
         sessionName = parsed.name.trim();
+      }
+      if (typeof parsed.partner_id === "string" && parsed.partner_id.trim()) {
+        sessionPartnerId = parsed.partner_id.trim();
       }
     } catch {
       sessionResolved = null;
@@ -186,13 +190,20 @@ export function useDevRole() {
   const baseProfile = DEV_ROLE_PROFILES[activeRole];
   const profile: DevRoleProfile =
     !isDev && sessionName ? { ...baseProfile, name: sessionName } : baseProfile;
+  // Di mode non-dev, prioritaskan partner_id sesi JWT aktual agar Partner non-seed tidak tersaring habis (BR-03).
+  const activePartnerId: string | null =
+    activeRole === "ADMIN"
+      ? null
+      : isDev
+      ? partnerService.resolveDefaultPartnerForRole(activeRole).partner_id
+      : sessionPartnerId;
 
   const switchRole = (newRole: DevUserRole) => {
     if (!isDev) return;
     setStoredDevRole(newRole);
   };
 
-  return { isDev, activeRole, tipeUsaha, profile, switchRole };
+  return { isDev, activeRole, activePartnerId, tipeUsaha, profile, switchRole };
 }
 
 export interface CustomerPartnerInfo {
@@ -271,6 +282,14 @@ export function getCustomerPartnerInfo(
       if (matched) {
         return buildPartnerInfo(matched.partnerRole, matched.partner_id);
       }
+      // Pertahankan partner_id non-seed dari M1/M3 agar tidak ditimpa UUID stub hardcoded (BR-03).
+      const inferredRole = customerOrName.partnerRole ?? "PARTNER_PRODUCT";
+      return {
+        partnerId: customerOrName.partnerId,
+        partnerRole: inferredRole,
+        partnerName: customerOrName.partnerId,
+        partnerType: inferredRole === "PARTNER_SERVICE" ? "Jasa" : "Produk",
+      };
     }
     if (customerOrName.partnerRole) {
       return buildPartnerInfo(customerOrName.partnerRole);
