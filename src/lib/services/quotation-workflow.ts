@@ -1,5 +1,6 @@
 import { prisma } from '../prisma';
 import { formatRupiah } from '../format';
+import { formatTanggalIndo } from '../quotation-helpers';
 import { calculateQuotationTotals } from './calculation.service';
 import {
   InvalidQuotationStatusError,
@@ -15,10 +16,17 @@ import {
 const WORKFLOW_INCLUDE = {
   customers: true,
   service_requests: {
-    select: { id: true, title: true, status: true },
+    select: { id: true, request_number: true, title: true, status: true },
+  },
+  invoices: {
+    select: { id: true, invoice_number: true, status: true },
   },
   quotation_items: {
-    include: { products_services: true },
+    include: {
+      products_services: {
+        select: { id: true, name: true, unit: true, type: true, price: true, is_active: true },
+      },
+    },
   },
 } as const;
 
@@ -42,6 +50,8 @@ export function buildWhatsAppQuotationUrl(params: {
   customerName: string;
   quotationNumber: string;
   totalAmount: number | string;
+  title?: string | null;
+  validUntil?: Date | string | null;
 }): string {
   const normalizedPhone = normalizeWhatsAppNumberTo62(params.phone);
   if (!normalizedPhone || normalizedPhone.length < 10) {
@@ -51,9 +61,18 @@ export function buildWhatsAppQuotationUrl(params: {
   }
 
   const totalFormatted = formatRupiah(Number(params.totalAmount));
+  const titleSegment = params.title?.trim() ? ` untuk *${params.title.trim()}*` : '';
+  const validUntilIso =
+    params.validUntil instanceof Date
+      ? params.validUntil.toISOString().slice(0, 10)
+      : typeof params.validUntil === 'string' && params.validUntil.trim()
+      ? params.validUntil.trim().slice(0, 10)
+      : '';
+  const validUntilSegment = validUntilIso ? `, berlaku sampai ${formatTanggalIndo(validUntilIso)}` : '';
+
   const lines = [
     `Halo ${params.customerName},`,
-    `Berikut penawaran layanan jasa kami dengan nomor *${params.quotationNumber}* senilai *${totalFormatted}*.`,
+    `Berikut penawaran *${params.quotationNumber}*${titleSegment} dengan total *${totalFormatted}*${validUntilSegment}.`,
     'Silakan tinjau PDF penawaran terlampir dan balas pesan ini jika Anda menyetujui penawaran agar kami dapat menerbitkan invoice.',
     'Terima kasih.',
   ];
@@ -94,11 +113,17 @@ export async function sendQuotationViaWhatsApp(id: string, partnerId?: string) {
     customerName: quotation.customers.name,
     quotationNumber: quotation.quotation_number,
     totalAmount: Number(quotation.total_amount),
+    title:
+      quotation.service_requests?.title ||
+      quotation.quotation_items[0]?.products_services?.name ||
+      null,
+    validUntil: quotation.valid_until,
   });
 
   if (quotation.status === 'terkirim') {
     return {
       quotation: serializeQuotationFinancials(quotation),
+      wa_url: whatsappUrl,
       whatsapp_url: whatsappUrl,
     };
   }
@@ -116,6 +141,7 @@ export async function sendQuotationViaWhatsApp(id: string, partnerId?: string) {
 
   return {
     quotation: serializeQuotationFinancials(updated),
+    wa_url: whatsappUrl,
     whatsapp_url: whatsappUrl,
   };
 }
@@ -133,7 +159,8 @@ export async function approveQuotationByPartner(id: string, partnerId: string) {
 
   if (quotation.status !== 'terkirim') {
     throw new InvalidQuotationStatusError(
-      `Hanya penawaran berstatus 'terkirim' yang dapat ditandai disetujui. Status saat ini: '${quotation.status}'.`
+      `Hanya penawaran berstatus 'terkirim' yang dapat ditandai disetujui. Status saat ini: '${quotation.status}'.`,
+      'QUOTATION_NOT_SENT'
     );
   }
 
@@ -167,7 +194,8 @@ export async function updateQuotation(
   }
   if (existing.status === 'disetujui') {
     throw new InvalidQuotationStatusError(
-      'Penawaran yang sudah disetujui bersifat final dan tidak dapat diubah lagi.'
+      'Penawaran yang sudah disetujui bersifat final dan tidak dapat diubah lagi.',
+      'QUOTATION_LOCKED'
     );
   }
 
@@ -177,10 +205,29 @@ export async function updateQuotation(
     for (const issue of parsed.error.issues) {
       fields[issue.path.join('.') || 'root'] = issue.message;
     }
-    throw new QuotationValidationError('Data pembaruan penawaran tidak valid.', fields);
+    throw new QuotationValidationError('Data belum lengkap atau tidak valid.', fields);
   }
 
   const data = parsed.data;
+  const effectiveQuotationDate = data.quotation_date
+    ? new Date(data.quotation_date)
+    : existing.quotation_date;
+  const effectiveValidUntil =
+    data.valid_until !== undefined
+      ? data.valid_until
+        ? new Date(data.valid_until)
+        : null
+      : existing.valid_until;
+  if (
+    effectiveQuotationDate &&
+    effectiveValidUntil &&
+    effectiveValidUntil.getTime() < effectiveQuotationDate.getTime()
+  ) {
+    throw new QuotationValidationError('Data belum lengkap atau tidak valid.', {
+      valid_until: 'Tanggal berlaku sampai tidak boleh lebih awal dari tanggal penawaran.',
+    });
+  }
+
   const zeroTaxItems = data.items?.map((item) => ({ ...item, tax_rate: 0 }));
   if (zeroTaxItems) {
     const productIds = Array.from(new Set(zeroTaxItems.map((it) => it.product_service_id)));
@@ -234,12 +281,12 @@ export async function updateQuotation(
                   product_service_id: it.product_service_id,
                   description: it.description ?? null,
                   quantity: it.quantity,
-                  unit_price: it.unit_price,
-                  discount_amount: it.discount_amount,
-                  tax_rate: 0,
-                  subtotal: it.subtotal,
-                  tax_amount: 0,
-                  total_amount: it.total_amount,
+                  unit_price: it.formatted.unit_price,
+                  discount_amount: it.formatted.discount_amount,
+                  tax_rate: '0.00',
+                  subtotal: it.formatted.subtotal,
+                  tax_amount: '0.00',
+                  total_amount: it.formatted.total_amount,
                 })),
               },
             }

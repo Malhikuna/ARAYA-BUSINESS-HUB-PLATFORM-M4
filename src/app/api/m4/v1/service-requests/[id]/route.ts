@@ -17,22 +17,20 @@ export async function GET(request: Request, { params }: RouteParams) {
 
   try {
     const caller = await resolveRequestCaller(request);
-    if (caller.invalidToken || (!caller.isServiceCaller && !caller.user)) {
+    if (caller.invalidToken || !caller.user) {
       return createAuthErrorResponse('UNAUTHENTICATED', 'Autentikasi diperlukan.', traceId, 401);
     }
 
-    let scopedPartnerId: string | undefined;
-    if (caller.user && isPartnerRole(caller.user.role)) {
-      const partner = await resolveVerifiedServicePartner(caller.user);
-      scopedPartnerId = partner.partner_id;
-    } else if (!caller.isServiceCaller) {
+    if (!isPartnerRole(caller.user.role)) {
       return createAuthErrorResponse(
         'FORBIDDEN',
-        'Akses ditolak. Detail permintaan jasa hanya dapat diakses oleh Partner Jasa terverifikasi (BR-03).',
+        'Akses ditolak. Detail permintaan jasa hanya dapat diakses oleh Partner Jasa terverifikasi.',
         traceId,
         403
       );
     }
+    const partner = await resolveVerifiedServicePartner(caller.user);
+    const scopedPartnerId = partner.partner_id;
 
     const { id } = await params;
     const item = await getServiceRequestById(id, scopedPartnerId);

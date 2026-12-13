@@ -7,6 +7,7 @@ import {
   resolveRequestCaller,
   resolveVerifiedServicePartner,
   ServiceRequestForbiddenError,
+  ServiceRequestUnprocessableError,
   ServiceRequestValidationError,
 } from '@/lib/services/service-request.service';
 
@@ -15,26 +16,21 @@ export async function GET(request: Request) {
 
   try {
     const caller = await resolveRequestCaller(request);
-    if (caller.invalidToken || (!caller.isServiceCaller && !caller.user)) {
+    if (caller.invalidToken || !caller.user) {
       return createAuthErrorResponse('UNAUTHENTICATED', 'Autentikasi diperlukan.', traceId, 401);
     }
 
-    let scopedPartnerId: string | undefined;
     const { searchParams } = new URL(request.url);
-
-    if (caller.user && isPartnerRole(caller.user.role)) {
-      const partner = await resolveVerifiedServicePartner(caller.user);
-      scopedPartnerId = partner.partner_id;
-    } else if (caller.isServiceCaller) {
-      scopedPartnerId = searchParams.get('partner_id') || undefined;
-    } else {
+    if (!isPartnerRole(caller.user.role)) {
       return createAuthErrorResponse(
         'FORBIDDEN',
-        'Akses ditolak. Daftar permintaan jasa hanya dapat diakses oleh Partner Jasa terverifikasi (BR-03).',
+        'Akses ditolak. Daftar permintaan jasa hanya dapat diakses oleh Partner Jasa terverifikasi.',
         traceId,
         403
       );
     }
+    const partner = await resolveVerifiedServicePartner(caller.user);
+    const scopedPartnerId = partner.partner_id;
 
     const status = searchParams.get('status') || undefined;
     const search = searchParams.get('search') || undefined;
@@ -84,6 +80,9 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof ServiceRequestValidationError) {
       return createAuthErrorResponse(error.code, error.message, traceId, 400, error.fields);
+    }
+    if (error instanceof ServiceRequestUnprocessableError) {
+      return createAuthErrorResponse(error.code, error.message, traceId, 422);
     }
     if (error instanceof ServiceRequestForbiddenError) {
       return createAuthErrorResponse(error.code, error.message, traceId, 403);

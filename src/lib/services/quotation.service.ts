@@ -1,5 +1,5 @@
 import { prisma } from '../prisma';
-import { getPhoneLookupVariants } from '../phone-format';
+import { getPhoneLookupVariants, toCanonicalIndonesianPhone } from '../phone-format';
 import { calculateQuotationTotals, roundHalfUp } from './calculation.service';
 import { partnerExistsInDb, SEEDED_PARTNER_JASA_ID } from './partner-profile.service';
 import {
@@ -19,11 +19,16 @@ export * from './quotation.schema';
 const QUOTATION_INCLUDE = {
   customers: true,
   service_requests: {
-    select: { id: true, title: true, status: true },
+    select: { id: true, request_number: true, title: true, status: true },
+  },
+  invoices: {
+    select: { id: true, invoice_number: true, status: true },
   },
   quotation_items: {
     include: {
-      products_services: true,
+      products_services: {
+        select: { id: true, name: true, unit: true, type: true, price: true, is_active: true },
+      },
     },
   },
 } as const;
@@ -31,8 +36,14 @@ const QUOTATION_INCLUDE = {
 type PrismaTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export async function generateQuotationNumber(tx: PrismaTx): Promise<string> {
-  const now = new Date();
-  const period = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(new Date());
+  const year = parts.find((p) => p.type === 'year')?.value ?? String(new Date().getUTCFullYear());
+  const month = parts.find((p) => p.type === 'month')?.value ?? String(new Date().getUTCMonth() + 1).padStart(2, '0');
+  const period = `${year}${month}`;
 
   const seq = await tx.document_sequences.upsert({
     where: {
@@ -66,9 +77,21 @@ export async function getQuotations(query: {
     where.OR = [
       { quotation_number: { contains: s, mode: 'insensitive' as const } },
       { customers: { name: { contains: s, mode: 'insensitive' as const } } },
+      { service_requests: { request_number: { contains: s, mode: 'insensitive' as const } } },
+      { service_requests: { title: { contains: s, mode: 'insensitive' as const } } },
     ];
   }
-  if (query.status) where.status = query.status.trim().toLowerCase();
+  if (query.status) {
+    const normalized = query.status.trim().toLowerCase();
+    where.status =
+      normalized === 'draft'
+        ? 'draf'
+        : normalized === 'sent'
+          ? 'terkirim'
+          : normalized === 'approved'
+            ? 'disetujui'
+            : normalized;
+  }
   if (query.customer_id) where.customer_id = query.customer_id;
   if (query.partner_id) where.partner_id = query.partner_id;
 
@@ -79,9 +102,10 @@ export async function getQuotations(query: {
       take: limit,
       include: {
         customers: { select: { id: true, name: true, email: true, phone: true } },
-        service_requests: { select: { id: true, title: true, status: true } },
+        service_requests: { select: { id: true, request_number: true, title: true, status: true } },
+        invoices: { select: { id: true, invoice_number: true, status: true } },
         quotation_items: {
-          include: { products_services: { select: { id: true, sku: true, name: true, type: true } } },
+          include: { products_services: { select: { id: true, name: true, unit: true, type: true } } },
         },
       },
       orderBy: { created_at: 'desc' },
@@ -160,7 +184,7 @@ async function resolveServiceRequestForQuotation(
       partner_id: partnerId,
       name: req.customer_name,
       email: req.customer_email?.trim() ? req.customer_email.trim().toLowerCase() : null,
-      phone: req.customer_phone,
+      phone: toCanonicalIndonesianPhone(req.customer_phone),
     },
   });
   return created.id;
@@ -173,7 +197,7 @@ export async function createQuotation(rawInput: unknown, authPartnerId?: string)
     for (const issue of parsed.error.issues) {
       fields[issue.path.join('.') || 'root'] = issue.message;
     }
-    throw new QuotationValidationError('Data penawaran tidak valid.', fields);
+    throw new QuotationValidationError('Data belum lengkap atau tidak valid.', fields);
   }
 
   const data = parsed.data;
@@ -259,12 +283,12 @@ export async function createQuotation(rawInput: unknown, authPartnerId?: string)
             product_service_id: it.product_service_id,
             description: it.description ?? null,
             quantity: it.quantity,
-            unit_price: it.unit_price,
-            discount_amount: it.discount_amount,
-            tax_rate: it.tax_rate,
-            subtotal: it.subtotal,
-            tax_amount: it.tax_amount,
-            total_amount: it.total_amount,
+            unit_price: it.formatted.unit_price,
+            discount_amount: it.formatted.discount_amount,
+            tax_rate: '0.00',
+            subtotal: it.formatted.subtotal,
+            tax_amount: '0.00',
+            total_amount: it.formatted.total_amount,
           })),
         },
       },
