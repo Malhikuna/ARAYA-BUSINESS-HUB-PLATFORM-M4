@@ -7,6 +7,7 @@ import {
 } from "@/lib/quotation-helpers";
 
 import { resolveQuotationAuthHeader } from "@/lib/quotation-workflow-helpers";
+import { getAuthSessionToken } from "@/lib/auth/auth-session";
 
 export const QUOTATION_STORAGE_KEY_DELETED = "araya_deleted_quotations_v5";
 export const QUOTATION_STORAGE_KEY_ADDED = "araya_added_quotations_v5";
@@ -17,7 +18,7 @@ function scopedKey(base: string): string {
   if (typeof window === "undefined") return base;
   try {
     const role = localStorage.getItem("araya_dev_active_role") || "default";
-    const tokenTail = (localStorage.getItem("araya_access_token") || "").slice(-12);
+    const tokenTail = (getAuthSessionToken() || "").slice(-12);
     return `${base}:${role}${tokenTail ? `:${tokenTail}` : ""}`;
   } catch {
     return base;

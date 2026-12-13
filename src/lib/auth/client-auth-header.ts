@@ -1,3 +1,5 @@
+import { getAuthSessionToken } from "./auth-session";
+
 export type ClientAuthRole = "ADMIN" | "PARTNER_PRODUCT" | "PARTNER_SERVICE";
 
 export interface ResolveClientAuthOptions {
@@ -23,11 +25,7 @@ export function resolveClientBearerHeader(
 ): string | undefined {
   let token = options?.storedToken;
   if (token === undefined && typeof window !== "undefined") {
-    try {
-      token = localStorage.getItem("araya_access_token");
-    } catch {
-      token = null;
-    }
+    token = getAuthSessionToken();
   }
   if (token && token.trim()) return `Bearer ${token.trim()}`;
 
