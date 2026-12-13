@@ -50,28 +50,30 @@ export function downloadQuotationListPdf(options: QuotationListPdfOptions): void
     exportedAt,
     summaryCards: [
       { title: "DRAF", value: `${drafCount} Draf`, accent: COLOR_NAVY },
-      { title: "TERKIRIM", value: `${terkirimCount} Terkirim`, accent: COLOR_NAVY },
+      { title: "TERKIRIM", value: `${terkirimCount} Terkirim`, accent: COLOR_NAVY, highlightValue: true },
       { title: "DISETUJUI", value: `${disetujuiCount} Disetujui`, accent: COLOR_TEAL },
     ],
     columns: [
-      { header: "Nomor", x: MARGIN_X, maxChars: 16, font: "F3", fontSize: 7.5, color: COLOR_SLATE_900 },
-      { header: "Permintaan", x: MARGIN_X + 82, maxChars: 18, font: "F1", fontSize: 7.5, color: COLOR_SLATE_700 },
-      { header: "Customer", x: MARGIN_X + 168, maxChars: 20, font: "F2", fontSize: 7.5, color: COLOR_SLATE_900 },
-      { header: "Tanggal", x: MARGIN_X + 266, maxChars: 13, font: "F1", fontSize: 7.5, color: COLOR_SLATE_700 },
-      { header: "Berlaku", x: MARGIN_X + 328, maxChars: 13, font: "F1", fontSize: 7.5, color: COLOR_SLATE_700 },
-      { header: "Total", x: MARGIN_X + 390, maxChars: 16, font: "F2", fontSize: 7.5, color: COLOR_SLATE_900, align: "right", width: 74 },
-      { header: "Status", x: MARGIN_X + 474, maxChars: 10, font: "F2", fontSize: 7.5, color: COLOR_SLATE_700 },
+      { header: "Nomor", x: MARGIN_X + 3, maxChars: 16, font: "F3", fontSize: 7, color: COLOR_SLATE_900 },
+      { header: "Permintaan", x: MARGIN_X + 74, maxChars: 19, font: "F1", fontSize: 7.2, color: COLOR_SLATE_700 },
+      { header: "Customer", x: MARGIN_X + 162, maxChars: 18, font: "F2", fontSize: 7.2, color: COLOR_SLATE_900 },
+      { header: "Tanggal", x: MARGIN_X + 252, maxChars: 12, font: "F1", fontSize: 7.2, color: COLOR_SLATE_700 },
+      { header: "Berlaku Sampai", x: MARGIN_X + 310, maxChars: 12, font: "F1", fontSize: 7.2, color: COLOR_SLATE_700 },
+      { header: "Total", x: MARGIN_X + 378, maxChars: 16, font: "F2", fontSize: 7.3, color: COLOR_SLATE_900, align: "right", width: 78 },
+      { header: "Status", x: MARGIN_X + 470, maxChars: 10, font: "F2", fontSize: 7.3, color: COLOR_SLATE_700 },
     ],
     rows: quotations.map((d) => [
       d.quotation_number,
-      d.permintaan_id ? formatRequestDisplayCode(d.permintaan_id) : "-",
+      d.permintaan_id
+        ? `${formatRequestDisplayCode(d.permintaan_id)}${d.permintaan_title ? ` | ${d.permintaan_title}` : ""}`
+        : "-",
       d.customer_name,
       formatTanggalIndo(d.quotation_date),
       d.valid_until ? formatTanggalIndo(d.valid_until) : "-",
       formatRupiah(d.total_amount),
       getQuotationStatusLabel(d.status),
     ]),
-    emptyMessage: "Tidak ada data penawaran yang sesuai dengan filter.",
+    emptyMessage: "Tidak ada data penawaran yang sesuai dengan filter pencarian.",
   });
 
   const dateSlug = exportedAt.toISOString().slice(0, 10);
@@ -104,14 +106,14 @@ export function buildQuotationDetailPdfBytes(
       hasDiscount
         ? { title: "SUBTOTAL / DISKON", value: `-${formatRupiah(quotation.discount_amount)}`, accent: COLOR_NAVY }
         : { title: "BERLAKU SAMPAI", value: validUntilLabel, accent: COLOR_NAVY },
-      { title: "TOTAL PENAWARAN", value: formatRupiah(quotation.total_amount), accent: COLOR_TEAL },
+      { title: "TOTAL PENAWARAN", value: formatRupiah(quotation.total_amount), accent: COLOR_TEAL, highlightValue: true },
     ],
     columns: [
-      { header: "No", x: MARGIN_X, maxChars: 4, font: "F1", fontSize: 8, color: COLOR_SLATE_500 },
+      { header: "No", x: MARGIN_X + 4, maxChars: 4, font: "F1", fontSize: 8, color: COLOR_SLATE_500 },
       { header: "Jasa / Layanan", x: MARGIN_X + 28, maxChars: 34, font: "F2", fontSize: 8, color: COLOR_SLATE_900 },
-      { header: "Jumlah", x: MARGIN_X + 240, maxChars: 12, font: "F1", fontSize: 8, color: COLOR_SLATE_700 },
-      { header: "Harga Satuan", x: MARGIN_X + 318, maxChars: 16, font: "F1", fontSize: 8, color: COLOR_SLATE_700, align: "right", width: 92 },
-      { header: "Subtotal", x: MARGIN_X + 422, maxChars: 16, font: "F2", fontSize: 8, color: COLOR_SLATE_900, align: "right", width: 88 },
+      { header: "Jumlah", x: MARGIN_X + 236, maxChars: 14, font: "F1", fontSize: 8, color: COLOR_SLATE_700, align: "right", width: 70 },
+      { header: "Harga Satuan", x: MARGIN_X + 320, maxChars: 16, font: "F1", fontSize: 8, color: COLOR_SLATE_700, align: "right", width: 90 },
+      { header: "Subtotal", x: MARGIN_X + 424, maxChars: 16, font: "F2", fontSize: 8, color: COLOR_SLATE_900, align: "right", width: 95 },
     ],
     rows: quotation.items.map((item, idx) => [
       String(idx + 1),
