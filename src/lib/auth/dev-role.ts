@@ -67,9 +67,11 @@ export function subscribeDevRole(callback: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   window.addEventListener("storage", callback);
   window.addEventListener("araya-dev-role-change", callback);
+  window.addEventListener("araya-auth-session-change", callback);
   return () => {
     window.removeEventListener("storage", callback);
     window.removeEventListener("araya-dev-role-change", callback);
+    window.removeEventListener("araya-auth-session-change", callback);
   };
 }
 
@@ -174,6 +176,8 @@ export function useDevRole() {
       }
       if (typeof parsed.partner_id === "string" && parsed.partner_id.trim()) {
         sessionPartnerId = parsed.partner_id.trim();
+      } else if (typeof parsed.partner_id === "number" && Number.isFinite(parsed.partner_id)) {
+        sessionPartnerId = String(parsed.partner_id);
       }
     } catch {
       sessionResolved = null;
