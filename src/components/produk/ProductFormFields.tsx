@@ -183,7 +183,13 @@ export function ProductFormFields({
             error={errors.unit}
             onChange={onUnitChange}
           />
-          {isProduct && <ProductStockField stock={form.stock ?? "0"} onChange={onStockChange} />}
+          {isProduct && (
+            <ProductStockField
+              stock={form.stock ?? "0"}
+              error={errors.stock}
+              onChange={onStockChange}
+            />
+          )}
         </div>
 
         <ProductPricingDescFields

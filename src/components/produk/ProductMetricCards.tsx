@@ -3,6 +3,7 @@
 import React from "react";
 import { Archive, Package, UserCog, PauseCircle, AlertTriangle } from "lucide-react";
 import { BusinessMode } from "@/types/product";
+import { formatRibuan } from "@/lib/format";
 
 export interface ProductMetrics {
   totalCount: number;
@@ -23,6 +24,8 @@ interface ProductMetricCardsProps {
 }
 
 export function ProductMetricCards({ metrics, businessMode }: ProductMetricCardsProps) {
+  const formattedWarehouseUnits = formatRibuan(String(metrics.totalWarehouseUnits)) || "0";
+
   if (businessMode === "Produk") {
     return (
       <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-4 mb-6">
@@ -47,7 +50,7 @@ export function ProductMetricCards({ metrics, businessMode }: ProductMetricCards
             <span className="text-xs font-medium text-slate-600">Total stok gudang</span>
             <Package aria-hidden="true" className="w-4 h-4 text-[#19376d] shrink-0" />
           </div>
-          <div className="text-3xl font-heading font-bold text-[#19376d]">{metrics.totalWarehouseUnits}</div>
+          <div className="text-3xl font-heading font-bold text-[#19376d] tabular-nums">{formattedWarehouseUnits}</div>
           <div className="text-xs text-slate-500">Stok siap dijual</div>
         </div>
 
@@ -139,7 +142,7 @@ export function ProductMetricCards({ metrics, businessMode }: ProductMetricCards
         </div>
         <div className="text-3xl font-heading font-bold text-slate-900">{metrics.physicalCount}</div>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500">Stok: {metrics.totalWarehouseUnits} unit</span>
+          <span className="text-xs text-slate-500 tabular-nums">Stok: {formattedWarehouseUnits} unit</span>
           {metrics.recentPhysicalCount > 0 && (
             <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
               +{metrics.recentPhysicalCount} baru

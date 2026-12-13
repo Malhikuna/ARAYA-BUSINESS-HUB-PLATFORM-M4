@@ -47,10 +47,10 @@ export function ProductDeleteModal({
     >
       {product && (
         <>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-sm font-bold text-slate-900">{product.name}</div>
-              <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+          <div className="flex items-start justify-between gap-3 min-w-0">
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold text-slate-900 wrap-break-word [overflow-wrap:anywhere]">{product.name}</div>
+              <div className="text-[11px] font-mono text-slate-500 mt-0.5 wrap-break-word [overflow-wrap:anywhere]">
                 {product.category === "Produk" ? `${product.sku} | ` : ""}{product.category} | {product.status}
               </div>
             </div>
@@ -58,7 +58,7 @@ export function ProductDeleteModal({
               {formatRupiah(product.price)}
             </div>
           </div>
-          <div className="pt-2 border-t border-slate-200/80 text-xs text-slate-600">
+          <div className="pt-2 border-t border-slate-200/80 text-xs text-slate-600 leading-relaxed wrap-break-word [overflow-wrap:anywhere] line-clamp-3">
             {product.description}
           </div>
         </>

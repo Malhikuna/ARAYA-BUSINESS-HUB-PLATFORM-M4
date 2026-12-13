@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
 import { ProductItem } from "@/types/product";
-import { formatRupiah } from "@/lib/format";
+import { formatRibuan, formatRupiah } from "@/lib/format";
 import { partnerService } from "@/lib/services/partner-directory";
 
 export interface ProductTableRowProps {
@@ -30,6 +30,7 @@ export function ProductTableRow({
   const isActive = item.status === "Aktif";
   const isItemProduct = item.category === "Produk";
   const stockCount = item.stock ?? 0;
+  const formattedStock = formatRibuan(String(stockCount)) || "0";
   const isLowStock = isItemProduct && stockCount <= 5;
   const partnerRecord = showPartnerCol
     ? partnerService.findVerifiedById(item.partnerId) ??
@@ -84,23 +85,27 @@ export function ProductTableRow({
       )}
 
       {!isServiceOnly && (
-        <td className="px-2 py-3.5 whitespace-nowrap text-center">
+        <td className="px-2 py-3.5 whitespace-nowrap text-center overflow-hidden">
           {isItemProduct ? (
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+              className={`inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold overflow-hidden ${
                 stockCount === 0
                   ? "bg-rose-50 text-rose-700 border border-rose-200"
                   : isLowStock
                   ? "bg-amber-50 text-amber-700 border border-amber-200"
                   : "bg-blue-50 text-blue-700"
               }`}
+              title={isProductOnly ? formattedStock : `${formattedStock} ${item.unit || "Unit"}`}
             >
-              <span>
-                {isProductOnly ? stockCount : `${stockCount} ${item.unit || "Unit"}`}
+              <span className="tabular-nums truncate">
+                {isProductOnly ? formattedStock : `${formattedStock} ${item.unit || "Unit"}`}
               </span>
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-medium text-slate-600">
+            <span
+              className="inline-block max-w-full truncate align-middle px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-medium text-slate-600"
+              title={`Per ${item.unit || "Paket"}`}
+            >
               Per {item.unit || "Paket"}
             </span>
           )}
@@ -108,8 +113,11 @@ export function ProductTableRow({
       )}
 
       {(isServiceOnly || isProductOnly) && (
-        <td className="px-2.5 py-3.5 whitespace-nowrap text-slate-700">
-          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-medium text-slate-700">
+        <td className="px-2.5 py-3.5 whitespace-nowrap text-slate-700 overflow-hidden">
+          <span
+            className="inline-block max-w-full truncate align-middle px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-medium text-slate-700"
+            title={isServiceOnly ? `Per ${item.unit || "Paket"}` : item.unit || "Unit"}
+          >
             {isServiceOnly ? `Per ${item.unit || "Paket"}` : item.unit || "Unit"}
           </span>
         </td>

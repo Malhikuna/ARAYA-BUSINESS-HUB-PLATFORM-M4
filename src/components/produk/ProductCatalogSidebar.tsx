@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertTriangle, BadgeCheck, Eye, Info, Package } from "lucide-react";
+import { formatRibuan } from "@/lib/format";
 
 export interface ProductCatalogSidebarProps {
   mode: "create" | "edit" | "detail";
@@ -43,7 +44,7 @@ export function ProductCatalogSidebar({
 }: ProductCatalogSidebarProps) {
   const cleanUnit = unit?.trim() || "";
   const unitLower = (cleanUnit || (isProduct ? "unit" : "paket")).toLowerCase();
-  const displayStock = stock?.trim() || "0";
+  const displayStock = formatRibuan(stock?.trim() || "0") || "0";
   const productPriceClass = getPreviewPriceClass(previewPrice, false);
   const servicePriceClass = getPreviewPriceClass(previewPrice, true);
 
@@ -69,14 +70,14 @@ export function ProductCatalogSidebar({
             )}
           </div>
 
-          <div className="bg-[#f7f9fc] border border-slate-100 rounded-xl p-4 space-y-4">
+          <div className="bg-[#f7f9fc] border border-slate-100 rounded-xl p-4 space-y-4 min-w-0 overflow-hidden">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <span className="text-[11px] font-semibold text-[#0e7490] block">
                   {categoryLabel || "Produk"}
                 </span>
                 <h2
-                  className={`text-base sm:text-lg font-heading font-bold wrap-break-word ${
+                  className={`text-base sm:text-lg font-heading font-bold wrap-break-word [overflow-wrap:anywhere] ${
                     isNameFilled ? "text-slate-900" : "text-slate-500"
                   }`}
                 >
@@ -89,7 +90,7 @@ export function ProductCatalogSidebar({
             </div>
 
             <p
-              className={`text-xs italic leading-relaxed wrap-break-word ${
+              className={`text-xs italic leading-relaxed wrap-break-word [overflow-wrap:anywhere] ${
                 isDescriptionError ? "text-red-700" : "text-slate-500"
               }`}
             >
@@ -97,15 +98,15 @@ export function ProductCatalogSidebar({
             </p>
 
             <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/70 text-xs">
-              <div>
+              <div className="min-w-0">
                 <span className="text-[11px] text-slate-500 block">Satuan kuantitas</span>
-                <span className="font-semibold text-slate-800 mt-0.5 block">
+                <span className="font-semibold text-slate-800 mt-0.5 block truncate">
                   {cleanUnit || "-"}
                 </span>
               </div>
-              <div className="text-right">
+              <div className="text-right min-w-0">
                 <span className="text-[11px] text-slate-500 block">Estimasi stok awal</span>
-                <span className="font-bold text-slate-900 mt-0.5 block">
+                <span className="font-bold text-slate-900 tabular-nums mt-0.5 block truncate">
                   {displayStock} {unitLower}
                 </span>
               </div>
@@ -158,17 +159,20 @@ export function ProductCatalogSidebar({
   return (
     <div className="lg:col-span-5 min-w-0">
       <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/90 space-y-3.5 overflow-hidden">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase shrink-0">
             {categoryLabel === "Jasa" ? "Pratinjau jasa" : "Pratinjau katalog"}
           </span>
           {hasSubmittedError ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200 shrink-0">
               <AlertTriangle className="w-3 h-3 text-red-600 shrink-0" aria-hidden="true" />
               <span>Data belum lengkap</span>
             </span>
           ) : (
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-[#eef4ff] text-[#19376d]">
+            <span
+              className="inline-block max-w-44 truncate px-3 py-1 rounded-full text-[11px] font-semibold bg-[#eef4ff] text-[#19376d]"
+              title={`per ${unitLower}`}
+            >
               per {unitLower}
             </span>
           )}
@@ -176,14 +180,14 @@ export function ProductCatalogSidebar({
 
         <div className="py-3.5 border-y border-slate-200/80 space-y-1.5 min-w-0">
           <h2
-            className={`text-base sm:text-lg font-heading font-bold wrap-break-word ${
+            className={`text-base sm:text-lg font-heading font-bold wrap-break-word [overflow-wrap:anywhere] ${
               isNameFilled ? "text-slate-900" : "text-slate-500"
             }`}
           >
             {displayName}
           </h2>
           <p
-            className={`text-xs italic leading-relaxed wrap-break-word ${
+            className={`text-xs italic leading-relaxed wrap-break-word [overflow-wrap:anywhere] ${
               isDescriptionError ? "text-red-700" : "text-slate-500"
             }`}
           >

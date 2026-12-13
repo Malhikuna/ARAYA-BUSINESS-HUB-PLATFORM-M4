@@ -85,9 +85,15 @@ export const createProductSchema = z.object({
     .string()
     .trim()
     .min(1, 'Satuan tidak boleh kosong.')
-    .max(20, 'Satuan maksimal 20 karakter.')
+    .max(12, 'Satuan maksimal 12 huruf.')
+    .regex(/^[A-Za-z]+$/, 'Satuan hanya boleh berisi huruf tanpa angka, spasi, atau simbol.')
     .default('pcs'),
-  stock: z.coerce.number().int('Stok harus bilangan bulat.').nonnegative('Stok tidak boleh negatif.').default(0),
+  stock: z
+    .coerce.number()
+    .int('Stok harus bilangan bulat.')
+    .nonnegative('Stok tidak boleh negatif.')
+    .max(999999, 'Stok maksimal 999.999.')
+    .default(0),
   tax_rate_id: z.string().uuid('ID tarif pajak harus berupa UUID valid.').nullable().optional(),
   // Validasi keberadaan/format UUID partner_id ditangani pada service agar Admin selalu mendapat HTTP 422 (BR-02/BR-03).
   partner_id: z.string().trim().optional(),

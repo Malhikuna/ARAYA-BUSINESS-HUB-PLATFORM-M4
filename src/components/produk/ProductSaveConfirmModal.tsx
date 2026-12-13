@@ -1,5 +1,6 @@
 import React from "react";
 import type { ProductFormValues } from "@/components/produk/ProductFormView";
+import { formatRibuan } from "@/lib/format";
 import { ConfirmationModal } from "@/components/common/ConfirmationModal";
 
 export interface ProductSaveConfirmModalProps {
@@ -63,13 +64,13 @@ export function ProductSaveConfirmModal({
       onConfirm={onConfirm}
       onCancel={onCancel}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-sm font-bold text-slate-900">{form.name.trim()}</div>
-          <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+      <div className="flex items-start justify-between gap-3 min-w-0">
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-bold text-slate-900 wrap-break-word [overflow-wrap:anywhere]">{form.name.trim()}</div>
+          <div className="text-[11px] font-mono text-slate-500 mt-0.5 wrap-break-word [overflow-wrap:anywhere]">
             {isProduct ? `${displaySku} | ` : ""}{form.category || "Item"} | {form.status}
             {isProduct
-              ? ` | Stok: ${form.stock || "0"} ${form.unit || "Unit"}`
+              ? ` | Stok: ${formatRibuan(form.stock || "0") || "0"} ${form.unit || "Unit"}`
               : ` | Satuan: ${form.unit || "Paket"}`}
           </div>
         </div>
