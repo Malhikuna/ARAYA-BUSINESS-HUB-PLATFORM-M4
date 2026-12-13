@@ -1,7 +1,9 @@
 import type { FormErrors } from "@/types/customer";
 
 export const MIN_CUSTOMER_NAME_LENGTH = 3;
-export const MAX_CUSTOMER_NAME_LENGTH_API = 150;
+export const MAX_CUSTOMER_NAME_LENGTH_API = 80;
+export const MAX_CUSTOMER_EMAIL_LENGTH_API = 100;
+export const MAX_CUSTOMER_ADDRESS_LENGTH_API = 160;
 
 /**
  * Validasi nama pelanggan di FE yang selaras penuh dengan `customer.service.ts` (BR-04):

@@ -64,7 +64,7 @@ export function ProductDetailView({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-7 shadow-xs border border-slate-300/90 space-y-5">
+        <div className="lg:col-span-7 min-w-0 overflow-hidden bg-white rounded-2xl p-6 sm:p-7 shadow-xs border border-slate-300/90 space-y-5">
           <div className="bg-[#f0f4fa] rounded-xl px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2.5 text-slate-900 font-semibold text-xs sm:text-sm">
               <Package className="w-4 h-4 text-[#19376d]" />
@@ -113,7 +113,7 @@ export function ProductDetailView({
 
           <div>
             <span className="block text-xs font-bold text-slate-800 mb-2">Nama item katalog</span>
-            <div className="w-full min-h-11 px-4 py-2.5 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 flex items-center">
+            <div className="w-full min-h-11 px-4 py-2.5 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 flex items-center wrap-break-word [overflow-wrap:anywhere]">
               {product.name}
             </div>
           </div>
@@ -136,24 +136,35 @@ export function ProductDetailView({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {isProduct ? (
               <>
-                <div>
+                <div className="min-w-0">
                   <span className="block text-xs font-bold text-slate-800 mb-2">Stok Tersedia</span>
-                  <div className="w-full h-11 px-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm font-bold text-[#19376d] flex items-center">
-                    {product.stock ?? 0} {product.unit || "Unit"}
+                  <div
+                    className="w-full h-11 px-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm font-bold text-[#19376d] tabular-nums flex items-center min-w-0 overflow-hidden"
+                    title={`${formatRibuan(String(product.stock ?? 0)) || "0"} ${product.unit || "Unit"}`}
+                  >
+                    <span className="truncate">
+                      {formatRibuan(String(product.stock ?? 0)) || "0"} {product.unit || "Unit"}
+                    </span>
                   </div>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="block text-xs font-bold text-slate-800 mb-2">Satuan Barang</span>
-                  <div className="w-full h-11 px-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center">
-                    {product.unit || "Unit"}
+                  <div
+                    className="w-full h-11 px-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center min-w-0 overflow-hidden"
+                    title={product.unit || "Unit"}
+                  >
+                    <span className="truncate">{product.unit || "Unit"}</span>
                   </div>
                 </div>
               </>
             ) : (
-              <div>
+              <div className="min-w-0">
                 <span className="block text-xs font-bold text-slate-800 mb-2">Satuan Layanan</span>
-                <div className="w-full h-11 px-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center">
-                  Per {product.unit || "Paket"}
+                <div
+                  className="w-full h-11 px-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center min-w-0 overflow-hidden"
+                  title={`Per ${product.unit || "Paket"}`}
+                >
+                  <span className="truncate">Per {product.unit || "Paket"}</span>
                 </div>
               </div>
             )}
@@ -178,7 +189,7 @@ export function ProductDetailView({
 
           <div>
             <span className="block text-xs font-bold text-slate-800 mb-2">Deskripsi</span>
-            <div className="w-full min-h-24 p-3.5 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
+            <div className="w-full min-h-24 p-3.5 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed wrap-break-word [overflow-wrap:anywhere]">
               {product.description}
             </div>
           </div>

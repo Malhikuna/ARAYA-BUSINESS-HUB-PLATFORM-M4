@@ -65,23 +65,25 @@ export function QuotationPrintDocument({ quotation }: QuotationPrintDocumentProp
 
       {/* 2. INFORMASI DOKUMEN & PELANGGAN */}
       <div className="grid grid-cols-2 gap-6 my-5 py-3 px-4 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="space-y-1">
+        <div className="space-y-1 min-w-0">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
             Ditujukan Kepada:
           </span>
-          <p className="text-sm font-bold text-slate-900">{quotation.customer_name}</p>
+          <p className="text-sm font-bold text-slate-900 wrap-break-word [overflow-wrap:anywhere]">
+            {quotation.customer_name}
+          </p>
           {quotation.customer_phone && (
             <p className="text-[11px] text-slate-600 font-mono">
               Telp / WhatsApp: {normalizeInitialIndonesianPhone(quotation.customer_phone)}
             </p>
           )}
           {quotation.customer_email && (
-            <p className="text-[11px] text-slate-600">
+            <p className="text-[11px] text-slate-600 break-all">
               Email: {quotation.customer_email}
             </p>
           )}
           {quotation.customer_address && (
-            <p className="text-[11px] text-slate-600 leading-snug pt-0.5">
+            <p className="text-[11px] text-slate-600 leading-snug pt-0.5 wrap-break-word [overflow-wrap:anywhere]">
               Alamat: {quotation.customer_address}
             </p>
           )}

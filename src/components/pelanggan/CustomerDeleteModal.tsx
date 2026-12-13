@@ -43,20 +43,36 @@ export function CustomerDeleteModal({
     >
       {customer && (
         <>
-          <div className="flex items-center gap-3">
-            <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${customer.avatarBg}`}>
+          <div className="flex items-start gap-3 min-w-0">
+            <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 ${customer.avatarBg}`}>
               {customer.initials}
             </div>
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-slate-900 truncate">{customer.name}</div>
-              <div className="text-[11px] font-mono text-slate-500">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div
+                className="text-sm font-bold text-slate-900 truncate"
+                title={customer.name}
+              >
+                {customer.name}
+              </div>
+              <div className="text-[11px] font-mono text-slate-500 truncate">
                 {normalizeInitialIndonesianPhone(customer.phone)}
               </div>
+              {customer.email?.trim() && customer.email.trim() !== "-" && (
+                <div
+                  className="text-[11px] font-mono text-slate-500 truncate"
+                  title={customer.email.trim().toLowerCase()}
+                >
+                  {customer.email.trim().toLowerCase()}
+                </div>
+              )}
             </div>
           </div>
           {customer.address?.trim() && (
-            <div className="pt-2 border-t border-slate-200/80 text-xs text-slate-600">
-              {customer.address}
+            <div
+              className="pt-2 border-t border-slate-200/80 text-xs text-slate-600 leading-relaxed wrap-break-word [overflow-wrap:anywhere] line-clamp-2"
+              title={customer.address.trim()}
+            >
+              {customer.address.trim()}
             </div>
           )}
         </>

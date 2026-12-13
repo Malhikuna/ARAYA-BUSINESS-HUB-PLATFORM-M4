@@ -64,6 +64,23 @@ describe('Customer API & Validation Test Suite (M4-US1 / PRO-13)', () => {
       assert.equal(dashed.phone, '+6281234567890');
     });
 
+    it('harus menolak nama > 80, email > 100, dan alamat > 160 karakter agar tampilan tetap rapi', () => {
+      assert.throws(
+        () => validateCustomerInput({ name: 'A'.repeat(81), phone: '+6281234567890' }),
+        (err: unknown) => err instanceof CustomerValidationError && err.fields.name === 'Nama pelanggan maksimal 80 karakter.'
+      );
+      assert.throws(
+        () => validateCustomerInput({ name: 'PT Contoh', email: `${'a'.repeat(100)}@x.co`, phone: '+6281234567890' }),
+        (err: unknown) => err instanceof CustomerValidationError && err.fields.email === 'Email pelanggan maksimal 100 karakter.'
+      );
+      assert.throws(
+        () => validateCustomerInput({ name: 'PT Contoh', phone: '+6281234567890', address: 'a'.repeat(161) }),
+        (err: unknown) => err instanceof CustomerValidationError && err.fields.address === 'Alamat pelanggan maksimal 160 karakter.'
+      );
+      const ok = validateCustomerInput({ name: 'PT Contoh', phone: '+6281234567890', address: 'a'.repeat(160) });
+      assert.equal(ok.address?.length, 160);
+    });
+
     it('harus meloloskan payload wajib (nama & nomor WhatsApp) meski email dan alamat dikosongkan (v4.2)', () => {
       const minimalValid = validateCustomerInput({
         name: '  CV Sukses Makmur  ',

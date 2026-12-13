@@ -303,6 +303,7 @@ export default function PenawaranPage() {
           getQuotationStatusLabel(d.status),
         ])}
         totalItems={filteredData.length}
+        emptyMessage="Tidak ada data penawaran yang sesuai dengan filter pencarian."
         itemLabel="Penawaran"
         onClose={() => setIsExportOpen(false)}
         onConfirmDownload={() => {

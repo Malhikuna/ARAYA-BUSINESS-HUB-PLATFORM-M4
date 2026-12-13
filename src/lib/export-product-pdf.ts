@@ -1,5 +1,5 @@
 import { BusinessMode, ProductItem } from "@/types/product";
-import { formatRupiah } from "@/lib/format";
+import { formatRibuan, formatRupiah } from "@/lib/format";
 import { partnerService } from "@/lib/services/partner-directory";
 import {
   MARGIN_X,
@@ -30,7 +30,7 @@ export interface ProductPdfExportOptions {
 
 /**
  * Menghasilkan dokumen PDF 1.4 standar (A4 Portrait) berisi laporan katalog produk atau jasa.
- * Mematuhi TB-06: mode Jasa menyembunyikan SKU dan Stok sepenuhnya.
+ * Selaras penuh dengan ProductExportPdfModal dan mematuhi TB-06 (mode Jasa menyembunyikan SKU & Stok).
  */
 export function buildProductReportPdfBytes(
   options: ProductPdfExportOptions
@@ -67,20 +67,20 @@ export function buildProductReportPdfBytes(
 
   const summaryCards = isProductMode
     ? [
-        { title: "TOTAL PRODUK", value: `${totalCount} Produk terdaftar`, accent: COLOR_NAVY },
-        { title: "PRODUK AKTIF", value: `${activeCount} Siap dijual`, accent: COLOR_TEAL },
-        { title: "DATA TEREKSPOR (SESUAI FILTER)", value: `${products.length} Produk`, accent: COLOR_NAVY },
+        { title: "TOTAL PRODUK TERDAFTAR", value: `${totalCount} Produk`, accent: COLOR_NAVY },
+        { title: "PRODUK AKTIF", value: `${activeCount} Siap ditransaksikan`, accent: COLOR_TEAL },
+        { title: "DATA TEREKSPOR (SESUAI FILTER)", value: `${products.length} Produk`, accent: COLOR_NAVY, highlightValue: true },
       ]
     : isServiceMode
     ? [
-        { title: "TOTAL JASA", value: `${totalCount} Jasa terdaftar`, accent: COLOR_NAVY },
+        { title: "TOTAL JASA TERDAFTAR", value: `${totalCount} Jasa`, accent: COLOR_NAVY },
         { title: "JASA AKTIF", value: `${activeCount} Siap ditawarkan`, accent: COLOR_TEAL },
-        { title: "DATA TEREKSPOR (SESUAI FILTER)", value: `${products.length} Jasa`, accent: COLOR_NAVY },
+        { title: "DATA TEREKSPOR (SESUAI FILTER)", value: `${products.length} Jasa`, accent: COLOR_NAVY, highlightValue: true },
       ]
     : [
-        { title: "TOTAL PRODUK & JASA", value: `${totalCount} Item terdaftar`, accent: COLOR_NAVY },
+        { title: "TOTAL ITEM TERDAFTAR", value: `${totalCount} Item katalog`, accent: COLOR_NAVY },
         { title: "ITEM KATALOG AKTIF", value: `${activeCount} Siap ditransaksikan`, accent: COLOR_TEAL },
-        { title: "DATA TEREKSPOR (SESUAI FILTER)", value: `${products.length} Item katalog`, accent: COLOR_NAVY },
+        { title: "DATA TEREKSPOR (SESUAI FILTER)", value: `${products.length} Item katalog`, accent: COLOR_NAVY, highlightValue: true },
       ];
 
   const partnerFilterLabel =
@@ -88,82 +88,102 @@ export function buildProductReportPdfBytes(
       ? "Semua"
       : partnerService.findVerifiedById(selectedPartnerId)?.nama_usaha || selectedPartnerId;
 
+  const categoryColumnHeader = isServiceMode
+    ? "Satuan Layanan"
+    : isProductMode
+    ? "Stok"
+    : "Kategori / Stok";
+
   const columns = isAdmin
     ? [
-        { header: "No", x: MARGIN_X, maxChars: 3, font: "F1" as const, fontSize: 8, color: COLOR_SLATE_500 },
+        { header: "No", x: MARGIN_X + 3, maxChars: 3, font: "F1" as const, fontSize: 7.5, color: COLOR_SLATE_500 },
         {
-          header: isServiceMode ? "Nama Jasa" : "Nama & SKU",
-          x: MARGIN_X + 22,
-          maxChars: 20,
+          header: isServiceMode ? "Nama Layanan Jasa" : "Nama & SKU",
+          x: MARGIN_X + 20,
+          maxChars: 21,
           font: "F2" as const,
-          fontSize: 8,
+          fontSize: 7.8,
           color: COLOR_SLATE_900,
+          sublineFont: "F3" as const,
+          sublineFontSize: 6.8,
+          sublineColor: COLOR_SLATE_500,
         },
-        { header: "Partner", x: MARGIN_X + 138, maxChars: 16, font: "F1" as const, fontSize: 7.8, color: COLOR_SLATE_700 },
+        { header: "Partner", x: MARGIN_X + 132, maxChars: 17, font: "F1" as const, fontSize: 7.5, color: COLOR_SLATE_700 },
         {
-          header: isServiceMode ? "Satuan Layanan" : isProductMode ? "Stok" : "Kategori",
-          x: MARGIN_X + 228,
-          maxChars: 10,
+          header: categoryColumnHeader,
+          x: MARGIN_X + 216,
+          maxChars: 21,
+          font: "F1" as const,
+          fontSize: 7.4,
+          color: COLOR_SLATE_700,
+        },
+        { header: "Harga Acuan", x: MARGIN_X + 308, maxChars: 15, font: "F2" as const, fontSize: 7.6, color: COLOR_SLATE_900, align: "right" as const, width: 68 },
+        { header: "Status", x: MARGIN_X + 392, maxChars: 9, font: "F1" as const, fontSize: 7.5, color: COLOR_SLATE_700 },
+        { header: "Deskripsi", x: MARGIN_X + 438, maxChars: 20, font: "F1" as const, fontSize: 7.4, color: COLOR_SLATE_700 },
+      ]
+    : [
+        { header: "No", x: MARGIN_X + 4, maxChars: 4, font: "F1" as const, fontSize: 8, color: COLOR_SLATE_500 },
+        {
+          header: isServiceMode ? "Nama Layanan Jasa" : "Nama & SKU",
+          x: MARGIN_X + 28,
+          maxChars: 25,
+          font: "F2" as const,
+          fontSize: 8.2,
+          color: COLOR_SLATE_900,
+          sublineFont: "F3" as const,
+          sublineFontSize: 7,
+          sublineColor: COLOR_SLATE_500,
+        },
+        {
+          header: categoryColumnHeader,
+          x: MARGIN_X + 162,
+          maxChars: 16,
           font: "F1" as const,
           fontSize: 7.8,
           color: COLOR_SLATE_700,
         },
-        { header: "Harga Acuan", x: MARGIN_X + 286, maxChars: 14, font: "F2" as const, fontSize: 7.8, color: COLOR_SLATE_900, align: "right" as const, width: 68 },
-        { header: "Status", x: MARGIN_X + 364, maxChars: 8, font: "F1" as const, fontSize: 7.8, color: COLOR_SLATE_700 },
-        { header: "Deskripsi", x: MARGIN_X + 408, maxChars: 22, font: "F1" as const, fontSize: 7.8, color: COLOR_SLATE_700 },
-      ]
-    : [
-        { header: "No", x: MARGIN_X, maxChars: 4, font: "F1" as const, fontSize: 8.5, color: COLOR_SLATE_500 },
-        {
-          header: isServiceMode ? "Nama Jasa" : "Nama & SKU",
-          x: MARGIN_X + 26,
-          maxChars: 24,
-          font: "F2" as const,
-          fontSize: 8.5,
-          color: COLOR_SLATE_900,
-        },
-        {
-          header: isServiceMode ? "Satuan Layanan" : isProductMode ? "Stok" : "Kategori",
-          x: MARGIN_X + 166,
-          maxChars: 11,
-          font: "F1" as const,
-          fontSize: 8,
-          color: COLOR_SLATE_700,
-        },
-        { header: "Harga Acuan", x: MARGIN_X + 220, maxChars: 16, font: "F2" as const, fontSize: 8, color: COLOR_SLATE_900, align: "right" as const, width: 80 },
-        { header: "Status", x: MARGIN_X + 312, maxChars: 10, font: "F1" as const, fontSize: 8, color: COLOR_SLATE_700 },
-        { header: "Deskripsi", x: MARGIN_X + 366, maxChars: 28, font: "F1" as const, fontSize: 8, color: COLOR_SLATE_700 },
+        { header: "Harga Acuan", x: MARGIN_X + 260, maxChars: 15, font: "F2" as const, fontSize: 8, color: COLOR_SLATE_900, align: "right" as const, width: 74 },
+        { header: "Status", x: MARGIN_X + 348, maxChars: 10, font: "F1" as const, fontSize: 7.8, color: COLOR_SLATE_700 },
+        { header: "Deskripsi", x: MARGIN_X + 398, maxChars: 26, font: "F1" as const, fontSize: 7.8, color: COLOR_SLATE_700 },
       ];
 
   const rows = products.map((item, idx) => {
     const showSkuInRow = !isServiceMode && item.category === "Produk";
-    const nameCell = showSkuInRow ? `${item.name} (${item.sku})` : item.name;
+    const nameCell = showSkuInRow ? `${item.name}\n${item.sku}` : item.name;
     const partnerCell =
       partnerService.findVerifiedById(item.partnerId)?.nama_usaha || item.partnerId || "-";
+    const formattedStock = formatRibuan(String(item.stock ?? 0)) || "0";
     const thirdCell = isServiceMode
       ? `Per ${item.unit || "Paket"}`
       : isProductMode
-      ? `${item.stock ?? 0} ${item.unit || "Unit"}`
-      : item.category;
+      ? `${formattedStock} ${item.unit || "Unit"}`
+      : item.category === "Produk"
+      ? `Produk (${formattedStock} ${item.unit || "Unit"})`
+      : `Jasa (Per ${item.unit || "Paket"})`;
     return isAdmin
       ? [String(idx + 1), nameCell, partnerCell, thirdCell, formatRupiah(item.price), item.status, item.description]
       : [String(idx + 1), nameCell, thirdCell, formatRupiah(item.price), item.status, item.description];
   });
 
   const filterPrefix = isAdmin ? `Partner: ${partnerFilterLabel} | ` : "";
+  const categoryFilterLabel = effectiveMode === "Semua" ? selectedCategory : effectiveMode;
+  const hasActiveFilter =
+    Boolean(searchTerm.trim()) ||
+    (isAdmin && selectedPartnerId !== "Semua partner") ||
+    (effectiveMode === "Semua" && selectedCategory !== "Semua kategori") ||
+    selectedStatus !== "Semua status";
+  const itemTypeLabel = isProductMode ? "produk" : isServiceMode ? "jasa" : "item katalog";
 
   return buildTabularReportPdfBytes({
     subtitle,
-    filterSummaryLine: `${filterPrefix}Kategori: ${selectedCategory} | Status: ${selectedStatus} | Cari: ${filterSearchLabel}`,
+    filterSummaryLine: `${filterPrefix}Kategori: ${categoryFilterLabel} | Status: ${selectedStatus} | Cari: ${filterSearchLabel}`,
     exportedAt,
     summaryCards,
     columns,
     rows,
-    emptyMessage: isProductMode
-      ? "Tidak ada data produk yang sesuai dengan filter pencarian."
-      : isServiceMode
-      ? "Tidak ada data jasa yang sesuai dengan filter pencarian."
-      : "Tidak ada data produk atau jasa yang sesuai dengan filter pencarian.",
+    emptyMessage: hasActiveFilter
+      ? `Tidak ada data ${itemTypeLabel} yang sesuai dengan filter pencarian.`
+      : `Belum ada data ${itemTypeLabel}.`,
   });
 }
 
