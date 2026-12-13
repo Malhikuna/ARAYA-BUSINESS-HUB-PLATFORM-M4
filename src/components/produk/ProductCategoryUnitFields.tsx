@@ -1,107 +1,254 @@
-import React from "react";
-import { ChevronDown, AlertCircle } from "lucide-react";
-import { ProductCategory, ProductFormErrors } from "@/types/product";
+"use client";
 
-export interface ProductCategoryUnitFieldsProps {
-  category: "" | ProductCategory;
-  unit?: string;
-  isLockedCategory: boolean;
-  isService: boolean;
-  hideCategoryField?: boolean;
-  errors: ProductFormErrors;
-  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+import React, { useState } from "react";
+import { AlertCircle, Building2 } from "lucide-react";
+import { ProductCategory, ProductFormErrors } from "@/types/product";
+import type { VerifiedPartnerRecord } from "@/lib/services/partner-directory";
+import { SelectDropdown } from "@/components/common/SelectDropdown";
+
+export const PRODUCT_UNIT_PRESETS = [
+  "Unit",
+  "Pcs",
+  "Box",
+  "Pack",
+  "Set",
+  "Lusin",
+  "Rim",
+  "Kg",
+  "Liter",
+] as const;
+
+export const SERVICE_UNIT_PRESETS = [
+  "Paket",
+  "Sesi",
+  "Jam",
+  "Hari",
+  "Bulan",
+  "Proyek",
+] as const;
+
+const CUSTOM_UNIT_VALUE = "__CUSTOM__";
+const MAX_UNIT_LENGTH = 20;
+
+export function findMatchingUnitPreset(unit: string, isService: boolean): string | null {
+  const trimmed = unit.trim().toLowerCase();
+  if (!trimmed) return null;
+  const presets = isService ? SERVICE_UNIT_PRESETS : PRODUCT_UNIT_PRESETS;
+  return presets.find((item) => item.toLowerCase() === trimmed) ?? null;
+}
+
+export interface ProductPartnerFieldProps {
+  partnerId: string;
+  partners: VerifiedPartnerRecord[];
+  disabled?: boolean;
+  error?: string;
+  onChange: (partnerId: string) => void;
 }
 
 /**
- * Pilihan kategori (Produk/Jasa) dan input satuan penagihan/barang dengan validasi.
+ * Dropdown "Partner pemilik" khusus Administrator Penjualan (PRD v4.2).
+ * Memilih partner otomatis menentukan tipe usaha (Produk/Jasa); dikunci saat edit.
  */
-export function ProductCategoryUnitFields({
-  category,
-  unit,
-  isLockedCategory,
-  isService,
-  hideCategoryField = false,
-  errors,
+export function ProductPartnerField({
+  partnerId,
+  partners,
+  disabled = false,
+  error,
   onChange,
-}: ProductCategoryUnitFieldsProps) {
+}: ProductPartnerFieldProps) {
   return (
-    <div className={hideCategoryField ? "block" : "grid grid-cols-1 sm:grid-cols-2 gap-4"}>
-      {!hideCategoryField && (
-        <div>
-          <label htmlFor="category" className="block text-xs font-bold text-slate-800 mb-2">
-            Kategori <span className="text-red-500">*</span>
-          </label>
-          {isLockedCategory ? (
-            <div className="w-full h-11 px-4 rounded-lg bg-[#f0f4fa] border border-[#c5d5ea] flex items-center text-xs sm:text-sm font-semibold text-[#19376d]">
-              <span>{category === "Produk" ? "Produk (Barang Fisik)" : "Jasa (Layanan)"}</span>
-            </div>
-          ) : (
-            <div className="relative">
-              <select
-                id="category"
-                name="category"
-                value={category}
-                onChange={onChange}
-                className={`w-full h-11 pl-4 pr-10 rounded-lg text-xs sm:text-sm outline-none appearance-none cursor-pointer transition-all ${
-                  errors.category
-                    ? "border-red-500 ring-2 ring-red-500/10"
-                    : "border-slate-300 focus:border-[#19376d] focus:ring-1 focus:ring-[#19376d]"
-                } bg-white border text-slate-800`}
-              >
-                <option value="">Pilih kategori</option>
-                <option value="Produk">Produk (Barang Fisik)</option>
-                <option value="Jasa">Jasa (Layanan)</option>
-              </select>
-              <ChevronDown aria-hidden="true" className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500" />
-            </div>
-          )}
-          {errors.category && (
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-red-600 mt-1.5">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              <span>{errors.category}</span>
-            </div>
-          )}
+    <div>
+      <label htmlFor="partnerId" className="block text-xs font-bold text-slate-800 mb-2">
+        Partner pemilik <span className="text-red-500">*</span>
+      </label>
+      <SelectDropdown
+        id="partnerId"
+        name="partnerId"
+        ariaLabel="Partner pemilik"
+        disabled={disabled}
+        value={partnerId}
+        placeholder="Pilih partner pemilik terverifikasi"
+        options={[
+          { value: "", label: "Pilih partner pemilik terverifikasi" },
+          ...partners.map((partner) => ({
+            value: partner.partner_id,
+            label: `${partner.nama_usaha} (${partner.tipe_usaha === "PRODUCT" ? "Produk" : "Jasa"})`,
+          })),
+        ]}
+        onChange={onChange}
+        leadingIcon={<Building2 aria-hidden="true" className="w-4 h-4 text-slate-400" />}
+        triggerClassName={`h-11 px-3.5 rounded-lg border text-xs sm:text-sm ${
+          disabled
+            ? "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed"
+            : error
+            ? "bg-white border-red-500 ring-2 ring-red-500/10 text-slate-800 cursor-pointer"
+            : "bg-white border-slate-300 text-slate-800 focus:ring-1 focus:ring-[#19376d] cursor-pointer"
+        }`}
+      />
+      {error ? (
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-red-600 mt-1.5">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </div>
+      ) : (
+        <p className="text-[11px] text-slate-500 mt-1.5">
+          {disabled
+            ? "Partner pemilik dikunci dan tidak dapat dipindahkan setelah item tersimpan."
+            : "Hanya partner terverifikasi; tipe usaha (Produk/Jasa) mengikuti partner terpilih."}
+        </p>
       )}
-
-      <div>
-        <label htmlFor="unit" className="block text-xs font-bold text-slate-800 mb-2">
-          {hideCategoryField || isService ? "Satuan" : "Satuan Barang"} <span className="text-red-500">*</span>
-        </label>
-        <div className="relative">
-          <input
-            id="unit"
-            name="unit"
-            type="text"
-            value={unit || ""}
-            onChange={onChange}
-            placeholder={isService ? "Contoh: Paket, Jam, Sesi, Bulan, Proyek" : "Contoh: Unit, Pcs, Rim, Box, Karton"}
-            className={`w-full h-11 px-4 rounded-lg text-xs sm:text-sm text-slate-800 outline-none transition-all ${
-              errors.unit
-                ? "bg-white border border-red-500 pr-10 ring-2 ring-red-500/10"
-                : "bg-white border border-slate-300 focus:border-[#19376d] focus:ring-1 focus:ring-[#19376d]"
-            }`}
-          />
-          {errors.unit && (
-            <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
-              <AlertCircle className="w-4 h-4 text-red-600" />
-            </div>
-          )}
-        </div>
-        {errors.unit ? (
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-red-600 mt-1.5">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>{errors.unit}</span>
-          </div>
-        ) : (
-          <p className="text-[11px] text-slate-500 mt-1.5">
-            {isService
-              ? "Contoh satuan penagihan: Paket, Jam, Sesi, Bulan, atau Proyek."
-              : "Contoh satuan fisik: Unit, Pcs, Rim, Box, atau Karton."}
-          </p>
-        )}
-      </div>
     </div>
   );
 }
 
+export interface ProductCategoryFieldProps {
+  category: "" | ProductCategory;
+  error?: string;
+  onChange: (category: "" | ProductCategory) => void;
+}
+
+/**
+ * Dropdown kategori (Produk/Jasa) khusus Admin saat menambah dari tab "Semua".
+ */
+export function ProductCategoryField({
+  category,
+  error,
+  onChange,
+}: ProductCategoryFieldProps) {
+  return (
+    <div>
+      <label htmlFor="category" className="block text-xs font-bold text-slate-800 mb-2">
+        Kategori <span className="text-red-500">*</span>
+      </label>
+      <SelectDropdown
+        id="category"
+        name="category"
+        ariaLabel="Kategori"
+        value={category}
+        placeholder="Pilih kategori"
+        options={[
+          { value: "", label: "Pilih kategori" },
+          { value: "Produk", label: "Produk (Barang Fisik)" },
+          { value: "Jasa", label: "Jasa (Layanan)" },
+        ]}
+        onChange={(nextCat) => onChange(nextCat as "" | ProductCategory)}
+        triggerClassName={`h-11 px-4 rounded-lg bg-white border text-slate-800 text-xs sm:text-sm cursor-pointer ${
+          error
+            ? "border-red-500 ring-2 ring-red-500/10"
+            : "border-slate-300 focus:ring-1 focus:ring-[#19376d]"
+        }`}
+      />
+      {error && (
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-red-600 mt-1.5">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export interface ProductUnitFieldProps {
+  unit: string;
+  isService: boolean;
+  error?: string;
+  onChange: (unit: string) => void;
+}
+
+/**
+ * Pemilih satuan umum (dropdown) dilengkapi opsi "Lainnya (ketik manual)..."
+ * agar partner tetap fleksibel memasukkan satuan khusus.
+ */
+export function ProductUnitField({
+  unit,
+  isService,
+  error,
+  onChange,
+}: ProductUnitFieldProps) {
+  const presets = isService ? SERVICE_UNIT_PRESETS : PRODUCT_UNIT_PRESETS;
+  const matchedPreset = findMatchingUnitPreset(unit, isService);
+  const [manualMode, setManualMode] = useState(
+    () => Boolean(unit.trim()) && !matchedPreset
+  );
+
+  const isCustomSelected = manualMode || (Boolean(unit.trim()) && !matchedPreset);
+  const selectValue = isCustomSelected ? CUSTOM_UNIT_VALUE : matchedPreset || "";
+
+  const handleSelectChange = (picked: string) => {
+    if (picked === CUSTOM_UNIT_VALUE) {
+      setManualMode(true);
+      onChange("");
+      return;
+    }
+    setManualMode(false);
+    onChange(picked);
+  };
+
+  return (
+    <div>
+      <label htmlFor="unit" className="block text-xs font-bold text-slate-800 mb-2">
+        Satuan <span className="text-red-500">*</span>
+      </label>
+
+      <SelectDropdown
+        id="unit"
+        name="unit"
+        ariaLabel="Satuan"
+        value={selectValue}
+        placeholder="Pilih satuan"
+        options={[
+          { value: "", label: "Pilih satuan" },
+          ...presets.map((preset) => ({ value: preset, label: preset })),
+          { value: CUSTOM_UNIT_VALUE, label: "Lainnya (ketik manual)..." },
+        ]}
+        onChange={handleSelectChange}
+        triggerClassName={`h-11 px-4 rounded-lg bg-white border text-slate-800 text-xs sm:text-sm cursor-pointer ${
+          error && !isCustomSelected
+            ? "border-red-500 ring-2 ring-red-500/10"
+            : "border-slate-300 focus:ring-1 focus:ring-[#19376d]"
+        }`}
+      />
+
+      {isCustomSelected && (
+        <div
+          className={`mt-2.5 rounded-lg bg-white border text-slate-800 transition-all ${
+            error
+              ? "border-red-500 ring-2 ring-red-500/10"
+              : "border-slate-300 focus-within:ring-1 focus-within:ring-[#19376d]"
+          }`}
+        >
+          <input
+            id="unit-custom"
+            name="unitCustom"
+            type="text"
+            maxLength={MAX_UNIT_LENGTH}
+            value={unit}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={
+              isService
+                ? "Ketik satuan jasa, mis. Laporan, Dokumen, Kunjungan"
+                : "Ketik satuan barang, mis. Karton, Galon, Meter"
+            }
+            className="w-full h-10 px-3.5 bg-transparent text-xs sm:text-sm placeholder:text-slate-400 outline-none"
+            suppressHydrationWarning
+          />
+        </div>
+      )}
+
+      {error ? (
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-red-600 mt-1.5">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      ) : (
+        <p className="text-[11px] text-slate-500 mt-1.5">
+          {isService
+            ? "Pilih satuan penagihan umum atau ketik manual jika satuan khusus."
+            : "Unit dasar kuantitas persediaan (pilih umum atau ketik manual)."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export type { ProductFormErrors };

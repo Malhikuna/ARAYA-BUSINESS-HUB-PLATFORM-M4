@@ -48,7 +48,7 @@ export function ProductMetricCards({ metrics, businessMode }: ProductMetricCards
             <Package aria-hidden="true" className="w-4 h-4 text-[#19376d] shrink-0" />
           </div>
           <div className="text-3xl font-heading font-bold text-[#19376d]">{metrics.totalWarehouseUnits}</div>
-          <div className="text-xs text-slate-500">Unit fisik tersedia</div>
+          <div className="text-xs text-slate-500">Stok siap dijual</div>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-2">
@@ -108,7 +108,7 @@ export function ProductMetricCards({ metrics, businessMode }: ProductMetricCards
             <PauseCircle aria-hidden="true" className="w-4 h-4 text-slate-500 shrink-0" />
           </div>
           <div className="text-3xl font-heading font-bold text-slate-900">{metrics.inactiveCount}</div>
-          <div className="text-xs text-slate-500">Perlu peninjauan tarif</div>
+          <div className="text-xs text-slate-500">Perlu ditinjau</div>
         </div>
       </div>
     );
