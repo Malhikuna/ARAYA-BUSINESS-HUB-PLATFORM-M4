@@ -99,6 +99,5 @@ export interface OrderProcessGuardResult {
   canProcess: boolean;
   canComplete: boolean;
   isFinal: boolean;
-  blockedByUnpaidInvoice?: boolean;
   reason: string | null;
 }
