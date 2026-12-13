@@ -67,7 +67,6 @@ export function evaluateOrderProcessGuard(
       canProcess: false,
       canComplete: false,
       isFinal: true,
-      blockedByUnpaidInvoice: false,
       reason: "Order sudah selesai dan tidak dapat diubah.",
     };
   }
@@ -77,7 +76,6 @@ export function evaluateOrderProcessGuard(
       canProcess: true,
       canComplete: false,
       isFinal: false,
-      blockedByUnpaidInvoice: false,
       reason: null,
     };
   }
@@ -86,7 +84,6 @@ export function evaluateOrderProcessGuard(
     canProcess: false,
     canComplete: true,
     isFinal: false,
-    blockedByUnpaidInvoice: false,
     reason: null,
   };
 }
