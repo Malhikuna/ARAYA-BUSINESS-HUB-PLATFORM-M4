@@ -23,12 +23,14 @@ export {
   type VerifiedPartnerTipeUsaha,
 };
 export const SEEDED_USER_PARTNER_JASA_ID = '10000000-0000-0000-0000-000000000001';
+export const SEEDED_USER_PARTNER_PRODUK_ID = '10000000-0000-0000-0000-000000000002';
 export const SEEDED_CUSTOMER_M1_USER_ID = '20000000-0000-0000-0000-000000000017';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const PARTNER_DEV_ALIASES: Record<string, string> = {
   ptr_01j9zn5r1d: SEEDED_PARTNER_JASA_ID,
+  ptr_01j9zn5r2p: SEEDED_PARTNER_PRODUK_ID,
   '1': SEEDED_PARTNER_JASA_ID,
   '2': SEEDED_PARTNER_PRODUK_ID,
   '3': SEEDED_PARTNER_UNVERIFIED_ID,
@@ -36,7 +38,9 @@ const PARTNER_DEV_ALIASES: Record<string, string> = {
 
 const USER_DEV_ALIASES: Record<string, string> = {
   usr_mock_partner_001: SEEDED_USER_PARTNER_JASA_ID,
+  usr_mock_partner_product_002: SEEDED_USER_PARTNER_PRODUK_ID,
   '2': SEEDED_USER_PARTNER_JASA_ID,
+  '3': SEEDED_USER_PARTNER_PRODUK_ID,
   usr_01j9zp2a8c: SEEDED_CUSTOMER_M1_USER_ID,
   '17': SEEDED_CUSTOMER_M1_USER_ID,
 };
@@ -54,6 +58,7 @@ export class PartnerForbiddenError extends Error {
 export interface EnsurePartnerProfileInput {
   partner_id: string;
   user_id: string;
+  nama_usaha?: string;
   tipe_usaha: PartnerBusinessType;
   is_verified: boolean;
 }
@@ -119,6 +124,7 @@ export async function ensurePartnerProfile(input: EnsurePartnerProfileInput) {
       where: { partner_id: partnerId },
       data: {
         ...(canSyncUserId ? { user_id: userId } : {}),
+        ...(input.nama_usaha ? { nama_usaha: input.nama_usaha } : {}),
         tipe_usaha: input.tipe_usaha,
         is_verified: true,
         updated_at: new Date(),
@@ -131,6 +137,7 @@ export async function ensurePartnerProfile(input: EnsurePartnerProfileInput) {
       where: { user_id: userId },
       data: {
         partner_id: partnerId,
+        ...(input.nama_usaha ? { nama_usaha: input.nama_usaha } : {}),
         tipe_usaha: input.tipe_usaha,
         is_verified: true,
         updated_at: new Date(),
@@ -142,6 +149,7 @@ export async function ensurePartnerProfile(input: EnsurePartnerProfileInput) {
     data: {
       partner_id: partnerId,
       user_id: userId,
+      nama_usaha: input.nama_usaha ?? partnerService.findVerifiedById(partnerId)?.nama_usaha ?? null,
       tipe_usaha: input.tipe_usaha,
       is_verified: true,
     },
@@ -179,8 +187,24 @@ async function revokePartnerVerificationInDb(
   });
 }
 
-function isDevMockPartner(authUser: AuthUser): boolean {
-  return authUser.partnerId === 'ptr_01J9ZN5R1D' || authUser.userId === 'usr_mock_partner_001';
+function resolveDevMockPartnerPreset(
+  authUser: AuthUser
+): { partner_id: string; user_id: string; tipe_usaha: PartnerBusinessType } | null {
+  if (authUser.partnerId === 'ptr_01J9ZN5R1D' || authUser.userId === 'usr_mock_partner_001') {
+    return {
+      partner_id: SEEDED_PARTNER_JASA_ID,
+      user_id: SEEDED_USER_PARTNER_JASA_ID,
+      tipe_usaha: 'jasa',
+    };
+  }
+  if (authUser.partnerId === 'ptr_01J9ZN5R2P' || authUser.userId === 'usr_mock_partner_product_002') {
+    return {
+      partner_id: SEEDED_PARTNER_PRODUK_ID,
+      user_id: SEEDED_USER_PARTNER_PRODUK_ID,
+      tipe_usaha: 'produk',
+    };
+  }
+  return null;
 }
 
 /**
@@ -224,6 +248,7 @@ export async function resolveAndVerifyPartnerProfile(
     const saved = await ensurePartnerProfile({
       partner_id: resolvedPartnerId,
       user_id: resolvedUserId,
+      nama_usaha: m3Record.nama_usaha,
       tipe_usaha: m3Record.tipe_usaha,
       is_verified: true,
     });
@@ -258,17 +283,18 @@ export async function resolveAndVerifyPartnerProfile(
     };
   }
 
-  if (isDevMockPartner(authUser)) {
+  const devMockPreset = resolveDevMockPartnerPreset(authUser);
+  if (devMockPreset) {
     const saved = await ensurePartnerProfile({
-      partner_id: SEEDED_PARTNER_JASA_ID,
-      user_id: SEEDED_USER_PARTNER_JASA_ID,
-      tipe_usaha: 'jasa',
+      partner_id: devMockPreset.partner_id,
+      user_id: devMockPreset.user_id,
+      tipe_usaha: devMockPreset.tipe_usaha,
       is_verified: true,
     });
     return {
       partner_id: saved.partner_id,
       user_id: saved.user_id,
-      tipe_usaha: 'jasa',
+      tipe_usaha: devMockPreset.tipe_usaha,
       is_verified: true,
       source: 'dev_mock',
     };
@@ -298,24 +324,57 @@ export async function resolveAndVerifyPartnerProfile(
 }
 
 /**
- * Ambil profil partner lokal berdasarkan partner_id (termasuk tipe_usaha & status verifikasi).
+ * Ambil profil partner lokal berdasarkan partner_id (termasuk nama_usaha, tipe_usaha & status verifikasi).
  */
 export async function getPartnerProfileById(partnerId: string): Promise<{
   partner_id: string;
+  nama_usaha: string;
   tipe_usaha: PartnerBusinessType;
   is_verified: boolean;
 } | null> {
   if (!UUID_REGEX.test(partnerId)) return null;
   const profile = await prisma.partner_profiles.findUnique({
     where: { partner_id: partnerId.toLowerCase() },
-    select: { partner_id: true, tipe_usaha: true, is_verified: true },
+    select: { partner_id: true, nama_usaha: true, tipe_usaha: true, is_verified: true },
   });
   if (!profile) return null;
+  const stub = partnerService.findVerifiedById(profile.partner_id);
   return {
     partner_id: profile.partner_id,
+    nama_usaha: profile.nama_usaha?.trim() || stub?.nama_usaha || 'Partner Araya',
     tipe_usaha: profile.tipe_usaha as PartnerBusinessType,
     is_verified: profile.is_verified,
   };
+}
+
+/**
+ * Satu pintu server-side daftar Partner terverifikasi dari tabel lokal partner_profiles (fallback ke stub).
+ */
+export async function listVerifiedPartnersFromDb(
+  tipeFilter?: VerifiedPartnerTipeUsaha
+): Promise<VerifiedPartnerRecord[]> {
+  try {
+    const dbTipe = tipeFilter === 'SERVICE' ? 'jasa' : tipeFilter === 'PRODUCT' ? 'produk' : undefined;
+    const rows = await prisma.partner_profiles.findMany({
+      where: { is_verified: true, ...(dbTipe ? { tipe_usaha: dbTipe } : {}) },
+      select: { partner_id: true, nama_usaha: true, tipe_usaha: true, is_verified: true },
+      orderBy: { created_at: 'asc' },
+    });
+    if (rows.length === 0) return partnerService.listVerified(tipeFilter);
+    return rows.map((row) => {
+      const isService = row.tipe_usaha === 'jasa';
+      const stub = partnerService.findVerifiedById(row.partner_id);
+      return {
+        partner_id: row.partner_id,
+        nama_usaha: row.nama_usaha?.trim() || stub?.nama_usaha || 'Partner Araya',
+        tipe_usaha: isService ? 'SERVICE' : 'PRODUCT',
+        is_verified: row.is_verified,
+        partnerRole: isService ? 'PARTNER_SERVICE' : 'PARTNER_PRODUCT',
+      };
+    });
+  } catch {
+    return partnerService.listVerified(tipeFilter);
+  }
 }
 
 /**

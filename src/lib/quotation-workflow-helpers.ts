@@ -1,19 +1,23 @@
 import { Customer } from "@/types/customer";
 import { PermintaanItem } from "@/types/permintaan";
 import { ProductItem } from "@/types/product";
+import { resolveClientBearerHeader } from "@/lib/auth/client-auth-header";
 import { initialCustomers, getStoredCustomers } from "@/lib/data/mock-customers";
 import { initialProducts, getStoredProducts } from "@/lib/data/mock-products";
 import { formatRupiah } from "@/lib/format";
 import { formatTanggalIndo } from "@/lib/quotation-helpers";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { normalizeWhatsAppDigits } from "@/components/permintaan/whatsapp-url";
+import { formatPermintaanDateTimeWib } from "@/lib/data/service-requests-mappers";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-export const DEFAULT_QUOTATION_PPN_RATE = 11;
+export const DEFAULT_QUOTATION_PPN_RATE = 0;
 
 export interface ApiServiceRequestPrefillRow {
   id: string;
+  request_number?: string | null;
   customer_id?: string | null;
+  product_service_id?: string | null;
   customer_name: string;
   customer_email?: string | null;
   customer_phone: string;
@@ -22,6 +26,7 @@ export interface ApiServiceRequestPrefillRow {
   status: string;
   created_at?: string;
   customers?: { id?: string; name?: string; email?: string; phone?: string } | null;
+  products_services?: { id?: string; name?: string; unit?: string | null; price?: number | string | null } | null;
   quotations?: { id?: string; quotation_number?: string; status?: string } | null;
 }
 
@@ -52,7 +57,7 @@ export function calculateLinePpnRupiah(lineSubtotal: number, taxRate: number): n
 }
 
 /**
- * Menyusun tautan WhatsApp https://wa.me/62... berisi ringkasan penawaran & tautan persetujuan Customer.
+ * Menyusun tautan WhatsApp https://wa.me/62... berisi ringkasan penawaran (tanpa login Customer — PRD v4.2).
  */
 export function buildCustomerApprovalWhatsAppUrl(params: {
   phone?: string | null;
@@ -68,18 +73,17 @@ export function buildCustomerApprovalWhatsAppUrl(params: {
   const normalizedPhone = normalizeWhatsAppTo62(params.phone);
   if (!normalizedPhone || normalizedPhone.length < 10) return null;
 
-  const contactName =
-    params.customerName.replace(/^(PT|CV|UD)\s+/i, "").split(" ")[0] ||
-    params.customerName ||
-    "Pelanggan";
-  const validUntilStr = params.validUntil ? formatTanggalIndo(params.validUntil) : "-";
-  const baseOrigin =
-    params.origin ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    (typeof window !== "undefined" ? window.location.origin : "");
-  const detailUrl = `${baseOrigin}/penawaran/lihat/${encodeURIComponent(params.quotationId)}`;
-  const message = `Halo ${contactName}, berikut penawaran ${params.quotationNumber} dari ${params.senderName} untuk ${params.title}. Total ${formatRupiah(params.totalAmount)}, berlaku sampai ${validUntilStr}. Lihat dan setujui di: ${detailUrl}`;
-  return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
+  const titleSegment = params.title?.trim() ? ` untuk *${params.title.trim()}*` : "";
+  const validUntilSegment = params.validUntil
+    ? `, berlaku sampai ${formatTanggalIndo(params.validUntil)}`
+    : "";
+  const lines = [
+    `Halo ${params.customerName || "Pelanggan"},`,
+    `Berikut penawaran *${params.quotationNumber}*${titleSegment} dengan total *${formatRupiah(params.totalAmount)}*${validUntilSegment}.`,
+    "Silakan tinjau PDF penawaran terlampir dan balas pesan ini jika Anda menyetujui penawaran agar kami dapat menerbitkan invoice.",
+    "Terima kasih.",
+  ];
+  return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
 
 /**
@@ -131,6 +135,9 @@ export function resolveQuotationAuthHeader(
     (process.env.NEXT_PUBLIC_ENABLE_ROLE_SWITCHER === "true" ||
       process.env.NODE_ENV !== "production");
   if (!allowMock) return undefined;
+  if (typeof window !== "undefined") {
+    return resolveClientBearerHeader({ allowMockFallback: allowMock, storedToken: token ?? null });
+  }
   return "Bearer mock-partner-token";
 }
 
@@ -146,39 +153,36 @@ export function mapServiceRequestRowToPrefill(row: ApiServiceRequestPrefillRow):
     words.length >= 2
       ? `${words[0][0]}${words[1][0]}`.toUpperCase()
       : (clean.slice(0, 2) || "CS").toUpperCase();
-  const shortCode = formatRequestDisplayCode(row.id);
+  const officialNumber = row.request_number?.trim() || "";
+  const shortCode = officialNumber || formatRequestDisplayCode(row.id);
 
-  let date = "-";
-  let time = "-";
-  if (row.created_at) {
-    const d = new Date(row.created_at);
-    if (Number.isFinite(d.getTime())) {
-      date = `${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}`;
-      time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")} WIB`;
-    }
-  }
+  const { date, time } = formatPermintaanDateTimeWib(row.created_at);
 
   return {
     id: row.id,
-    ticketId: `#${shortCode}`,
+    requestNumber: officialNumber || undefined,
+    displayCode: shortCode,
+    ticketId: shortCode,
     title: row.title,
     customerName,
     customerInitials: initials,
     customerAvatarBg: "bg-blue-100 text-blue-700",
     customerId: row.customer_id || row.customers?.id || undefined,
-    whatsapp: customerPhone,
-    serviceName: "Permintaan Jasa M5",
-    serviceCode: shortCode,
+    whatsapp: normalizeInitialIndonesianPhone(customerPhone),
+    productServiceId: row.product_service_id || row.products_services?.id || undefined,
+    serviceName: row.products_services?.name?.trim() || "Konsultasi jasa umum",
+    serviceCode: "",
     date,
     time,
     status: isOffered ? "Sudah ditawarkan" : "Baru",
     message: row.description?.trim() || row.title,
-    source: "Katalog Jasa (Etalase M5)",
+    source: "Katalog Publik",
     scope: "Sesuai kebutuhan permintaan customer",
     contactPerson: customerName,
-    contactRole: customerEmail || "Akun Customer M1",
-    industry: customerEmail ? `Email: ${customerEmail}` : "Terdaftar melalui integrasi M5",
+    contactRole: customerEmail || "Pelanggan dari katalog publik",
+    industry: customerEmail ? `Email: ${customerEmail}` : "Pelanggan dari katalog publik",
     createdAt: row.created_at || new Date().toISOString(),
+    quotationId: row.quotations?.id,
     quotationNumber: row.quotations?.quotation_number || row.quotations?.id,
   };
 }

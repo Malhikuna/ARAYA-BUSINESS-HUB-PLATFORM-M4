@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { prisma } from '../../src/lib/prisma';
 import { SEEDED_PARTNER_JASA_ID } from '../../src/lib/services/partner-profile.service';
 import { GET as getQuotationsHandler, POST as createQuotationHandler } from '../../src/app/api/m4/v1/quotations/route';
-import { GET as getQuotationByIdHandler } from '../../src/app/api/m4/v1/quotations/[id]/route';
+import { GET as getQuotationByIdHandler, PUT as updateQuotationHandler } from '../../src/app/api/m4/v1/quotations/[id]/route';
+import { GET as getQuotationPdfHandler } from '../../src/app/api/m4/v1/quotations/[id]/pdf/route';
+import { POST as sendQuotationCanonicalHandler } from '../../src/app/api/m4/v1/quotations/[id]/send/route';
 import { PATCH as updateQuotationStatusHandler } from '../../src/app/api/m4/v1/quotations/[id]/status/route';
 import { POST as sendWhatsAppHandler } from '../../src/app/api/m4/v1/quotations/[id]/send-whatsapp/route';
 import { POST as approveQuotationHandler } from '../../src/app/api/m4/v1/quotations/[id]/approve/route';
@@ -107,6 +109,7 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
           method: 'POST',
           headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
           body: JSON.stringify({
+            service_request_id: '00000000-0000-4000-8000-000000000088',
             customer_id: customer.id,
             items: [{ product_service_id: tempProduct.id, quantity: 1, unit_price: 50000 }],
           }),
@@ -139,6 +142,7 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
 
     const serviceReq = await prisma.service_requests.create({
       data: {
+        request_number: `PMT-202612-${String(uniqSuffix).slice(-4)}`,
         partner_id: SEEDED_PARTNER_JASA_ID,
         customer_id: customer.id,
         customer_name: customer.name,
@@ -188,7 +192,7 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
       );
       assert.equal(dupRes.status, 409);
 
-      // 3. Partner Jasa Tandai disetujui sebelum terkirim (masih draf) -> 422
+      // 3. Partner Jasa Tandai disetujui sebelum terkirim (masih draf) -> 422 QUOTATION_NOT_SENT (PRD §6.2)
       const earlyApprove = await approveQuotationHandler(
         new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}/approve`, {
           method: 'POST',
@@ -197,10 +201,60 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
         { params: Promise.resolve({ id: quotationId! }) }
       );
       assert.equal(earlyApprove.status, 422);
+      const earlyApproveJson = await earlyApprove.json();
+      assert.equal(earlyApproveJson.error.code, 'QUOTATION_NOT_SENT');
 
-      // 4. Kirim ke WhatsApp: draf -> terkirim + sent_at + https://wa.me/62...
-      const waRes = await sendWhatsAppHandler(
-        new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}/send-whatsapp`, {
+      // 3b. Unduh PDF (PRD §6.2 GET /quotations/[id]/pdf): Partner Jasa -> 200 application/pdf; Admin -> 403
+      const pdfRes = await getQuotationPdfHandler(
+        new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}/pdf`, {
+          headers: { authorization: 'Bearer mock-partner-token' },
+        }),
+        { params: Promise.resolve({ id: quotationId! }) }
+      );
+      assert.equal(pdfRes.status, 200);
+      assert.equal(pdfRes.headers.get('content-type'), 'application/pdf');
+      const pdfBuf = Buffer.from(await pdfRes.arrayBuffer());
+      assert.equal(pdfBuf.subarray(0, 5).toString('ascii'), '%PDF-');
+      const pdfAscii = pdfBuf.toString('latin1');
+      assert.equal(pdfAscii.includes('Rp\u00C2'), false, 'PDF tidak boleh mengandung mojibake RpÂ');
+      assert.equal(pdfAscii.includes('GMT'), false, 'PDF tidak boleh mengandung Date.toString() mentah');
+      assert.equal(pdfAscii.includes('Tanggal:  |'), false, 'Tanggal pada PDF tidak boleh kosong');
+      assert.ok(pdfAscii.includes('Catatan untuk customer'), 'PDF detail harus memuat catatan customer');
+
+      // 3c. PUT /quotations/[id] harus menolak valid_until < quotation_date eksisting (partial update) & unit_price = 0
+      const invalidPartialDateRes = await updateQuotationHandler(
+        new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
+          body: JSON.stringify({ valid_until: '2000-01-01' }),
+        }),
+        { params: Promise.resolve({ id: quotationId! }) }
+      );
+      assert.equal(invalidPartialDateRes.status, 400);
+
+      const zeroPricePutRes = await updateQuotationHandler(
+        new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
+          body: JSON.stringify({
+            items: [{ product_service_id: serviceItem.id, quantity: 1, unit_price: 0 }],
+          }),
+        }),
+        { params: Promise.resolve({ id: quotationId! }) }
+      );
+      assert.equal(zeroPricePutRes.status, 400);
+
+      const adminPdfRes = await getQuotationPdfHandler(
+        new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}/pdf`, {
+          headers: { authorization: 'Bearer mock-admin-token' },
+        }),
+        { params: Promise.resolve({ id: quotationId! }) }
+      );
+      assert.equal(adminPdfRes.status, 403);
+
+      // 4. Kirim ke WhatsApp via endpoint kanonis PRD §6.2 POST /send: draf -> terkirim + sent_at + wa_url
+      const waRes = await sendQuotationCanonicalHandler(
+        new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}/send`, {
           method: 'POST',
           headers: { authorization: 'Bearer mock-partner-token' },
         }),
@@ -210,7 +264,8 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
       const waJson = await waRes.json();
       assert.equal(waJson.data.quotation.status, 'terkirim');
       assert.ok(waJson.data.quotation.sent_at);
-      assert.match(waJson.data.whatsapp_url, /^https:\/\/wa\.me\/62\d+\?text=/);
+      assert.match(waJson.data.wa_url, /^https:\/\/wa\.me\/62\d+\?text=/);
+      assert.equal(waJson.data.whatsapp_url, waJson.data.wa_url);
 
       // Kirim WA ulang saat sudah terkirim -> tetap 200 tanpa menimpa sent_at awal
       const reWaRes = await sendWhatsAppHandler(
@@ -261,6 +316,32 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
       const approveJson = await approveRes.json();
       assert.equal(approveJson.data.status, 'disetujui');
       assert.ok(approveJson.data.approved_at);
+
+      // 7. PUT /quotations/[id] pada penawaran Disetujui ditolak 422 QUOTATION_LOCKED (PRD §6.2)
+      const lockedPutRes = await updateQuotationHandler(
+        new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
+          body: JSON.stringify({ notes: 'Coba ubah setelah disetujui' }),
+        }),
+        { params: Promise.resolve({ id: quotationId! }) }
+      );
+      assert.equal(lockedPutRes.status, 422);
+      const lockedPutJson = await lockedPutRes.json();
+      assert.equal(lockedPutJson.error.code, 'QUOTATION_LOCKED');
+
+      // 8. Query filter ?status=APPROVED dinormalisasi ke status DB disetujui
+      const approvedListRes = await getQuotationsHandler(
+        new Request('http://localhost:3000/api/m4/v1/quotations?status=APPROVED&limit=20', {
+          headers: { authorization: 'Bearer mock-partner-token' },
+        })
+      );
+      assert.equal(approvedListRes.status, 200);
+      const approvedListJson = await approvedListRes.json();
+      assert.equal(
+        approvedListJson.data.every((row: { status: string }) => row.status === 'disetujui'),
+        true
+      );
     } finally {
       if (quotationId) {
         await prisma.quotation_items.deleteMany({ where: { quotation_id: quotationId } });

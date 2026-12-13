@@ -69,6 +69,7 @@ export function QuotationValidationBanner({
           }`}
           title="Tutup pesan peringatan"
           aria-label="Tutup pesan peringatan"
+          suppressHydrationWarning
         >
           <X className="w-4 h-4" />
         </button>

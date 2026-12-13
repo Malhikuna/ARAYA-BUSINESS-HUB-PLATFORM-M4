@@ -56,7 +56,9 @@ export function matchesPermintaanQuery(item: PermintaanItem, query: string): boo
   ];
   const haystack = textParts.join(" ").toLowerCase();
   const compactHaystack = normalizeCode(`${item.id} ${item.displayCode || ""} ${item.quotationNumber || ""} ${item.serviceCode}`);
-  const digitsHaystack = item.whatsapp.replace(/\D/g, "");
+  const rawDigits = item.whatsapp.replace(/\D/g, "");
+  const localDigits = rawDigits.startsWith("62") ? `0${rawDigits.slice(2)}` : rawDigits;
+  const digitsHaystack = `${rawDigits} ${localDigits}`;
 
   return tokens.every((token) => tokenMatchesText(token, haystack, compactHaystack, digitsHaystack));
 }
@@ -75,8 +77,6 @@ export function matchesQuotationQuery(item: Quotation, query: string): boolean {
       ? "disetujui"
       : canonicalStatus === "DRAFT"
       ? "draf draft"
-      : canonicalStatus === "REJECTED"
-      ? "ditolak"
       : "terkirim";
   const itemsText = (item.items || []).map((it) => `${it.name} ${it.description || ""}`).join(" ");
 
@@ -97,7 +97,9 @@ export function matchesQuotationQuery(item: Quotation, query: string): boolean {
   ];
   const haystack = textParts.join(" ").toLowerCase();
   const compactHaystack = normalizeCode(`${item.quotation_number} ${derivedPmtId}`);
-  const digitsHaystack = `${(item.customer_phone || "").replace(/\D/g, "")} ${String(Math.round(item.total_amount))}`;
+  const rawPhoneDigits = (item.customer_phone || "").replace(/\D/g, "");
+  const localPhoneDigits = rawPhoneDigits.startsWith("62") ? `0${rawPhoneDigits.slice(2)}` : rawPhoneDigits;
+  const digitsHaystack = `${rawPhoneDigits} ${localPhoneDigits} ${String(Math.round(item.total_amount))}`;
 
   return tokens.every((token) => tokenMatchesText(token, haystack, compactHaystack, digitsHaystack));
 }

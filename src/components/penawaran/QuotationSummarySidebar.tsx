@@ -9,8 +9,6 @@ export interface QuotationSummarySidebarProps {
   customerName?: string;
   itemsCount: number;
   subtotal?: number;
-  taxRate?: number;
-  taxAmount?: number;
   totalAmount: number;
 }
 
@@ -22,8 +20,6 @@ export function QuotationSummarySidebar({
   customerName = "",
   itemsCount,
   subtotal,
-  taxRate,
-  taxAmount,
   totalAmount,
 }: QuotationSummarySidebarProps) {
   return (
@@ -103,42 +99,39 @@ export function QuotationSummarySidebar({
 
       {/* 2. Card Rangkuman Dokumen */}
       <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="flex items-center justify-between gap-2 flex-wrap pb-3 border-b border-slate-100">
           <h2 className="text-sm font-bold text-slate-900">Rangkuman dokumen</h2>
-          <span className="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
+          <span className="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
             {quotationNumber}
           </span>
         </div>
 
         <div className="space-y-3 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-slate-500">Penerima</span>
-            <span className="font-bold text-slate-900">{customerName || "Belum dipilih"}</span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-slate-500 shrink-0">Penerima</span>
+            <span className="font-bold text-slate-900 min-w-0 truncate text-right" title={customerName || "Belum dipilih"}>
+              {customerName || "Belum dipilih"}
+            </span>
           </div>
 
-          <div className="flex items-center justify-between">
-            <span className="text-slate-500">Jumlah jasa</span>
-            <span className="font-semibold text-slate-800">{itemsCount} item layanan</span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-slate-500 shrink-0">Jumlah jasa</span>
+            <span className="font-semibold text-slate-800 whitespace-nowrap">{itemsCount} item layanan</span>
           </div>
 
           {typeof subtotal === "number" && (
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500">Subtotal</span>
-              <span className="font-semibold text-slate-800 tabular-nums">{formatRupiah(subtotal)}</span>
-            </div>
-          )}
-
-          {typeof taxAmount === "number" && (
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500">PPN ({taxRate ?? 11}%)</span>
-              <span className="font-semibold text-slate-800 tabular-nums">{formatRupiah(taxAmount)}</span>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500 shrink-0">Subtotal</span>
+              <span className="font-semibold text-slate-800 tabular-nums min-w-0 truncate text-right" title={formatRupiah(subtotal)}>
+                {formatRupiah(subtotal)}
+              </span>
             </div>
           )}
 
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
             <span className="text-xs font-semibold text-slate-700 shrink-0">Total penawaran</span>
             <span
-              className={`font-heading font-bold text-[#19376d] text-right whitespace-nowrap tabular-nums shrink-0 ${
+              className={`font-heading font-bold text-[#19376d] text-right tabular-nums min-w-0 truncate ${
                 totalAmount >= 1_000_000_000_000
                   ? "text-xs"
                   : totalAmount >= 1_000_000_000

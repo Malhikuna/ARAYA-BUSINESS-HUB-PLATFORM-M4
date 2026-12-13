@@ -12,24 +12,29 @@ import {
   Download,
   Filter,
   Building2,
-  ChevronDown,
   Pencil,
   Trash2,
 } from "lucide-react";
 import { Customer } from "@/types/customer";
 import { Pagination } from "@/components/common/Pagination";
+import { FilterSelect } from "@/components/common/FilterSelect";
+import { ResponsiveTableScroll } from "@/components/common/ResponsiveTableScroll";
+import { CustomerMobileCardList } from "@/components/pelanggan/CustomerMobileCardList";
 import { useDevRole, getCustomerPartnerInfo } from "@/lib/auth/dev-role";
+import { useVerifiedPartners } from "@/lib/auth/use-verified-partners";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 
-export type CustomerPartnerTypeFilter = "Semua partner" | "Produk" | "Jasa";
+export type CustomerPartnerFilter = string;
 
 export interface CustomerTableCardProps {
   totalCount: number;
+  activeCount: number;
   recentNewCount: number;
   newThisMonthCount: number;
   searchTerm: string;
   selectedCity: string;
   availableCities?: string[];
-  selectedPartnerType?: CustomerPartnerTypeFilter;
+  selectedPartnerId?: CustomerPartnerFilter;
   currentData: Customer[];
   filteredCount: number;
   safeCurrentPage: number;
@@ -38,7 +43,7 @@ export interface CustomerTableCardProps {
   endIndex: number;
   onSearchChange: (val: string) => void;
   onCityChange: (val: string) => void;
-  onPartnerTypeChange?: (val: CustomerPartnerTypeFilter) => void;
+  onPartnerFilterChange?: (val: CustomerPartnerFilter) => void;
   onPageChange: (page: number) => void;
   onOpenExportPreview: () => void;
   onRequestDelete: (customer: Customer) => void;
@@ -46,12 +51,13 @@ export interface CustomerTableCardProps {
 
 export function CustomerTableCard({
   totalCount,
+  activeCount,
   recentNewCount,
   newThisMonthCount,
   searchTerm,
   selectedCity,
   availableCities = [],
-  selectedPartnerType = "Semua partner",
+  selectedPartnerId = "Semua partner",
   currentData,
   filteredCount,
   safeCurrentPage,
@@ -60,15 +66,16 @@ export function CustomerTableCard({
   endIndex,
   onSearchChange,
   onCityChange,
-  onPartnerTypeChange,
+  onPartnerFilterChange,
   onPageChange,
   onOpenExportPreview,
   onRequestDelete,
 }: CustomerTableCardProps) {
   const router = useRouter();
-  const { isDev, activeRole } = useDevRole();
-  const showPartnerCol = isDev && activeRole === "ADMIN";
-  const showSourceCol = isDev && activeRole === "PARTNER_SERVICE";
+  const { activeRole } = useDevRole();
+  const showPartnerCol = activeRole === "ADMIN";
+  const showSourceCol = activeRole === "PARTNER_SERVICE" || activeRole === "PARTNER_PRODUCT";
+  const verifiedPartners = useVerifiedPartners();
 
   return (
     <>
@@ -90,9 +97,6 @@ export function CustomerTableCard({
               </span>
             )}
           </div>
-          <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-            <div className="bg-[#19376d] h-full w-full rounded-full" />
-          </div>
         </div>
 
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 shadow-xs space-y-3 sm:space-y-4">
@@ -103,11 +107,8 @@ export function CustomerTableCard({
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">{Math.min(15, totalCount)}</span>
-            <span className="text-xs text-slate-400">Transaksi berjalan</span>
-          </div>
-          <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-            <div className="bg-[#0e7490] h-full w-[83%] rounded-full" />
+            <span className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">{activeCount}</span>
+            <span className="text-xs text-slate-400">Kontak WhatsApp aktif</span>
           </div>
         </div>
 
@@ -122,15 +123,12 @@ export function CustomerTableCard({
             <span className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">{newThisMonthCount}</span>
             <span className="text-xs text-slate-400">Bulan ini</span>
           </div>
-          <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-            <div className="bg-[#4f46e5] h-full w-[33%] rounded-full" />
-          </div>
         </div>
       </div>
 
       {/* Filter Bar Row */}
       <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-100 shadow-xs mb-6 flex flex-col @3xl:flex-row @3xl:items-center justify-between gap-2.5 sm:gap-3">
-        <div className="relative w-full @3xl:flex-1 @3xl:max-w-96 min-w-0">
+        <div className="relative w-full @3xl:flex-1 @3xl:max-w-96 min-w-0 text-slate-800">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
             <Search className="w-4 h-4" />
           </div>
@@ -139,7 +137,7 @@ export function CustomerTableCard({
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={showPartnerCol ? "Cari nama pelanggan, partner, kota, telepon..." : "Cari nama pelanggan, kota, telepon, alamat..."}
-            className="w-full h-10 pl-9 pr-8 rounded-xl bg-[#f0f4fa] text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-[#19376d] transition-all"
+            className="w-full h-10 pl-9 pr-8 rounded-xl bg-[#f0f4fa] text-xs placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-[#19376d] transition-all"
             suppressHydrationWarning
           />
           {searchTerm && (
@@ -148,61 +146,53 @@ export function CustomerTableCard({
               aria-label="Bersihkan pencarian pelanggan"
               onClick={() => onSearchChange("")}
               className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+              suppressHydrationWarning
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-2 @md:flex @md:items-center @md:justify-end gap-2 sm:gap-2.5 w-full @3xl:w-auto shrink-0">
-          {showPartnerCol && onPartnerTypeChange && (
-            <div className="relative w-full @md:w-auto">
-              <select
-                aria-label="Filter tipe partner"
-                value={selectedPartnerType}
-                onChange={(e) => onPartnerTypeChange(e.target.value as CustomerPartnerTypeFilter)}
-                className="w-full @md:w-auto h-10 pl-8 pr-8 rounded-xl bg-[#f0f4fa] hover:bg-slate-200/80 text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-[#19376d] cursor-pointer transition-colors appearance-none"
-                suppressHydrationWarning
-              >
-                <option value="Semua partner">Semua partner</option>
-                <option value="Produk">Partner Produk</option>
-                <option value="Jasa">Partner Jasa</option>
-              </select>
-              <Building2 aria-hidden="true" className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <ChevronDown aria-hidden="true" className="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+        <div className="grid grid-cols-2 @md:flex @md:flex-wrap @md:items-center @md:justify-end gap-2 sm:gap-2.5 w-full @3xl:w-auto shrink-0">
+          {showPartnerCol && onPartnerFilterChange && (
+            <FilterSelect
+              ariaLabel="Filter partner pemilik"
+              value={selectedPartnerId}
+              onChange={onPartnerFilterChange}
+              variant="soft"
+              className="col-span-2 @md:col-span-1 w-full @md:w-auto"
+              leadingIcon={<Building2 aria-hidden="true" className="w-3.5 h-3.5 text-slate-500" />}
+              options={[
+                { value: "Semua partner", label: "Semua partner" },
+                ...verifiedPartners.map((partner) => ({
+                  value: partner.partner_id,
+                  label: `${partner.nama_usaha} (${partner.tipe_usaha === "PRODUCT" ? "Produk" : "Jasa"})`,
+                })),
+              ]}
+            />
           )}
 
-          <div className="relative w-full @md:w-auto">
-            <select
-              aria-label="Filter kota pelanggan"
-              value={selectedCity}
-              onChange={(e) => onCityChange(e.target.value)}
-              className="w-full @md:w-auto h-10 pl-8 pr-8 rounded-xl bg-[#f0f4fa] hover:bg-slate-200/80 text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-[#19376d] cursor-pointer transition-colors appearance-none"
-              suppressHydrationWarning
-            >
-              <option value="Semua kota">Semua kota</option>
-              {availableCities && availableCities.length > 0
-                ? availableCities.map((city) => (
-                    <option key={city} value={city}>
-                      {city}
-                    </option>
-                  ))
-                : ["Bandung", "Jakarta", "Surabaya", "Semarang", "Yogyakarta"].map((city) => (
-                    <option key={city} value={city}>
-                      {city}
-                    </option>
-                  ))}
-            </select>
-            <Filter aria-hidden="true" className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <ChevronDown aria-hidden="true" className="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+          <FilterSelect
+            ariaLabel="Filter kota pelanggan"
+            value={selectedCity}
+            onChange={onCityChange}
+            variant="soft"
+            className="w-full @md:w-auto"
+            leadingIcon={<Filter aria-hidden="true" className="w-3.5 h-3.5 text-slate-500" />}
+            options={[
+              "Semua kota",
+              ...(availableCities && availableCities.length > 0
+                ? availableCities
+                : ["Bandung", "Jakarta", "Surabaya", "Semarang", "Yogyakarta"]),
+            ]}
+          />
 
           <button
             type="button"
             onClick={onOpenExportPreview}
             title="Pratinjau & ekspor daftar pelanggan ke PDF"
-            className={`${showPartnerCol ? "col-span-2 @md:col-span-1" : ""} w-full @md:w-auto inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#f0f4fa] hover:bg-slate-200/80 text-xs font-semibold text-slate-700 transition-colors cursor-pointer shrink-0`}
+            className="w-full @md:w-auto inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#f0f4fa] hover:bg-slate-200/80 text-xs font-semibold text-slate-700 transition-colors cursor-pointer shrink-0"
+            suppressHydrationWarning
           >
             <Download className="w-3.5 h-3.5 text-slate-500" />
             <span>Ekspor</span>
@@ -210,27 +200,35 @@ export function CustomerTableCard({
         </div>
       </div>
 
-      {/* Customer Table */}
+      {/* Customer List (Card di HP < 768px, Tabel Sticky Kolom 1 di Tablet, Penuh di Desktop) */}
       <div className="bg-white rounded-2xl shadow-xs border border-slate-100 overflow-hidden">
-        <div className="w-full overflow-x-auto custom-scrollbar">
-          <table className="w-full min-w-180 lg:min-w-full table-fixed text-left text-xs border-collapse">
+        <CustomerMobileCardList
+          customers={currentData}
+          showPartnerCol={showPartnerCol}
+          showSourceCol={showSourceCol}
+          onRequestDelete={onRequestDelete}
+        />
+
+        <ResponsiveTableScroll className="hidden md:block">
+          <table className="w-full min-w-220 xl:min-w-full table-fixed text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#eef4ff] text-slate-700 font-semibold border-b border-slate-200/70">
-                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[22%]" : "w-[25%]"} px-4 sm:px-5 py-3.5`}>Nama</th>
-                {showPartnerCol && <th scope="col" className="w-[18%] px-3 sm:px-4 py-3.5">Partner</th>}
-                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[15%]" : "w-[18%]"} px-3 sm:px-4 py-3.5`}>{showSourceCol ? "Nomor WhatsApp" : "Telepon"}</th>
-                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[21%]" : "w-[24%]"} px-3 sm:px-4 py-3.5`}>Email</th>
-                {showSourceCol && <th scope="col" className="w-[16%] px-3 sm:px-4 py-3.5">Sumber</th>}
-                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[26%]" : "w-[33%]"} px-3 sm:px-4 py-3.5`}>Alamat</th>
-                <th scope="col" className="w-28 px-2 sm:px-3 py-3.5 text-right">Aksi</th>
+                <th scope="col" className={`${showPartnerCol ? "w-[18%]" : showSourceCol ? "w-[19%]" : "w-[22%]"} px-4 sm:px-5 py-3.5 md:sticky md:left-0 md:z-15 xl:static sticky-first-col bg-[#eef4ff]`}>Nama Pelanggan</th>
+                {showPartnerCol && <th scope="col" className="w-[15%] px-3 sm:px-4 py-3.5">Partner</th>}
+                <th scope="col" className="w-[18%] px-3 sm:px-4 py-3.5">Nomor WhatsApp</th>
+                <th scope="col" className={`${showPartnerCol || showSourceCol ? "w-[18%]" : "w-[22%]"} px-3 sm:px-4 py-3.5`}>Email</th>
+                {showSourceCol && <th scope="col" className="w-[14%] px-3 sm:px-4 py-3.5">Sumber</th>}
+                <th scope="col" className="px-3 sm:px-4 py-3.5">Alamat</th>
+                <th scope="col" className="w-20 px-2 sm:px-3 py-3.5 text-right whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {currentData.length > 0 ? (
                 currentData.map((cust) => {
-                  const pInfo = getCustomerPartnerInfo(cust.name);
+                  const pInfo = getCustomerPartnerInfo(cust);
                   const resolvedSource = cust.source || "Input partner";
-                  const isAccountSource = resolvedSource === "Akun customer";
+                  const isM5Source =
+                    resolvedSource === "Permintaan jasa" || resolvedSource === "Checkout katalog";
                   return (
                     <tr
                       key={cust.id}
@@ -247,7 +245,7 @@ export function CustomerTableCard({
                       }}
                       className={`${cust.isNew ? "bg-emerald-50/40 hover:bg-emerald-50/70" : "hover:bg-[#f5f8ff]"} focus:bg-[#f5f8ff] outline-none transition-colors cursor-pointer group`}
                     >
-                      <td className="px-4 sm:px-5 py-3.5 truncate">
+                      <td className={`px-4 sm:px-5 py-3.5 truncate md:sticky md:left-0 md:z-10 xl:static sticky-first-col sticky-first-col-body ${cust.isNew ? "bg-[#f2fbf7] group-hover:bg-[#e7f8f0]" : "bg-white group-hover:bg-[#f5f8ff]"} transition-colors`}>
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="relative shrink-0">
                             <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${cust.avatarBg}`}>
@@ -275,11 +273,19 @@ export function CustomerTableCard({
                           </span>
                         </td>
                       )}
-                      <td className="px-3 sm:px-4 py-3.5 font-mono text-slate-600 truncate">{cust.phone}</td>
-                      <td className="px-3 sm:px-4 py-3.5 text-slate-600 truncate">{cust.email ? cust.email.toLowerCase() : "-"}</td>
+                      <td className="px-3 sm:px-4 py-3.5 font-mono tracking-tight text-slate-600 truncate" title={normalizeInitialIndonesianPhone(cust.phone) || "-"}>
+                        {normalizeInitialIndonesianPhone(cust.phone) || "-"}
+                      </td>
+                      <td className="px-3 sm:px-4 py-3.5 text-slate-600 truncate">
+                        {cust.email?.trim() && cust.email.trim() !== "-" ? (
+                          cust.email.trim().toLowerCase()
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
                       {showSourceCol && (
                         <td className="px-3 sm:px-4 py-3.5 whitespace-nowrap">
-                          <span className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${isAccountSource ? "bg-[#c5f0ff] text-[#0c4a6e]" : "bg-[#e0e7ff] text-[#1e1b4b]"}`}>
+                          <span className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${isM5Source ? "bg-[#c5f0ff] text-[#0c4a6e]" : "bg-[#e0e7ff] text-[#1e1b4b]"}`}>
                             {resolvedSource}
                           </span>
                         </td>
@@ -287,7 +293,7 @@ export function CustomerTableCard({
                       <td className="px-3 sm:px-4 py-3.5 text-slate-600 truncate" title={cust.address?.trim() || "Belum diisi"}>
                         {cust.address?.trim() ? cust.address : <span className="text-slate-400 italic">Belum diisi</span>}
                       </td>
-                      <td className="w-28 px-2 sm:px-3 py-3.5 whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
+                      <td className="w-20 px-2 sm:px-3 py-3.5 whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex items-center justify-end gap-1.5 shrink-0">
                           <Link
                             href={`/pelanggan/ubah/${cust.id}`}
@@ -307,6 +313,7 @@ export function CustomerTableCard({
                             aria-label={`Hapus pelanggan ${cust.name}`}
                             title="Hapus pelanggan"
                             className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors inline-flex items-center justify-center cursor-pointer shrink-0"
+                            suppressHydrationWarning
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -324,7 +331,7 @@ export function CustomerTableCard({
               )}
             </tbody>
           </table>
-        </div>
+        </ResponsiveTableScroll>
 
         <Pagination
           currentPage={safeCurrentPage}

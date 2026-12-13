@@ -3,8 +3,8 @@ import { initialInvoices, initialOrders } from "@/lib/data/mock-invoices-orders-
 
 export { initialInvoices, initialOrders };
 
-export const INVOICES_STORAGE_KEY = "araya_invoices_store_v1";
-export const ORDERS_STORAGE_KEY = "araya_orders_store_v1";
+export const INVOICES_STORAGE_KEY = "araya_invoices_store_v2";
+export const ORDERS_STORAGE_KEY = "araya_orders_store_v2";
 export const INVOICE_ORDER_EVENT = "araya-invoice-order-update";
 
 export function getStoredInvoices(): InvoiceRecord[] {
@@ -57,7 +57,7 @@ export function updateOrderStatusInStore(
   const description =
     nextStatus === "diproses"
       ? "Partner telah memulai pengerjaan pesanan setelah pembayaran lunas."
-      : "Pesanan telah diselesaikan sepenuhnya dan berstatus final (BR-09).";
+      : "Pesanan telah diselesaikan sepenuhnya dan berstatus final.";
 
   const nextOrders = orders.map((ord) => {
     if (ord.id === orderId || ord.order_number === orderId) {

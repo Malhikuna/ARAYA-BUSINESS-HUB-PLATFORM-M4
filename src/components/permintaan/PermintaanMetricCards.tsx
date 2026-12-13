@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Mail, BadgeCheck, FolderKanban, Clock, FileText, CheckCircle2 } from "lucide-react";
+import { Mail, FolderKanban, Clock, SendHorizontal, CheckCircle2 } from "lucide-react";
 
 export interface PermintaanMetricCardsProps {
   newCount: number;
@@ -56,19 +56,19 @@ export function PermintaanMetricCards({
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 shadow-xs space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-slate-500">Sudah ditawarkan</span>
-          <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-            <BadgeCheck className="w-4 h-4" />
+          <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-4 h-4" />
           </div>
         </div>
         <div className="flex items-baseline gap-2">
           <span className="text-2xl sm:text-3xl font-heading font-bold text-slate-900 leading-none">
             {offeredCount}
           </span>
-          <span className="text-xs text-slate-400">dari {totalCount} permintaan</span>
+          <span className="text-xs text-slate-400">penawaran dibuat</span>
         </div>
         <div className="flex items-center gap-1.5 text-xs text-slate-500 pt-0.5">
-          <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span>Penawaran sudah dibuat untuk permintaan ini</span>
+          <SendHorizontal className="w-3.5 h-3.5 text-[#0e7490] shrink-0" />
+          <span>Penawaran sudah dibuat untuk customer</span>
         </div>
       </div>
 

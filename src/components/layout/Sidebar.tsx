@@ -23,10 +23,13 @@ import {
 } from "@/lib/auth/navigation-access";
 import {
   subscribePermintaanStorage,
-  getNewPermintaanCount,
+  getSyncedNewPermintaanCount,
   getServerNewPermintaanCount,
+  hasCachedDbPermintaan,
+  savePermintaanToStorage,
   formatBadgeCount,
 } from "@/lib/data/mock-permintaan";
+import { fetchServiceRequestsFromApi } from "@/lib/data/service-requests-api";
 
 export interface SidebarProps {
   isOpen?: boolean;
@@ -45,10 +48,24 @@ export function Sidebar({
   const { activeRole, tipeUsaha } = useDevRole();
   const newPermintaanCount = useSyncExternalStore(
     subscribePermintaanStorage,
-    getNewPermintaanCount,
+    getSyncedNewPermintaanCount,
     getServerNewPermintaanCount
   );
   const badgeLabel = formatBadgeCount(newPermintaanCount);
+
+  // Sinkronkan jumlah permintaan aktual dari DB untuk badge sidebar Partner Jasa di halaman mana pun
+  useEffect(() => {
+    if (activeRole !== "PARTNER_SERVICE" || hasCachedDbPermintaan()) return;
+    let active = true;
+    fetchServiceRequestsFromApi().then((res) => {
+      if (active && res.ok) {
+        savePermintaanToStorage(res.items);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeRole]);
 
   const desktopOpen = isDesktopOpen !== undefined ? isDesktopOpen : isOpen;
   const mobileOpen = isMobileOpen !== undefined ? isMobileOpen : false;
@@ -96,13 +113,14 @@ export function Sidebar({
             onClick={onCloseMobile}
             aria-label="Tutup menu sidebar"
             className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+            suppressHydrationWarning
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
       <div className="text-xs font-semibold text-slate-600 px-3 py-2 whitespace-nowrap">
-        Penawaran &amp; tagihan penjualan
+        Penjualan
       </div>
       <nav aria-label="Menu modul penjualan" className="space-y-1 mt-1 text-sm">
         {filteredMenuItems.map((item) => {

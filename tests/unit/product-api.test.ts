@@ -6,17 +6,16 @@ import { GET as getProductByIdHandler, DELETE as deleteProductByIdHandler } from
 
 describe('Product & Service CRUD API Test Suite (M4-US1 / PRO-12)', () => {
   describe('1. Zod Schema Validation', () => {
-    it('harus menolak jika field wajib SKU atau Nama tidak ada', () => {
+    it('harus menolak jika field wajib Nama atau Harga tidak ada (SKU opsional karena auto-generate)', () => {
       const parsed = createProductSchema.safeParse({
         type: 'SERVICE',
-        price: 500000,
       });
 
       assert.equal(parsed.success, false);
       if (!parsed.success) {
         const errors = parsed.error.format();
-        assert.ok(errors.sku);
         assert.ok(errors.name);
+        assert.ok(errors.price);
       }
     });
 
@@ -78,43 +77,68 @@ describe('Product & Service CRUD API Test Suite (M4-US1 / PRO-12)', () => {
       }
     });
 
-    it('harus menolak tipe yang di luar standar (bukan PRODUCT / SERVICE / ASSET)', () => {
-      const parsed = createProductSchema.safeParse({
+    it('harus menolak tipe yang di luar standar (bukan PRODUCT / SERVICE, termasuk ASSET)', () => {
+      const invalidParsed = createProductSchema.safeParse({
         sku: 'INV-TEST',
         name: 'Item Invalid',
         type: 'INVALID_TYPE',
         price: 100000,
       });
+      assert.equal(invalidParsed.success, false);
 
-      assert.equal(parsed.success, false);
+      const assetParsed = createProductSchema.safeParse({
+        sku: 'AST-TEST',
+        name: 'Aset Legacy',
+        type: 'ASSET',
+        price: 100000,
+      });
+      assert.equal(assetParsed.success, false);
     });
   });
 
   describe('2. HTTP Route Handlers', () => {
-    it('POST /api/m4/v1/products harus menolak payload kosong dengan 400', async () => {
+    it('POST /api/m4/v1/products menolak request tanpa autentikasi (401) & GET /products menolak Bearer invalid (401)', async () => {
+      const unauthPost = await createProductHandler(
+        new Request('http://localhost:3000/api/m4/v1/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: 'Tanpa Auth', price: '100000.00' }),
+        })
+      );
+      assert.equal(unauthPost.status, 401);
+
+      const invalidGet = await getProductsHandler(
+        new Request('http://localhost:3000/api/m4/v1/products', {
+          headers: { authorization: 'Bearer invalid-token-xyz' },
+        })
+      );
+      assert.equal(invalidGet.status, 401);
+    });
+
+    it('POST /api/m4/v1/products harus menolak payload kosong dengan 422 dan pesan Data belum lengkap', async () => {
       const req = new Request('http://localhost:3000/api/m4/v1/products', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
         body: JSON.stringify({}),
       });
 
       const res = await createProductHandler(req);
-      assert.equal(res.status, 400);
+      assert.equal(res.status, 422);
 
       const json = await res.json();
       assert.equal(json.success, false);
       assert.equal(json.error.code, 'VALIDATION_ERROR');
-      assert.ok(json.error.fields.sku);
+      assert.match(json.error.message, /Data belum lengkap/i);
       assert.ok(json.error.fields.name);
+      assert.ok(json.error.fields.price);
     });
 
     it('POST /api/m4/v1/products harus menolak duplikasi SKU (409 DUPLICATE_SKU)', async () => {
-      // Menggunakan SKU yang sudah ada dari seed di Supabase
       const req = new Request('http://localhost:3000/api/m4/v1/products', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
         body: JSON.stringify({
-          sku: 'SRV-CONS-001', // Sudah ada di seeder
+          sku: 'SRV-CONS-001',
           name: 'Paket Kloning Konsultasi',
           type: 'SERVICE',
           price: 2000000,
@@ -130,14 +154,15 @@ describe('Product & Service CRUD API Test Suite (M4-US1 / PRO-12)', () => {
       assert.ok(json.error.message.includes('sudah terdaftar'));
     });
 
-    it('GET /api/m4/v1/products harus mengembalikan daftar katalog produk/jasa terpaginasi (200)', async () => {
-      const req = new Request('http://localhost:3000/api/m4/v1/products?page=1&limit=5');
+    it('GET /api/m4/v1/products publik hanya mengembalikan item aktif (K-05) secara terpaginasi (200)', async () => {
+      const req = new Request('http://localhost:3000/api/m4/v1/products?page=1&limit=50');
       const res = await getProductsHandler(req);
 
       assert.equal(res.status, 200);
       const json = await res.json();
       assert.equal(json.success, true);
       assert.ok(Array.isArray(json.data));
+      assert.ok(json.data.every((item: { is_active: boolean }) => item.is_active === true));
       assert.ok(json.meta);
       assert.ok(json.meta.total >= 3);
     });
@@ -157,11 +182,11 @@ describe('Product & Service CRUD API Test Suite (M4-US1 / PRO-12)', () => {
     it('POST /api/m4/v1/products dengan type SERVICE tanpa SKU harus auto-generate SKU SRV- (TB-06)', async () => {
       const req = new Request('http://localhost:3000/api/m4/v1/products', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
         body: JSON.stringify({
           name: 'Jasa Audit Infrastruktur Cloud',
           type: 'SERVICE',
-          price: 4500000,
+          price: '4500000.00',
           unit: 'Sesi',
         }),
       });
@@ -173,11 +198,46 @@ describe('Product & Service CRUD API Test Suite (M4-US1 / PRO-12)', () => {
       assert.ok(json.data.sku.startsWith('SRV-'));
       assert.equal(json.data.stock, 0);
 
-      // Bersihkan item uji coba agar database tetap konsisten 4 item (2 Jasa, 2 Produk)
       if (json.data?.id) {
-        await deleteProductByIdHandler(new Request(`http://localhost:3000/api/m4/v1/products/${json.data.id}`), {
-          params: Promise.resolve({ id: json.data.id }),
-        });
+        await deleteProductByIdHandler(
+          new Request(`http://localhost:3000/api/m4/v1/products/${json.data.id}`, {
+            headers: { authorization: 'Bearer mock-partner-token' },
+          }),
+          { params: Promise.resolve({ id: json.data.id }) }
+        );
+      }
+    });
+
+    it('POST /api/m4/v1/products dengan type PRODUCT tanpa SKU harus auto-generate SKU PRD-', async () => {
+      const req = new Request('http://localhost:3000/api/m4/v1/products', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer mock-partner-product-token',
+        },
+        body: JSON.stringify({
+          name: 'Switch Jaringan Managed 16 Port',
+          type: 'PRODUCT',
+          price: 2250000,
+          unit: 'Unit',
+          stock: 6,
+        }),
+      });
+
+      const res = await createProductHandler(req);
+      assert.equal(res.status, 201);
+      const json = await res.json();
+      assert.equal(json.success, true);
+      assert.ok(json.data.sku.startsWith('PRD-'));
+      assert.equal(json.data.stock, 6);
+
+      if (json.data?.id) {
+        await deleteProductByIdHandler(
+          new Request(`http://localhost:3000/api/m4/v1/products/${json.data.id}`, {
+            headers: { Authorization: 'Bearer mock-partner-product-token' },
+          }),
+          { params: Promise.resolve({ id: json.data.id }) }
+        );
       }
     });
   });

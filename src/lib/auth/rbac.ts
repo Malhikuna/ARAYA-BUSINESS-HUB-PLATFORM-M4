@@ -41,7 +41,6 @@ const ROUTE_PERMISSION_RULES: PermissionRule[] = [
   { pattern: /^\/api\/(?:m4\/)?v1\/customers(?:\/.*)?$/, methods: ['GET'], anyOf: ['m4.customers.read', 'm4.customers.manage'] },
   { pattern: /^\/api\/(?:m4\/)?v1\/customers(?:\/.*)?$/, methods: ['POST', 'PUT', 'PATCH', 'DELETE'], anyOf: ['m4.customers.manage'] },
   { pattern: /^\/api\/(?:m4\/)?v1\/dashboard-summary(?:\/.*)?$/, methods: ['GET'], anyOf: ['m4.reports.read'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/tax-rates(?:\/.*)?$/, methods: ['POST', 'PUT', 'PATCH', 'DELETE'], anyOf: ['m4.taxes.manage'] },
 ];
 
 // Matriks otorisasi berbasis peran (RBAC) per rute API (mendukung prefix /api/m4/v1 dan /api/v1)
@@ -56,6 +55,9 @@ const ROUTE_RBAC_RULES: RouteRule[] = [
   // Master pelanggan dapat diakses oleh Admin dan Partner
   { pattern: /^\/api\/(?:m4\/)?v1\/customers(?:\/.*)?$/, allowedRoles: ['Admin', 'admin', 'Partner', 'partner'] },
 
+  // Daftar Partner terverifikasi (satu pintu FE <-> DB/M3 untuk dropdown Admin & lookup Partner)
+  { pattern: /^\/api\/(?:m4\/)?v1\/partners(?:\/.*)?$/, allowedRoles: ['Admin', 'admin', 'Partner', 'partner'] },
+
   // Ringkasan untuk dashboard Modul 2 (Kontrak K-03)
   { pattern: /^\/api\/(?:m4\/)?v1\/dashboard-summary(?:\/.*)?$/, allowedRoles: ['Admin', 'admin', 'Partner', 'partner', 'manajer'] },
 
@@ -65,9 +67,8 @@ const ROUTE_RBAC_RULES: RouteRule[] = [
   // Permintaan jasa (M4-US3): GET khusus Partner Jasa; POST dari M5 memakai X-Service-Key
   { pattern: /^\/api\/(?:m4\/)?v1\/service-requests(?:\/.*)?$/, allowedRoles: ['Partner', 'partner'] },
 
-  // Konfigurasi sistem dan tarif pajak khusus Admin
+  // Konfigurasi sistem khusus Admin
   { pattern: /^\/api\/(?:m4\/)?v1\/admin(?:\/.*)?$/, allowedRoles: ['Admin', 'admin'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/tax-rates(?:\/.*)?$/, allowedRoles: ['Admin', 'admin'] },
 
   // Seluruh endpoint invoice (/invoices, /[id], /[id]/send, /[id]/payments) khusus Partner pemilik
   { pattern: /^\/api\/(?:m4\/)?v1\/invoices(?:\/.*)?$/, allowedRoles: ['Partner', 'partner'] },
@@ -79,7 +80,7 @@ const ROUTE_RBAC_RULES: RouteRule[] = [
 
 // Pola rute publik khusus method GET (misal: katalog produk untuk etalase Modul 5)
 const PUBLIC_GET_ROUTE_PATTERNS: RegExp[] = [
-  /^\/api\/(?:m4\/)?v1\/products(?:\/(?!bulk$)[^/]+)?$/,
+  /^\/api\/(?:m4\/)?v1\/products(?:\/[^/]+)?$/,
 ];
 
 /**

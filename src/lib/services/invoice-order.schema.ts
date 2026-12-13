@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { partnerService } from './partner-directory';
+import { formatDecimalValue } from './quotation.schema';
 import {
   computeDefaultInvoiceDueDate,
   getTodayWibIsoDate,
@@ -119,8 +120,7 @@ export function toDbOrderStatus(status?: string | null): DbOrderStatus | null {
 }
 
 export function formatDecimalFixed(val: unknown): string {
-  const num = Number(val);
-  return Number.isFinite(num) ? num.toFixed(2) : '0.00';
+  return formatDecimalValue(val);
 }
 
 export function formatDateOnlyIso(value?: Date | string | null): string | null {
@@ -130,14 +130,18 @@ export function formatDateOnlyIso(value?: Date | string | null): string | null {
   return d.toISOString().split('T')[0];
 }
 
-export function resolvePartnerMeta(partnerId: string, tipeUsaha?: string | null) {
+export function resolvePartnerMeta(
+  partnerId: string,
+  tipeUsaha?: string | null,
+  namaUsaha?: string | null
+) {
   const stub = partnerService.findVerifiedById(partnerId);
   const category =
     stub?.tipe_usaha === 'SERVICE' || tipeUsaha === 'jasa'
       ? 'Layanan Jasa'
       : 'Produk Fisik';
   return {
-    partner_name: stub?.nama_usaha ?? 'Partner Araya',
+    partner_name: namaUsaha?.trim() || stub?.nama_usaha || 'Partner Araya',
     partner_category: category,
   };
 }

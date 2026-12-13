@@ -15,7 +15,7 @@ const sourceSans3 = Source_Sans_3({
 export const metadata: Metadata = {
   title: "Araya Business Hub — Penawaran & Tagihan",
   description:
-    "Modul 4 Araya Business Hub: pengelolaan produk, pelanggan, penawaran, dan tagihan penjualan BPU Universitas Pasundan.",
+    "Araya Business Hub: pengelolaan katalog produk & jasa, pelanggan, penawaran, dan tagihan penjualan.",
 };
 
 export default function RootLayout({

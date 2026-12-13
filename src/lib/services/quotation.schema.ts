@@ -62,14 +62,16 @@ export const quotationItemSchema = z.object({
     .int('Kuantitas item harus berupa bilangan bulat (tidak boleh desimal).')
     .min(1, 'Kuantitas item harus lebih besar dari 0.')
     .max(9999, 'Kuantitas item maksimal 9.999.'),
-  unit_price: z.coerce.number().nonnegative('Harga satuan tidak boleh negatif.'),
+  unit_price: z.coerce.number().positive('Harga satuan wajib lebih dari Rp 0.'),
   discount_amount: z.coerce.number().nonnegative('Diskon item tidak boleh negatif.').optional().default(0),
   tax_rate: z.coerce.number().min(0, 'Tarif pajak minimal 0%').max(100, 'Tarif pajak maksimal 100%').optional().default(0),
 });
 
 export const createQuotationSchema = z
   .object({
-    service_request_id: z.string().uuid('ID permintaan jasa wajib berupa UUID yang valid.').optional(),
+    service_request_id: z
+      .string({ message: 'Permintaan jasa (service_request_id) wajib diisi.' })
+      .uuid('ID permintaan jasa wajib berupa UUID yang valid.'),
     customer_id: z.string().uuid('ID pelanggan wajib berupa UUID yang valid.').optional(),
     partner_id: z.string().regex(UUID_REGEX, 'ID partner harus berupa UUID yang valid.').optional(),
     quotation_date: z
@@ -87,31 +89,49 @@ export const createQuotationSchema = z
       .min(1, 'Item penawaran tidak boleh kosong. Minimal satu jasa wajib disertakan.'),
   })
   .superRefine((val, ctx) => {
-    if (!val.customer_id && !val.service_request_id) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['customer_id'],
-        message: 'ID pelanggan wajib diisi jika tidak menautkan permintaan jasa.',
-      });
+    if (val.quotation_date && val.valid_until) {
+      const start = new Date(val.quotation_date).getTime();
+      const end = new Date(val.valid_until).getTime();
+      if (Number.isFinite(start) && Number.isFinite(end) && end < start) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['valid_until'],
+          message: 'Tanggal berlaku sampai tidak boleh lebih awal dari tanggal penawaran.',
+        });
+      }
     }
   });
 
-export const updateQuotationSchema = z.object({
-  quotation_date: z
-    .string()
-    .refine(isValidDateInput, 'Format quotation_date tidak valid.')
-    .optional(),
-  valid_until: z
-    .string()
-    .refine(isValidDateInput, 'Format valid_until tidak valid.')
-    .nullable()
-    .optional(),
-  notes: z.string().trim().max(2000).nullable().optional(),
-  items: z
-    .array(quotationItemSchema)
-    .min(1, 'Item penawaran tidak boleh kosong. Minimal satu jasa wajib disertakan.')
-    .optional(),
-});
+export const updateQuotationSchema = z
+  .object({
+    quotation_date: z
+      .string()
+      .refine(isValidDateInput, 'Format quotation_date tidak valid.')
+      .optional(),
+    valid_until: z
+      .string()
+      .refine(isValidDateInput, 'Format valid_until tidak valid.')
+      .nullable()
+      .optional(),
+    notes: z.string().trim().max(2000).nullable().optional(),
+    items: z
+      .array(quotationItemSchema)
+      .min(1, 'Item penawaran tidak boleh kosong. Minimal satu jasa wajib disertakan.')
+      .optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.quotation_date && val.valid_until) {
+      const start = new Date(val.quotation_date).getTime();
+      const end = new Date(val.valid_until).getTime();
+      if (Number.isFinite(start) && Number.isFinite(end) && end < start) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['valid_until'],
+          message: 'Tanggal berlaku sampai tidak boleh lebih awal dari tanggal penawaran.',
+        });
+      }
+    }
+  });
 
 export const updateQuotationStatusSchema = z.object({
   status: z.enum(['draf', 'terkirim', 'disetujui'] as const, {
@@ -147,9 +167,10 @@ export class QuotationNotFoundError extends Error {
 }
 
 export class InvalidQuotationStatusError extends Error {
-  code = 'INVALID_QUOTATION_STATUS';
-  constructor(message: string) {
+  code: string;
+  constructor(message: string, code = 'INVALID_QUOTATION_STATUS') {
     super(message);
+    this.code = code;
     this.name = 'InvalidQuotationStatusError';
   }
 }
