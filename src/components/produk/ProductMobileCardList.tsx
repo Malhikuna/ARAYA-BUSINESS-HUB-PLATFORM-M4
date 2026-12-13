@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, Pencil, Trash2 } from "lucide-react";
 import { ProductItem } from "@/types/product";
-import { formatRupiah } from "@/lib/format";
+import { formatRibuan, formatRupiah } from "@/lib/format";
 import { partnerService } from "@/lib/services/partner-directory";
 
 export interface ProductMobileCardListProps {
@@ -14,6 +14,7 @@ export interface ProductMobileCardListProps {
   isServiceOnly: boolean;
   showPartnerCol: boolean;
   showSku: boolean;
+  emptyMessage?: string;
   onRequestDelete: (item: ProductItem) => void;
 }
 
@@ -27,6 +28,7 @@ export function ProductMobileCardList({
   isServiceOnly,
   showPartnerCol,
   showSku,
+  emptyMessage = "Belum ada data item katalog.",
   onRequestDelete,
 }: ProductMobileCardListProps) {
   const router = useRouter();
@@ -34,7 +36,7 @@ export function ProductMobileCardList({
   if (items.length === 0) {
     return (
       <div className="md:hidden px-5 py-12 text-center text-slate-400 text-xs">
-        Tidak ada data item katalog yang sesuai dengan filter pencarian.
+        {emptyMessage}
       </div>
     );
   }
@@ -45,6 +47,7 @@ export function ProductMobileCardList({
         const isActive = item.status === "Aktif";
         const isItemProduct = item.category === "Produk";
         const stockCount = item.stock ?? 0;
+        const formattedStock = formatRibuan(String(stockCount)) || "0";
         const isLowStock = isItemProduct && stockCount <= 5;
         const partnerRecord = showPartnerCol
           ? partnerService.findVerifiedById(item.partnerId) ??
@@ -104,7 +107,7 @@ export function ProductMobileCardList({
 
               {isItemProduct ? (
                 <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                  className={`inline-flex max-w-full items-center px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums wrap-break-word [overflow-wrap:anywhere] ${
                     stockCount === 0
                       ? "bg-rose-50 text-rose-700 border border-rose-200"
                       : isLowStock
@@ -112,10 +115,10 @@ export function ProductMobileCardList({
                       : "bg-blue-50 text-blue-700"
                   }`}
                 >
-                  Stok: {stockCount} {item.unit || "Unit"}
+                  Stok: {formattedStock} {item.unit || "Unit"}
                 </span>
               ) : (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-medium text-slate-700">
+                <span className="inline-flex max-w-full items-center px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-medium text-slate-700 wrap-break-word [overflow-wrap:anywhere]">
                   Per {item.unit || "Paket"}
                 </span>
               )}

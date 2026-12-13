@@ -75,6 +75,16 @@ export function ProductTableCard({
   const showSku = !isServiceOnly;
   const showUnitCol = isServiceOnly || isProductOnly;
   const hasPartnerFilter = activeRole === "ADMIN" && Boolean(onPartnerFilterChange);
+  const hasActiveFilter =
+    Boolean(searchTerm.trim()) ||
+    (hasPartnerFilter && selectedPartnerId !== "Semua partner") ||
+    (businessMode === "Semua" && selectedCategory !== "Semua kategori") ||
+    (!isServiceCategory && selectedStock !== "Semua stok") ||
+    selectedStatus !== "Semua status";
+  const itemTypeLabel = isProductOnly ? "produk" : isServiceOnly ? "jasa" : "item katalog";
+  const emptyMessage = hasActiveFilter
+    ? `Tidak ada data ${itemTypeLabel} yang sesuai dengan filter pencarian.`
+    : `Belum ada data ${itemTypeLabel}.`;
   const nonPartnerFilterCount =
     (businessMode === "Semua" ? 1 : 0) + (!isServiceCategory ? 1 : 0) + 2;
   const spanStatusFullWidth = nonPartnerFilterCount % 2 === 1;
@@ -254,25 +264,26 @@ export function ProductTableCard({
           isServiceOnly={isServiceOnly}
           showPartnerCol={isAdmin}
           showSku={showSku}
+          emptyMessage={emptyMessage}
           onRequestDelete={onRequestDelete}
         />
 
         <ResponsiveTableScroll className="hidden md:block">
-          <table className={`w-full ${isAdmin ? "min-w-240" : isProductOnly ? "min-w-205" : "min-w-185"} xl:min-w-full table-fixed text-left text-xs border-collapse`}>
+          <table className={`w-full ${isAdmin ? "min-w-250" : isProductOnly ? "min-w-215" : "min-w-195"} xl:min-w-full table-fixed text-left text-xs border-collapse`}>
             <thead>
               <tr className="bg-[#eef4ff] text-slate-700 font-semibold border-b border-slate-200/70">
-                <th scope="col" className={`${isAdmin ? (isServiceOnly ? "w-[22%]" : "w-[19%]") : isProductOnly ? "w-[24%]" : isServiceOnly ? "w-[26%]" : "w-[24%]"} px-3 py-3.5 md:sticky md:left-0 md:z-15 xl:static sticky-first-col bg-[#eef4ff]`}>
+                <th scope="col" className={`${isAdmin ? (isServiceOnly ? "w-[20%]" : "w-[18%]") : isProductOnly ? "w-[22%]" : isServiceOnly ? "w-[24%]" : "w-[22%]"} px-3 py-3.5 md:sticky md:left-0 md:z-15 xl:static sticky-first-col bg-[#eef4ff]`}>
                   {isProductOnly ? "Nama Produk" : isServiceOnly ? "Nama Jasa" : "Nama"}
                 </th>
                 {isAdmin && <th scope="col" className="w-[15%] px-2.5 py-3.5">Partner</th>}
                 {!isProductOnly && !isServiceOnly && <th scope="col" className="w-20 px-2.5 py-3.5">Kategori</th>}
                 {!isServiceOnly && (
-                  <th scope="col" className={`${isProductOnly ? "w-18" : "w-26"} px-2 py-3.5 text-center`}>
+                  <th scope="col" className={`${isProductOnly ? "w-24" : "w-36"} px-2 py-3.5 text-center`}>
                     {isProductOnly ? "Stok" : "Stok / Satuan"}
                   </th>
                 )}
                 {showUnitCol && (
-                  <th scope="col" className={`${isProductOnly ? "w-20" : "w-28"} px-2.5 py-3.5`}>
+                  <th scope="col" className={`${isProductOnly ? "w-32" : "w-36"} px-2.5 py-3.5`}>
                     {isServiceOnly ? "Satuan Layanan" : "Satuan"}
                   </th>
                 )}
@@ -298,7 +309,7 @@ export function ProductTableCard({
               ) : (
                 <tr>
                   <td colSpan={totalTableColumns} className="px-6 py-12 text-center text-slate-400 text-xs">
-                    Tidak ada data item katalog yang sesuai dengan filter pencarian.
+                    {emptyMessage}
                   </td>
                 </tr>
               )}

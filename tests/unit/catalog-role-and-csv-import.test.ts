@@ -1,8 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { filterAndSortProducts, resolveCatalogBusinessMode } from "@/lib/product-filter";
-import { mapServerProductFieldErrors, validateProductForm } from "@/lib/product-form-validation";
-import { findMatchingUnitPreset } from "@/components/produk/ProductCategoryUnitFields";
+import { mapServerProductFieldErrors, validateProductForm, MAX_PRODUCT_UNIT_LENGTH } from "@/lib/product-form-validation";
+import { findMatchingUnitPreset, sanitizeCustomUnitInput } from "@/components/produk/ProductCategoryUnitFields";
+import { createProductSchema } from "@/lib/services/product.schema";
+import { formatRibuan } from "@/lib/format";
 import {
   deleteProductFromStorage,
   resolveCatalogBearerHeader,
@@ -26,13 +28,25 @@ describe("Katalog Role Lock & Admin Business Mode Switcher (BR-02, TB-06)", () =
     assert.equal(resolveCatalogBusinessMode("PARTNER_SERVICE", "produk", "Jasa"), "Produk");
   });
 
-  it("mencocokkan satuan umum Produk/Jasa (case-insensitive) dan mendeteksi satuan manual", () => {
+  it("mencocokkan satuan umum Produk/Jasa (case-insensitive) dan menyanitasi satuan manual hanya huruf maks 12 karakter", () => {
     assert.equal(findMatchingUnitPreset("unit", false), "Unit");
     assert.equal(findMatchingUnitPreset("Box", false), "Box");
     assert.equal(findMatchingUnitPreset("Galon", false), null);
     assert.equal(findMatchingUnitPreset("paket", true), "Paket");
     assert.equal(findMatchingUnitPreset("Sesi", true), "Sesi");
     assert.equal(findMatchingUnitPreset("Unit", true), null);
+
+    // Satuan manual hanya huruf dan maksimal 12 huruf
+    assert.equal(sanitizeCustomUnitInput("Piye Tenan! @ #"), "PiyeTenan");
+    assert.equal(sanitizeCustomUnitInput("# @ meme 123"), "meme");
+    assert.equal(sanitizeCustomUnitInput("EksemplarBukuTahunan"), "EksemplarBuk");
+    assert.equal(sanitizeCustomUnitInput("EksemplarBukuTahunan").length, MAX_PRODUCT_UNIT_LENGTH);
+
+    // Format stok ribuan bertitik
+    assert.equal(formatRibuan("0"), "0");
+    assert.equal(formatRibuan("1000"), "1.000");
+    assert.equal(formatRibuan("100000"), "100.000");
+    assert.equal(formatRibuan("999999"), "999.999");
   });
 
   it("tidak mencocokkan SKU tersembunyi saat pencarian di mode Partner Jasa (TB-06)", () => {
@@ -274,5 +288,40 @@ describe("Auth Role Katalog & Penanganan Error Jujur CRUD (BR-03, BR-04, BR-05)"
     });
     assert.ok(emptyAdmin.partnerId);
     assert.equal(emptyAdmin.category, undefined);
+
+    // Menolak satuan berisi simbol/angka/spasi atau > 12 huruf serta stok > 999.999 di FE & BE
+    const badUnitAndStock = validateProductForm({
+      name: "Kertas HVS A4",
+      category: "Produk",
+      price: "55000",
+      unit: "# @ meme",
+      stock: "1000000",
+      description: "Kertas HVS A4 80 gram untuk cetak dokumen kantor.",
+      isAdmin: false,
+      isEdit: false,
+    });
+    assert.ok(badUnitAndStock.unit?.includes("huruf"));
+    assert.ok(badUnitAndStock.stock?.includes("999.999"));
+
+    assert.equal(
+      createProductSchema.safeParse({
+        name: "Kertas HVS A4",
+        type: "PRODUCT",
+        price: "55000.00",
+        unit: "Piye Tenan! @",
+        stock: 10,
+      }).success,
+      false
+    );
+    assert.equal(
+      createProductSchema.safeParse({
+        name: "Kertas HVS A4",
+        type: "PRODUCT",
+        price: "55000.00",
+        unit: "Rim",
+        stock: 1000000,
+      }).success,
+      false
+    );
   });
 });

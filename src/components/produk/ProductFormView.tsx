@@ -155,6 +155,7 @@ export function ProductFormView({
       price: form.price,
       description: form.description,
       unit: form.unit,
+      stock: form.stock,
       isAdmin,
       isEdit,
     });
@@ -257,7 +258,7 @@ export function ProductFormView({
           onCategoryChange={handleCategoryChange}
           onTextChange={handleTextChange}
           onUnitChange={(nextUnit) => { setForm((prev) => ({ ...prev, unit: nextUnit })); clearFieldError("unit"); }}
-          onStockChange={(stockVal) => setForm((prev) => ({ ...prev, stock: stockVal }))}
+          onStockChange={(stockVal) => { setForm((prev) => ({ ...prev, stock: stockVal })); clearFieldError("stock"); }}
           onPriceChange={handlePriceChange}
           onToggleStatus={() =>
             setForm((prev) => ({ ...prev, status: prev.status === "Aktif" ? "Nonaktif" : "Aktif" }))

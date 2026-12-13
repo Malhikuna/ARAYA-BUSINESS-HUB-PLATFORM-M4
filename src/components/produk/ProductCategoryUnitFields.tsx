@@ -5,6 +5,7 @@ import { AlertCircle, Building2 } from "lucide-react";
 import { ProductCategory, ProductFormErrors } from "@/types/product";
 import type { VerifiedPartnerRecord } from "@/lib/services/partner-directory";
 import { SelectDropdown } from "@/components/common/SelectDropdown";
+import { MAX_PRODUCT_UNIT_LENGTH } from "@/lib/product-form-validation";
 
 export const PRODUCT_UNIT_PRESETS = [
   "Unit",
@@ -28,7 +29,10 @@ export const SERVICE_UNIT_PRESETS = [
 ] as const;
 
 const CUSTOM_UNIT_VALUE = "__CUSTOM__";
-const MAX_UNIT_LENGTH = 20;
+
+export function sanitizeCustomUnitInput(raw: string): string {
+  return raw.replace(/[^a-zA-Z]/g, "").slice(0, MAX_PRODUCT_UNIT_LENGTH);
+}
 
 export function findMatchingUnitPreset(unit: string, isService: boolean): string | null {
   const trimmed = unit.trim().toLowerCase();
@@ -211,7 +215,7 @@ export function ProductUnitField({
 
       {isCustomSelected && (
         <div
-          className={`mt-2.5 rounded-lg bg-white border text-slate-800 transition-all ${
+          className={`mt-2.5 flex items-center px-3.5 rounded-lg bg-white border text-slate-800 transition-all ${
             error
               ? "border-red-500 ring-2 ring-red-500/10"
               : "border-slate-300 focus-within:ring-1 focus-within:ring-[#19376d]"
@@ -221,17 +225,21 @@ export function ProductUnitField({
             id="unit-custom"
             name="unitCustom"
             type="text"
-            maxLength={MAX_UNIT_LENGTH}
+            inputMode="text"
+            maxLength={MAX_PRODUCT_UNIT_LENGTH}
             value={unit}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => onChange(sanitizeCustomUnitInput(e.target.value))}
             placeholder={
               isService
-                ? "Ketik satuan jasa, mis. Laporan, Dokumen, Kunjungan"
+                ? "Ketik satuan jasa, mis. Laporan, Kunjungan"
                 : "Ketik satuan barang, mis. Karton, Galon, Meter"
             }
-            className="w-full h-10 px-3.5 bg-transparent text-xs sm:text-sm placeholder:text-slate-400 outline-none"
+            className="w-full h-10 bg-transparent text-xs sm:text-sm placeholder:text-slate-400 outline-none pr-2"
             suppressHydrationWarning
           />
+          <span className="text-[11px] text-slate-400 font-medium shrink-0 select-none">
+            {unit.length}/{MAX_PRODUCT_UNIT_LENGTH}
+          </span>
         </div>
       )}
 
@@ -242,7 +250,9 @@ export function ProductUnitField({
         </div>
       ) : (
         <p className="text-[11px] text-slate-500 mt-1.5">
-          {isService
+          {isCustomSelected
+            ? `Hanya huruf tanpa angka, spasi, atau simbol (maks. ${MAX_PRODUCT_UNIT_LENGTH} huruf).`
+            : isService
             ? "Pilih satuan penagihan umum atau ketik manual jika satuan khusus."
             : "Unit dasar kuantitas persediaan (pilih umum atau ketik manual)."}
         </p>
