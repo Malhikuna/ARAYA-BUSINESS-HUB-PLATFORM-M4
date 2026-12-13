@@ -1,7 +1,10 @@
-export type CustomerSource = "Input partner" | "Akun customer" | "Input admin";
+export type CustomerSource = "Input partner" | "Akun customer" | "Permintaan jasa" | "Checkout katalog" | "Input admin";
+
+export type CustomerPartnerRole = "PARTNER_PRODUCT" | "PARTNER_SERVICE";
 
 export interface Customer {
   id: string;
+  partnerId?: string;
   name: string;
   initials: string;
   avatarBg: string;
@@ -10,11 +13,13 @@ export interface Customer {
   address: string;
   city: string;
   source?: CustomerSource;
+  partnerRole?: CustomerPartnerRole;
   isNew?: boolean;
   createdAt?: string;
 }
 
 export interface CustomerForm {
+  partnerId?: string;
   name: string;
   phone: string;
   email: string;
@@ -22,6 +27,7 @@ export interface CustomerForm {
 }
 
 export interface FormErrors {
+  partnerId?: string;
   name?: string;
   phone?: string;
   email?: string;

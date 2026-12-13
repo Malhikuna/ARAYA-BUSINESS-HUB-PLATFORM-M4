@@ -4,7 +4,14 @@ import React, { useState, useMemo, useRef, useEffect, useSyncExternalStore } fro
 import { useRouter } from "next/navigation";
 import { Search, X, Compass, ArrowUpRight } from "lucide-react";
 import { useDevRole, getCustomerPartnerInfo } from "@/lib/auth/dev-role";
-import { initialCustomers, subscribeCustomerStorage, getStoredCustomers, getServerStoredCustomers } from "@/lib/data/mock-customers";
+import {
+  initialCustomers,
+  normalizePhoneDigits,
+  subscribeCustomerStorage,
+  getStoredCustomers,
+  getServerStoredCustomers,
+} from "@/lib/data/mock-customers";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
 import { Customer } from "@/types/customer";
 
 interface QuickMenuLink {
@@ -29,7 +36,7 @@ const QUICK_MENU_LINKS: QuickMenuLink[] = [
 
 export function GlobalSearchBar() {
   const router = useRouter();
-  const { isDev, activeRole, tipeUsaha } = useDevRole();
+  const { isDev, activeRole, activePartnerId, tipeUsaha } = useDevRole();
   const rawSaved = useSyncExternalStore(subscribeCustomerStorage, getStoredCustomers, getServerStoredCustomers);
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -71,30 +78,41 @@ export function GlobalSearchBar() {
 
     let savedList: Customer[] = [];
     try { savedList = JSON.parse(rawSaved); } catch { savedList = []; }
-    const allCustomers = [
-      ...savedList,
-      ...initialCustomers.filter((c) => !savedList.some((s) => s.id === c.id || s.name.toLowerCase() === c.name.toLowerCase())),
-    ];
+    const hasDbSynced = savedList.some((c) => !c.id.startsWith("CUST-"));
+    const allCustomers = hasDbSynced
+      ? savedList
+      : [
+          ...savedList,
+          ...initialCustomers.filter((c) => !savedList.some((s) => s.id === c.id || s.name.toLowerCase() === c.name.toLowerCase())),
+        ];
     const roleFiltered = activeRole === "PARTNER_PRODUCT" || activeRole === "PARTNER_SERVICE"
-      ? allCustomers.filter((c) => getCustomerPartnerInfo(c.name).partnerRole === activeRole)
+      ? allCustomers.filter((c) =>
+          activePartnerId && c.partnerId
+            ? c.partnerId.toLowerCase() === activePartnerId.toLowerCase()
+            : getCustomerPartnerInfo(c).partnerRole === activeRole
+        )
       : allCustomers;
 
     const customerMatches: QuickMenuLink[] = roleFiltered
       .filter((c) => {
-        const pInfo = getCustomerPartnerInfo(c.name);
+        const pInfo = getCustomerPartnerInfo(c);
+        const formattedPhone = normalizeInitialIndonesianPhone(c.phone || "");
+        const queryDigits = normalizedQuery.replace(/\D/g, "");
         return (
           c.name.toLowerCase().includes(normalizedQuery) ||
-          (c.phone && c.phone.includes(normalizedQuery)) ||
+          (c.phone && (c.phone.includes(normalizedQuery) || formattedPhone.includes(normalizedQuery))) ||
+          (queryDigits.length >= 3 && normalizePhoneDigits(c.phone || "").includes(queryDigits)) ||
           (c.city && c.city.toLowerCase().includes(normalizedQuery)) ||
           (activeRole === "ADMIN" && pInfo.partnerName.toLowerCase().includes(normalizedQuery))
         );
       })
       .map((c) => {
-        const pInfo = getCustomerPartnerInfo(c.name);
+        const pInfo = getCustomerPartnerInfo(c);
+        const displayPhone = normalizeInitialIndonesianPhone(c.phone || "");
         return {
           id: `cust-${c.id}`,
           label: c.name,
-          subtitle: activeRole === "ADMIN" ? `Pelanggan | ${pInfo.partnerName} (${pInfo.partnerType}) • ${c.phone}` : `Pelanggan | ${c.city || "Bandung"} • ${c.phone}`,
+          subtitle: activeRole === "ADMIN" ? `Pelanggan | ${pInfo.partnerName} (${pInfo.partnerType}) • ${displayPhone}` : `Pelanggan | ${c.city || "Bandung"} • ${displayPhone}`,
           href: `/pelanggan/lihat/${c.id}`,
           category: "Pelanggan",
           keywords: c.name.toLowerCase(),
@@ -102,7 +120,7 @@ export function GlobalSearchBar() {
       });
 
     return [...customerMatches, ...navMatches];
-  }, [normalizedQuery, isDev, activeRole, tipeUsaha, rawSaved]);
+  }, [normalizedQuery, isDev, activeRole, activePartnerId, tipeUsaha, rawSaved]);
 
   const handleSelectRoute = (href: string) => {
     setIsOpen(false);
@@ -155,6 +173,7 @@ export function GlobalSearchBar() {
               inputRef.current?.focus();
             }}
             className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+            suppressHydrationWarning
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -173,7 +192,11 @@ export function GlobalSearchBar() {
                 Tidak ditemukan hasil untuk &ldquo;{query.trim()}&rdquo;
               </p>
               <p className="text-[11px] text-slate-500">
-                Coba cari dengan kata kunci seperti &quot;pelanggan&quot;, &quot;produk&quot;, &quot;penawaran&quot;, atau &quot;invoice&quot;.
+                {activeRole === "ADMIN"
+                  ? 'Coba cari dengan kata kunci seperti "pelanggan", "katalog", atau nama partner.'
+                  : activeRole === "PARTNER_PRODUCT" || tipeUsaha === "produk"
+                  ? 'Coba cari dengan kata kunci seperti "pelanggan", "produk", "invoice", atau "order".'
+                  : 'Coba cari dengan kata kunci seperti "pelanggan", "jasa", "permintaan", "penawaran", atau "invoice".'}
               </p>
             </div>
           ) : (
@@ -189,6 +212,7 @@ export function GlobalSearchBar() {
                     type="button"
                     onClick={() => handleSelectRoute(menu.href)}
                     className="w-full px-2.5 py-2 rounded-xl hover:bg-[#f0f4fa] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer group"
+                    suppressHydrationWarning
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-slate-800 group-hover:text-[#19376d] truncate">

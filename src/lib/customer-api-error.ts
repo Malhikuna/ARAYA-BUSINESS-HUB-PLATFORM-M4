@@ -1,5 +1,30 @@
 import type { FormErrors } from "@/types/customer";
 
+export const MIN_CUSTOMER_NAME_LENGTH = 3;
+export const MAX_CUSTOMER_NAME_LENGTH_API = 150;
+
+/**
+ * Validasi nama pelanggan di FE yang selaras penuh dengan `customer.service.ts` (BR-04):
+ * wajib diisi, minimal 3 karakter, mengandung huruf, dan tidak boleh angka saja.
+ */
+export function validateCustomerName(rawName: string): string | null {
+  const name = rawName.trim();
+  if (!name) return "Isi nama pelanggan, misalnya PT Maju Bersama.";
+  if (name.length > MAX_CUSTOMER_NAME_LENGTH_API) {
+    return `Nama pelanggan maksimal ${MAX_CUSTOMER_NAME_LENGTH_API} karakter.`;
+  }
+  if (/^\d+$/.test(name.replace(/\s/g, ""))) {
+    return "Nama pelanggan tidak boleh hanya berupa angka.";
+  }
+  if (!/[a-zA-Z]/.test(name)) {
+    return "Nama pelanggan harus mengandung huruf.";
+  }
+  if (name.length < MIN_CUSTOMER_NAME_LENGTH) {
+    return `Nama pelanggan minimal ${MIN_CUSTOMER_NAME_LENGTH} karakter.`;
+  }
+  return null;
+}
+
 interface ErrorEnvelopeShape {
   code?: unknown;
   message?: unknown;
@@ -54,11 +79,14 @@ export function parseCustomerApiError(
       error:
         (typeof fields?.phone === "string" && fields.phone.trim()) ||
         message ||
-        "Nomor telepon/WhatsApp sudah terdaftar untuk pelanggan lain.",
+        "Nomor WhatsApp sudah terdaftar. Gunakan nomor lain.",
     };
   }
 
   if (fields) {
+    if (typeof fields.partner_id === "string" && fields.partner_id.trim()) {
+      return { field: "partnerId", error: fields.partner_id.trim() };
+    }
     const fieldOrder: Array<keyof FormErrors> = ["name", "phone", "email", "address"];
     for (const key of fieldOrder) {
       const val = fields[key];
