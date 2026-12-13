@@ -46,15 +46,18 @@ export function CustomerProfileSidebar({
   const infoTextClass = isItalicPlaceholder
     ? "min-w-0 flex-1 truncate pr-1.5 italic text-slate-500"
     : "min-w-0 flex-1 truncate pr-1.5 text-slate-600";
+  const emailTextClass = isItalicPlaceholder
+    ? "min-w-0 flex-1 break-all line-clamp-2 pr-1.5 italic text-slate-500 leading-snug"
+    : "min-w-0 flex-1 break-all line-clamp-2 pr-1.5 text-slate-600 leading-snug";
   const addressTextClass = isItalicPlaceholder
-    ? "min-w-0 flex-1 wrap-break-word pr-1.5 italic text-slate-500 leading-relaxed"
-    : "min-w-0 flex-1 wrap-break-word pr-1.5 text-slate-600 leading-relaxed";
+    ? "min-w-0 flex-1 wrap-break-word [overflow-wrap:anywhere] line-clamp-3 pr-1.5 italic text-slate-500 leading-relaxed"
+    : "min-w-0 flex-1 wrap-break-word [overflow-wrap:anywhere] line-clamp-3 pr-1.5 text-slate-600 leading-relaxed";
 
   return (
-    <div className="lg:col-span-4 space-y-5">
+    <div className="lg:col-span-4 min-w-0 space-y-5">
       {/* Card Pratinjau Profil Pelanggan */}
-      <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-100 space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-100 space-y-4 overflow-hidden">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-slate-900 font-semibold text-xs">
             <Eye className="w-4 h-4 text-[#19376d]" />
             <span>{title}</span>
@@ -78,13 +81,16 @@ export function CustomerProfileSidebar({
           )}
         </div>
 
-        <div className="bg-[#f0f4fa] rounded-2xl p-4 space-y-3">
-          <div className="flex items-center gap-3">
+        <div className="bg-[#f0f4fa] rounded-2xl p-4 space-y-3 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="w-11 h-11 rounded-xl bg-[#102a54] text-white flex items-center justify-center font-bold text-base shrink-0">
               {initials}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="font-bold text-slate-900 text-sm truncate">
+              <div
+                className="font-bold text-slate-900 text-sm wrap-break-word [overflow-wrap:anywhere] line-clamp-2"
+                title={displayName}
+              >
                 {displayName}
               </div>
               <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
@@ -101,13 +107,15 @@ export function CustomerProfileSidebar({
                 {phoneText}
               </span>
             </div>
-            <div className="flex items-center gap-2 min-w-0">
-              <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className={infoTextClass}>{emailText}</span>
+            <div className="flex items-start gap-2 min-w-0">
+              <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+              <span className={emailTextClass} title={hasEmail ? emailText : undefined}>
+                {emailText}
+              </span>
             </div>
             <div className="flex items-start gap-2 min-w-0">
               <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-              <span className={addressTextClass}>
+              <span className={addressTextClass} title={hasAddress ? addressText : undefined}>
                 {addressText}
               </span>
             </div>

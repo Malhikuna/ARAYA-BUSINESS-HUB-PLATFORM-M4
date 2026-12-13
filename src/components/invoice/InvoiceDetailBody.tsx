@@ -86,9 +86,11 @@ export function InvoiceDetailBody({ invoice, canViewQuotation = true }: InvoiceD
               </div>
             </div>
             {invoice.customer_email && (
-              <div className="pt-2.5 border-t border-slate-200/70 flex items-center gap-1.5 text-xs text-slate-600 min-w-0">
-                <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-                <span className="truncate">{invoice.customer_email}</span>
+              <div className="pt-2.5 border-t border-slate-200/70 flex items-start gap-1.5 text-xs text-slate-600 min-w-0">
+                <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <span className="min-w-0 flex-1 break-all line-clamp-2 leading-snug" title={invoice.customer_email}>
+                  {invoice.customer_email}
+                </span>
               </div>
             )}
           </div>

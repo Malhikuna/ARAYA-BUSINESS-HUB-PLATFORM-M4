@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useSyncExternalStore, Suspense } from "react";
 import Link from "next/link";
 import {
-  initialCustomers, detectCityFromAddress, normalizePhoneDigits, subscribeCustomerStorage,
+  initialCustomers, normalizePhoneDigits, subscribeCustomerStorage,
   getStoredCustomers, getServerStoredCustomers, getStoredCustomerUpdates, getServerStoredCustomerUpdates,
   getStoredDeletedCustomers, getServerStoredDeletedCustomers, getCustomersDbSynced, getServerCustomersDbSynced,
   deleteCustomerFromStorage, syncCustomersFromDatabase,
@@ -105,7 +105,6 @@ function DaftarPelangganContent() {
   }, [showToast, activeRole]);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCity, setSelectedCity] = useState("Semua kota");
   const [selectedPartnerId, setSelectedPartnerId] = useState<string>("Semua partner");
   const [currentPage, setCurrentPage] = useState(1);
   const [isExportPreviewOpen, setIsExportPreviewOpen] = useState(false);
@@ -118,7 +117,6 @@ function DaftarPelangganContent() {
       setCustomerToDelete(null);
       setActionError(null);
       setIsExportPreviewOpen(false);
-      setSelectedCity("Semua kota");
       setSelectedPartnerId("Semua partner");
       setCurrentPage(1);
     };
@@ -156,30 +154,16 @@ function DaftarPelangganContent() {
             return activePartnerId ? getCustomerPartnerInfo(item).partnerRole === activeRole : true;
           })
         : allActive;
-    return [...roleFiltered]
-      .map((item) => {
-        const resolvedCity = detectCityFromAddress(item.address || "", item.city || "");
-        return item.city === resolvedCity ? item : { ...item, city: resolvedCity };
-      })
-      .sort((a, b) => {
-        if (a.isNew && !b.isNew) return -1;
-        if (!a.isNew && b.isNew) return 1;
-        const rawA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const rawB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        const timeA = Number.isFinite(rawA) ? rawA : 0;
-        const timeB = Number.isFinite(rawB) ? rawB : 0;
-        return timeB - timeA;
-      });
-  }, [rawDbSynced, savedCustomers, updatedCustomers, deletedCustomerIds, activeRole, activePartnerId]);
-
-  const availableCities = useMemo(() => {
-    const set = new Set<string>();
-    customerList.forEach((c) => {
-      const city = c.city || detectCityFromAddress(c.address || "", "");
-      if (city && city.trim()) set.add(city.trim());
+    return [...roleFiltered].sort((a, b) => {
+      if (a.isNew && !b.isNew) return -1;
+      if (!a.isNew && b.isNew) return 1;
+      const rawA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const rawB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      const timeA = Number.isFinite(rawA) ? rawA : 0;
+      const timeB = Number.isFinite(rawB) ? rawB : 0;
+      return timeB - timeA;
     });
-    return Array.from(set).sort((a, b) => a.localeCompare(b, "id"));
-  }, [customerList]);
+  }, [rawDbSynced, savedCustomers, updatedCustomers, deletedCustomerIds, activeRole, activePartnerId]);
 
   const filteredCustomers = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
@@ -197,21 +181,20 @@ function DaftarPelangganContent() {
         : pInfo.partnerType;
       const partnerText = activeRole === "ADMIN" ? `${partnerName} ${partnerType} partner ${partnerType}` : "";
       const formattedPhone = normalizeInitialIndonesianPhone(item.phone || "");
-      const haystack = `${item.name} ${item.initials || ""} ${item.phone || ""} ${formattedPhone} ${item.email || ""} ${item.address || ""} ${item.city || ""} ${partnerText}`.toLowerCase();
+      const haystack = `${item.name} ${item.initials || ""} ${item.phone || ""} ${formattedPhone} ${item.email || ""} ${item.address || ""} ${item.source || ""} ${partnerText}`.toLowerCase();
       const rawDigits = (item.phone || "").replace(/\D/g, "");
       const localDigits = normalizePhoneDigits(item.phone || "");
       const matchSearch =
         !term ||
         haystack.includes(term) ||
         (termDigits.length >= 3 && (rawDigits.includes(termDigits) || localDigits.includes(termDigits)));
-      const matchCity = selectedCity === "Semua kota" || item.city === selectedCity;
       const matchPartner =
         activeRole !== "ADMIN" ||
         selectedPartnerId === "Semua partner" ||
         pInfo.partnerId.toLowerCase() === selectedPartnerId.toLowerCase();
-      return matchSearch && matchCity && matchPartner;
+      return matchSearch && matchPartner;
     });
-  }, [customerList, searchTerm, selectedCity, selectedPartnerId, activeRole, verifiedPartners]);
+  }, [customerList, searchTerm, selectedPartnerId, activeRole, verifiedPartners]);
 
   const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE) || 1;
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -239,7 +222,6 @@ function DaftarPelangganContent() {
       customers: filteredCustomers,
       totalRegistered: totalCount,
       activeCustomers: activeCount,
-      selectedCity,
       searchTerm,
       isAdmin: activeRole === "ADMIN",
       selectedPartnerId,
@@ -301,12 +283,11 @@ function DaftarPelangganContent() {
 
       <CustomerTableCard
         totalCount={totalCount} activeCount={activeCount} recentNewCount={recentNewCount} newThisMonthCount={newThisMonthCount}
-        searchTerm={searchTerm} selectedCity={selectedCity} availableCities={availableCities}
+        searchTerm={searchTerm}
         selectedPartnerId={selectedPartnerId} currentData={currentData}
         filteredCount={filteredCustomers.length} safeCurrentPage={safeCurrentPage} totalPages={totalPages}
         startIndex={startIndex} endIndex={endIndex}
         onSearchChange={(val) => { setSearchTerm(val); setCurrentPage(1); }}
-        onCityChange={(val) => { setSelectedCity(val); setCurrentPage(1); }}
         onPartnerFilterChange={(val) => { setSelectedPartnerId(val); setCurrentPage(1); }}
         onPageChange={(page) => page >= 1 && page <= totalPages && setCurrentPage(page)}
         onOpenExportPreview={() => setIsExportPreviewOpen(true)}
@@ -320,7 +301,6 @@ function DaftarPelangganContent() {
         totalCount={totalCount}
         activeCount={activeCount}
         selectedPartnerId={selectedPartnerId}
-        selectedCity={selectedCity}
         searchTerm={searchTerm}
         previewDateLabel={previewDateLabel}
         onClose={() => setIsExportPreviewOpen(false)}

@@ -12,7 +12,6 @@ export interface CustomerExportPdfModalProps {
   totalCount: number;
   activeCount: number;
   selectedPartnerId: string;
-  selectedCity: string;
   searchTerm: string;
   previewDateLabel: string;
   onClose: () => void;
@@ -29,12 +28,15 @@ export function CustomerExportPdfModal({
   totalCount,
   activeCount,
   selectedPartnerId,
-  selectedCity,
   searchTerm,
   previewDateLabel,
   onClose,
   onConfirmDownload,
 }: CustomerExportPdfModalProps) {
+  const hasActiveFilter =
+    Boolean(searchTerm.trim()) ||
+    (isAdmin && selectedPartnerId !== "Semua partner");
+
   return (
     <ExportPdfPreviewModal
       open={open}
@@ -53,7 +55,6 @@ export function CustomerExportPdfModal({
               },
             ]
           : []),
-        { label: "Filter Kota", value: selectedCity },
         { label: "Cari", value: searchTerm.trim() ? `"${searchTerm.trim()}"` : "Semua" },
       ]}
       summaryCards={[
@@ -63,21 +64,25 @@ export function CustomerExportPdfModal({
       ]}
       columns={[
         { header: "No", className: "w-9 text-slate-500" },
-        { header: "Nama Pelanggan", className: "font-bold text-slate-900" },
+        { header: "Nama Pelanggan", className: "font-bold text-slate-900 wrap-break-word [overflow-wrap:anywhere]" },
         ...(isAdmin ? [{ header: "Partner", className: "text-slate-700 whitespace-nowrap" }] : []),
         { header: "Nomor WhatsApp", className: "font-mono text-slate-700 whitespace-nowrap" },
         { header: "Email", className: "text-slate-700 break-all" },
-        { header: "Alamat Lengkap", className: "text-slate-700" },
+        { header: "Alamat Lengkap", className: "text-slate-700 wrap-break-word [overflow-wrap:anywhere]" },
       ]}
       rows={filteredCustomers.map((item, idx) => [
         idx + 1,
         item.name,
         ...(isAdmin ? [getCustomerPartnerInfo(item).partnerName] : []),
         normalizeInitialIndonesianPhone(item.phone),
-        item.email?.trim() && item.email.trim() !== "-" ? item.email.trim().toLowerCase() : "—",
-        item.address?.trim() || "—",
+        item.email?.trim() && item.email.trim() !== "-" ? item.email.trim().toLowerCase() : "-",
+        item.address?.trim() || "-",
       ])}
-      emptyMessage="Tidak ada data pelanggan yang sesuai dengan filter pencarian."
+      emptyMessage={
+        hasActiveFilter
+          ? "Tidak ada data pelanggan yang sesuai dengan filter pencarian."
+          : "Belum ada data pelanggan."
+      }
       totalItems={filteredCustomers.length}
       itemLabel="pelanggan"
       onClose={onClose}
