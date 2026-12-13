@@ -10,7 +10,7 @@ test.describe('Modul 4 - US1: Input Data Produk/Jasa & Pelanggan', () => {
     });
 
     // 1. Buka halaman form tambah jasa dan tunggu sampai siap
-    await page.goto('/produk/tambah?mode=Jasa', { waitUntil: 'networkidle' });
+    await page.goto('/produk/tambah', { waitUntil: 'networkidle' });
     await expect(page.getByRole('heading', { name: /tambah jasa/i })).toBeVisible();
 
     // 2. Isi form dengan data valid
