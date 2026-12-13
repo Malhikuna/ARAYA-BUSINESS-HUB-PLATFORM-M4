@@ -43,6 +43,14 @@ function RouteAccessGuardInner({ children }: { children: React.ReactNode }) {
     }
   }, [isBlocked, decision.redirectTo, decision.title, decision.reason, router]);
 
+  if (!isMounted && !decision.allowed) {
+    return (
+      <div className="p-8 text-xs text-slate-400 text-center">
+        Memeriksa akses halaman...
+      </div>
+    );
+  }
+
   if (isBlocked) {
     const backLabel =
       activeRole === "PARTNER_PRODUCT"
