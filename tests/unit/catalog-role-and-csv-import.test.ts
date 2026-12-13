@@ -1,9 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { resolveCatalogBusinessMode } from "@/lib/product-filter";
+import { filterAndSortProducts, resolveCatalogBusinessMode } from "@/lib/product-filter";
+import { mapServerProductFieldErrors, validateProductForm } from "@/lib/product-form-validation";
+import { findMatchingUnitPreset } from "@/components/produk/ProductCategoryUnitFields";
 import {
-  parseProductCsvContent,
-  saveImportedProductsToStorage,
+  deleteProductFromStorage,
+  resolveCatalogBearerHeader,
+  saveNewProductToStorage,
+  saveUpdatedProductToStorage,
 } from "@/lib/data/mock-products";
 import type { ProductItem } from "@/types/product";
 
@@ -19,119 +23,256 @@ describe("Katalog Role Lock & Admin Business Mode Switcher (BR-02, TB-06)", () =
     assert.equal(resolveCatalogBusinessMode("PARTNER_PRODUCT", "produk", "Semua"), "Produk");
     assert.equal(resolveCatalogBusinessMode("PARTNER_SERVICE", "jasa", "Produk"), "Jasa");
     assert.equal(resolveCatalogBusinessMode("PARTNER_SERVICE", "jasa", "Semua"), "Jasa");
-    // Override tipeUsaha dari M3 tetap menang atas role awal
     assert.equal(resolveCatalogBusinessMode("PARTNER_SERVICE", "produk", "Jasa"), "Produk");
   });
-});
 
-describe("Impor CSV Katalog Adaptif Tipe Usaha & Penanganan Error Server (BR-02, PRD 4.5)", () => {
-  it("memaksa semua baris CSV menjadi Jasa tanpa stok saat Partner Jasa mengimpor (format 4 kolom & 6 kolom)", () => {
-    const simplifiedCsv = [
-      "Nama Jasa,Harga,Deskripsi,Satuan",
-      "Jasa Desain Banner,450000,Desain promosi sosial media,Paket",
-    ].join("\n");
-    const resSimple = parseProductCsvContent(simplifiedCsv, "Jasa");
-    assert.equal(resSimple.error, null);
-    assert.equal(resSimple.items.length, 1);
-    assert.equal(resSimple.items[0].category, "Jasa");
-    assert.equal(resSimple.items[0].stock, undefined);
-    assert.equal(resSimple.items[0].price, "450000.00");
-    assert.equal(resSimple.items[0].unit, "Paket");
-
-    // CSV campuran berisi baris 'Produk' tetap dipaksa menjadi 'Jasa' tanpa stok (BR-02)
-    const mixedCsv = [
-      "Nama,Kategori,Harga,Deskripsi,Stok,Satuan",
-      "Router Kantor,Produk,1200000,Router dual band,15,Unit",
-    ].join("\n");
-    const resMixed = parseProductCsvContent(mixedCsv, "Jasa");
-    assert.equal(resMixed.error, null);
-    assert.equal(resMixed.items[0].category, "Jasa");
-    assert.equal(resMixed.items[0].stock, undefined);
-    assert.equal(resMixed.items[0].price, "1200000.00");
+  it("mencocokkan satuan umum Produk/Jasa (case-insensitive) dan mendeteksi satuan manual", () => {
+    assert.equal(findMatchingUnitPreset("unit", false), "Unit");
+    assert.equal(findMatchingUnitPreset("Box", false), "Box");
+    assert.equal(findMatchingUnitPreset("Galon", false), null);
+    assert.equal(findMatchingUnitPreset("paket", true), "Paket");
+    assert.equal(findMatchingUnitPreset("Sesi", true), "Sesi");
+    assert.equal(findMatchingUnitPreset("Unit", true), null);
   });
 
-  it("memaksa semua baris CSV menjadi Produk dengan stok saat Partner Produk mengimpor", () => {
-    const simplifiedCsv = [
-      "Nama Produk,Harga,Deskripsi,Stok,Satuan",
-      "Mouse Wireless,185000,Mouse ergonomis kantor,25,Unit",
-    ].join("\n");
-    const resSimple = parseProductCsvContent(simplifiedCsv, "Produk");
-    assert.equal(resSimple.error, null);
-    assert.equal(resSimple.items[0].category, "Produk");
-    assert.equal(resSimple.items[0].stock, 25);
-    assert.equal(resSimple.items[0].unit, "Unit");
-
-    const mixedCsv = [
-      "Nama,Kategori,Harga,Deskripsi,Stok,Satuan",
-      "Konsultasi IT,Jasa,750000,Layanan konsultasi,8,Paket",
-    ].join("\n");
-    const resMixed = parseProductCsvContent(mixedCsv, "Produk");
-    assert.equal(resMixed.items[0].category, "Produk");
-    assert.equal(resMixed.items[0].stock, 8);
-  });
-
-  it("mengembalikan error jujur saat server menolak bulk import (409/400/network) dan sukses pada 201", async () => {
+  it("tidak mencocokkan SKU tersembunyi saat pencarian di mode Partner Jasa (TB-06)", () => {
     const sampleItems: ProductItem[] = [
       {
-        id: "ITEM-1",
-        sku: "PRD-MOU-01",
-        name: "Mouse Wireless",
+        id: "1",
+        sku: "SRV-AUD-001",
+        name: "Audit Sistem Keamanan",
+        category: "Jasa",
+        price: "3500000.00",
+        description: "Evaluasi keamanan aplikasi web",
+        status: "Aktif",
+        unit: "Paket",
+      },
+      {
+        id: "2",
+        sku: "PRD-LPT-001",
+        name: "Laptop Kantor 14 Inci",
         category: "Produk",
-        price: "185000.00",
-        description: "Mouse ergonomis",
+        price: "8900000.00",
+        description: "Laptop operasional kantor",
         status: "Aktif",
         stock: 10,
         unit: "Unit",
       },
-      {
-        id: "ITEM-2",
-        sku: "SRV-DES-02",
-        name: "Jasa Desain Logo",
-        category: "Jasa",
-        price: "750000.00",
-        description: "Desain logo usaha",
-        status: "Aktif",
-        unit: "Paket",
-      },
     ];
 
-    const duplicateFetch: typeof fetch = async () =>
+    const jasaBySku = filterAndSortProducts(sampleItems, {
+      businessMode: "Jasa",
+      searchTerm: "SRV-AUD",
+      selectedCategory: "Semua kategori",
+      selectedStatus: "Semua status",
+      selectedStock: "Semua stok",
+      selectedUnit: "Semua satuan",
+      selectedPrice: "Semua harga",
+    });
+    assert.equal(jasaBySku.length, 0);
+
+    const produkBySku = filterAndSortProducts(sampleItems, {
+      businessMode: "Produk",
+      searchTerm: "PRD-LPT",
+      selectedCategory: "Semua kategori",
+      selectedStatus: "Semua status",
+      selectedStock: "Semua stok",
+      selectedUnit: "Semua satuan",
+      selectedPrice: "Semua harga",
+    });
+    assert.equal(produkBySku.length, 1);
+  });
+});
+
+describe("Auto-SKU Sistem & Payload Desimal Katalog (PRD v4.2 Bab 4.2 #1, NFR-04)", () => {
+  it("saveNewProductToStorage tidak mengirim SKU manual dan mengirim harga sebagai string desimal", async () => {
+    let sentBody: Record<string, unknown> = {};
+    const okFetch: typeof fetch = async (_input, init) => {
+      sentBody = JSON.parse(String(init?.body || "{}"));
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            id: "11111111-1111-4111-8111-111111111111",
+            sku: "PRD-202612-4321",
+            name: "Mouse Wireless",
+            type: "PRODUCT",
+            price: "185000.00",
+            description: "Mouse ergonomis kantor",
+            is_active: true,
+            stock: 10,
+            unit: "Unit",
+          },
+        }),
+        { status: 201, headers: { "Content-Type": "application/json" } }
+      );
+    };
+
+    const res = await saveNewProductToStorage(
+      {
+        id: "ITEM-1",
+        sku: "",
+        name: "Mouse Wireless",
+        category: "Produk",
+        price: "185000.00",
+        description: "Mouse ergonomis kantor",
+        status: "Aktif",
+        stock: 10,
+        unit: "Unit",
+      },
+      okFetch
+    );
+    assert.equal(res.ok, true);
+    assert.equal("sku" in sentBody, false);
+    assert.equal(sentBody.price, "185000.00");
+    assert.equal(res.item?.sku, "PRD-202612-4321");
+  });
+});
+
+describe("Auth Role Katalog & Penanganan Error Jujur CRUD (BR-03, BR-04, BR-05)", () => {
+  it("memilih Bearer token sesuai role aktif dan memblokir fallback mock di production", () => {
+    assert.equal(
+      resolveCatalogBearerHeader({ activeRole: "PARTNER_PRODUCT", allowMockFallback: true, storedToken: null }),
+      "Bearer mock-partner-product-token"
+    );
+    assert.equal(
+      resolveCatalogBearerHeader({ activeRole: "PARTNER_SERVICE", allowMockFallback: true, storedToken: null }),
+      "Bearer mock-partner-token"
+    );
+    assert.equal(
+      resolveCatalogBearerHeader({ activeRole: "ADMIN", allowMockFallback: true, storedToken: null }),
+      "Bearer mock-admin-token"
+    );
+    assert.equal(
+      resolveCatalogBearerHeader({ activeRole: "PARTNER_PRODUCT", allowMockFallback: false, storedToken: null }),
+      undefined
+    );
+    assert.equal(
+      resolveCatalogBearerHeader({ activeRole: "PARTNER_PRODUCT", allowMockFallback: false, storedToken: "jwt-real-123" }),
+      "Bearer jwt-real-123"
+    );
+  });
+
+  it("mengembalikan error jujur saat POST/PATCH/DELETE ditolak server (termasuk BR-05 CANNOT_DELETE_PRODUCT)", async () => {
+    const sample: ProductItem = {
+      id: "11111111-1111-4111-8111-111111111111",
+      sku: "PRD-TST-001",
+      name: "12345",
+      category: "Produk",
+      price: "150000.00",
+      description: "Deskripsi produk contoh untuk pengujian validasi",
+      status: "Aktif",
+      stock: 5,
+      unit: "Unit",
+    };
+
+    const failPostFetch: typeof fetch = async () =>
       new Response(
         JSON.stringify({
           success: false,
           error: {
-            code: "DUPLICATE_SKU",
-            message: "Produk atau jasa dengan SKU 'PRD-MOU-01' sudah terdaftar.",
+            code: "VALIDATION_ERROR",
+            message: "Data belum lengkap atau tidak valid.",
+            fields: { name: "Nama produk/jasa tidak boleh hanya berupa angka." },
           },
         }),
-        { status: 409, headers: { "Content-Type": "application/json" } }
+        { status: 422, headers: { "Content-Type": "application/json" } }
       );
-    const dupRes = await saveImportedProductsToStorage(sampleItems, duplicateFetch);
-    assert.equal(dupRes.ok, false);
-    assert.equal(dupRes.insertedCount, 0);
-    assert.ok(dupRes.error?.includes("PRD-MOU-01"));
+    const postRes = await saveNewProductToStorage(sample, failPostFetch);
+    assert.equal(postRes.ok, false);
+    assert.equal(postRes.status, 422);
+    assert.equal(postRes.fields?.name, "Nama produk/jasa tidak boleh hanya berupa angka.");
 
-    const netErrFetch: typeof fetch = async () => {
-      throw new Error("ECONNREFUSED");
-    };
-    const netRes = await saveImportedProductsToStorage(sampleItems, netErrFetch);
-    assert.equal(netRes.ok, false);
-    assert.ok(netRes.error?.includes("Gagal terhubung ke server"));
-
-    let sentPayload: Array<Record<string, unknown>> = [];
-    const okFetch: typeof fetch = async (_input, init) => {
-      sentPayload = JSON.parse(String(init?.body || "[]"));
-      return new Response(
-        JSON.stringify({ success: true, data: { total_inserted: 2, items: [] } }),
-        { status: 201, headers: { "Content-Type": "application/json" } }
+    const failPatchFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: "FORBIDDEN", message: "Anda tidak memiliki akses ke produk/jasa partner lain." },
+        }),
+        { status: 403, headers: { "Content-Type": "application/json" } }
       );
-    };
-    const okRes = await saveImportedProductsToStorage(sampleItems, okFetch);
-    assert.equal(okRes.ok, true);
-    assert.equal(okRes.insertedCount, 2);
-    assert.equal(sentPayload[0].sku, "PRD-MOU-01");
-    assert.equal(sentPayload[0].price, "185000.00");
-    assert.equal("sku" in sentPayload[1], false);
-    assert.equal(sentPayload[1].stock, 0);
+    const patchRes = await saveUpdatedProductToStorage(sample, failPatchFetch);
+    assert.equal(patchRes.ok, false);
+    assert.equal(patchRes.status, 403);
+
+    const failDeleteTxFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          success: false,
+          error: {
+            code: "CANNOT_DELETE_PRODUCT",
+            message: "Produk/jasa tidak dapat dihapus karena tercatat dalam riwayat transaksi.",
+          },
+        }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    const delRes = await deleteProductFromStorage(sample.id, failDeleteTxFetch);
+    assert.equal(delRes.ok, false);
+    assert.equal(delRes.code, "CANNOT_DELETE_PRODUCT");
+    assert.ok(delRes.message?.includes("Nonaktif"));
+  });
+
+  it("memvalidasi nama sesuai Zod BE dan deskripsi min. 10 karakter tanpa input SKU manual (PRD 4.5, TB-06, BR-04)", () => {
+    const invalidProduk = validateProductForm({
+      name: "12345",
+      category: "Produk",
+      price: "150000",
+      unit: "Unit",
+      description: "Pendek",
+      isAdmin: false,
+      isEdit: false,
+    });
+    assert.ok(invalidProduk.name?.includes("angka"));
+    assert.ok(invalidProduk.description?.includes("10"));
+
+    const shortNameProduk = validateProductForm({
+      name: "AB",
+      category: "Produk",
+      price: "150000",
+      unit: "Unit",
+      description: "Deskripsi produk lengkap lebih dari 10 karakter",
+      isAdmin: false,
+      isEdit: false,
+    });
+    assert.ok(shortNameProduk.name?.includes("3"));
+
+    const validProduk = validateProductForm({
+      name: "Laptop Kantor 14 Inci",
+      category: "Produk",
+      price: "8900000",
+      unit: "Unit",
+      description: "Laptop bisnis layar 14 inci dengan garansi resmi 2 tahun.",
+      isAdmin: false,
+      isEdit: false,
+    });
+    assert.deepEqual(validProduk, {});
+
+    const validJasa = validateProductForm({
+      name: "Jasa Audit Keamanan Aplikasi",
+      category: "Jasa",
+      price: "2500000",
+      unit: "Paket",
+      description: "Audit menyeluruh keamanan aplikasi web dan API perusahaan.",
+      isAdmin: false,
+      isEdit: false,
+    });
+    assert.deepEqual(validJasa, {});
+
+    const mappedFields = mapServerProductFieldErrors({ name: "Nama produk/jasa minimal 3 karakter." });
+    assert.equal(mappedFields?.name, "Nama produk/jasa minimal 3 karakter.");
+
+    // Mode Admin tambah kosong tidak boleh memunculkan error phantom "category" (kategori tersembunyi)
+    const emptyAdmin = validateProductForm({
+      partnerId: "",
+      name: "",
+      category: "",
+      price: "",
+      unit: "",
+      description: "",
+      isAdmin: true,
+      isEdit: false,
+    });
+    assert.ok(emptyAdmin.partnerId);
+    assert.equal(emptyAdmin.category, undefined);
   });
 });

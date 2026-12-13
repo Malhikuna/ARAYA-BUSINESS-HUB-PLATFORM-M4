@@ -2,10 +2,14 @@ import React from "react";
 import { ProductItem, BusinessMode } from "@/types/product";
 import { ProductMetrics } from "@/components/produk/ProductMetricCards";
 import { formatRupiah } from "@/lib/format";
+import { partnerService } from "@/lib/services/partner-directory";
+import { useVerifiedPartners } from "@/lib/auth/use-verified-partners";
 import { ExportPdfPreviewModal } from "@/components/common/ExportPdfPreviewModal";
 
 export interface ProductExportPdfModalProps {
   open: boolean;
+  isAdmin?: boolean;
+  selectedPartnerId?: string;
   onClose: () => void;
   onConfirmDownload: () => void;
   filteredProducts: ProductItem[];
@@ -22,6 +26,8 @@ export interface ProductExportPdfModalProps {
  */
 export function ProductExportPdfModal({
   open,
+  isAdmin = false,
+  selectedPartnerId = "Semua partner",
   onClose,
   onConfirmDownload,
   filteredProducts,
@@ -35,13 +41,34 @@ export function ProductExportPdfModal({
   const isProductMode = businessMode === "Produk";
   const isServiceMode = businessMode === "Jasa";
   const itemUnitLabel = isProductMode ? "Produk" : isServiceMode ? "Jasa" : "Item katalog";
+  const verifiedPartners = useVerifiedPartners();
+
+  const partnerFilterLabel =
+    selectedPartnerId === "Semua partner"
+      ? "Semua"
+      : verifiedPartners.find(
+          (partner) => partner.partner_id.toLowerCase() === selectedPartnerId.toLowerCase()
+        )?.nama_usaha ||
+        partnerService.findVerifiedById(selectedPartnerId)?.nama_usaha ||
+        selectedPartnerId;
 
   const filters = [
+    ...(isAdmin ? [{ label: "Partner", value: partnerFilterLabel }] : []),
     ...(businessMode === "Semua"
       ? [{ label: "Kategori", value: selectedCategory }]
       : [{ label: "Tipe Usaha", value: businessMode }]),
     { label: "Status", value: selectedStatus },
     { label: "Cari", value: searchTerm.trim() ? `"${searchTerm.trim()}"` : "Semua" },
+  ];
+
+  const columns = [
+    { header: "No", className: "w-9 text-slate-500" },
+    { header: businessMode === "Jasa" ? "Nama Layanan Jasa" : "Nama & SKU", className: "font-bold text-slate-900" },
+    ...(isAdmin ? [{ header: "Partner", className: "text-slate-700 whitespace-nowrap" }] : []),
+    { header: businessMode === "Jasa" ? "Satuan Layanan" : "Kategori / Stok", className: "text-slate-700 whitespace-nowrap" },
+    { header: "Harga Acuan", align: "right" as const, className: "font-bold text-slate-900 whitespace-nowrap" },
+    { header: "Status", className: "text-slate-700 whitespace-nowrap" },
+    { header: "Deskripsi", className: "text-slate-700" },
   ];
 
   return (
@@ -81,29 +108,27 @@ export function ProductExportPdfModal({
           highlightValue: true,
         },
       ]}
-      columns={[
-        { header: "No", className: "w-9 text-slate-500" },
-        { header: businessMode === "Jasa" ? "Nama Layanan Jasa" : "Nama & SKU", className: "font-bold text-slate-900" },
-        { header: businessMode === "Jasa" ? "Satuan Layanan" : "Kategori / Stok", className: "text-slate-700 whitespace-nowrap" },
-        { header: "Harga Acuan", align: "right", className: "font-bold text-slate-900 whitespace-nowrap" },
-        { header: "Status", className: "text-slate-700 whitespace-nowrap" },
-        { header: "Deskripsi", className: "text-slate-700" },
-      ]}
-      rows={filteredProducts.map((item, idx) => [
-        idx + 1,
-        <div key={item.id}>
-          <div className="font-bold text-slate-900">{item.name}</div>
-          {item.category === "Produk" && businessMode !== "Jasa" && (
-            <div className="text-[10px] font-mono text-slate-500 font-normal">{item.sku}</div>
-          )}
-        </div>,
-        item.category === "Produk"
-          ? `Produk (${item.stock ?? 0} ${item.unit || "Unit"})`
-          : `Jasa (Per ${item.unit || "Paket"})`,
-        formatRupiah(item.price),
-        item.status,
-        item.description,
-      ])}
+      columns={columns}
+      rows={filteredProducts.map((item, idx) => {
+        const partnerName =
+          partnerService.findVerifiedById(item.partnerId)?.nama_usaha || item.partnerId || "—";
+        return [
+          idx + 1,
+          <div key={item.id}>
+            <div className="font-bold text-slate-900">{item.name}</div>
+            {item.category === "Produk" && businessMode !== "Jasa" && (
+              <div className="text-[10px] font-mono text-slate-500 font-normal">{item.sku}</div>
+            )}
+          </div>,
+          ...(isAdmin ? [partnerName] : []),
+          item.category === "Produk"
+            ? `Produk (${item.stock ?? 0} ${item.unit || "Unit"})`
+            : `Jasa (Per ${item.unit || "Paket"})`,
+          formatRupiah(item.price),
+          item.status,
+          item.description,
+        ];
+      })}
       emptyMessage="Tidak ada data item katalog yang sesuai dengan filter pencarian."
       totalItems={filteredProducts.length}
       itemLabel="item katalog"
