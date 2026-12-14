@@ -1,6 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { filterAndSortProducts, resolveCatalogBusinessMode } from "@/lib/product-filter";
+import {
+  filterAndSortProducts,
+  isRecentProductItem,
+  resolveCatalogBusinessMode,
+} from "@/lib/product-filter";
 import { mapServerProductFieldErrors, validateProductForm, MAX_PRODUCT_UNIT_LENGTH } from "@/lib/product-form-validation";
 import { findMatchingUnitPreset, sanitizeCustomUnitInput } from "@/components/produk/ProductCategoryUnitFields";
 import { createProductSchema } from "@/lib/services/product.schema";
@@ -322,6 +326,74 @@ describe("Auth Role Katalog & Penanganan Error Jujur CRUD (BR-03, BR-04, BR-05)"
         stock: 1000000,
       }).success,
       false
+    );
+  });
+
+  it("menghitung badge item baru dalam 24 jam termasuk saat jam server sedikit di depan browser", () => {
+    const now = new Date("2026-12-14T16:00:00.000Z").getTime();
+    assert.equal(isRecentProductItem("2026-12-14T16:00:00.000Z", now), true);
+    assert.equal(isRecentProductItem("2026-12-14T16:00:03.000Z", now), true);
+    assert.equal(isRecentProductItem("2026-12-14T10:00:00.000Z", now), true);
+    assert.equal(isRecentProductItem("2026-12-13T15:59:59.000Z", now), false);
+    assert.equal(isRecentProductItem(undefined, now), false);
+  });
+
+  it("opsi B menempatkan item Nonaktif baru (<= 24 jam) di atas dan Nonaktif lama (> 24 jam) di bawah", () => {
+    const now = new Date("2026-12-14T16:00:00.000Z").getTime();
+    const sorted = filterAndSortProducts(
+      [
+        {
+          id: "old-inactive",
+          sku: "PRD-OLD-0",
+          name: "Produk Nonaktif Lama",
+          category: "Produk",
+          price: "50000.00",
+          description: "Item nonaktif lebih dari 24 jam",
+          status: "Nonaktif",
+          stock: 1,
+          unit: "Unit",
+          createdAt: "2026-12-10T10:00:00.000Z",
+        },
+        {
+          id: "old-active",
+          sku: "PRD-ACT-1",
+          name: "Produk Aktif Lama",
+          category: "Produk",
+          price: "75000.00",
+          description: "Item aktif reguler",
+          status: "Aktif",
+          stock: 5,
+          unit: "Unit",
+          createdAt: "2026-12-12T10:00:00.000Z",
+        },
+        {
+          id: "fresh-inactive",
+          sku: "PRD-NEW-2",
+          name: "Produk Nonaktif Baru",
+          category: "Produk",
+          price: "90000.00",
+          description: "Baru ditambahkan berstatus nonaktif",
+          status: "Nonaktif",
+          stock: 2,
+          unit: "Unit",
+          createdAt: "2026-12-14T15:55:00.000Z",
+        },
+      ],
+      {
+        businessMode: "Produk",
+        searchTerm: "",
+        selectedCategory: "Semua kategori",
+        selectedStatus: "Semua status",
+        selectedStock: "Semua stok",
+        selectedUnit: "Semua satuan",
+        selectedPrice: "Semua harga",
+        nowMs: now,
+      }
+    );
+
+    assert.deepEqual(
+      sorted.map((item) => item.id),
+      ["fresh-inactive", "old-active", "old-inactive"]
     );
   });
 });
