@@ -34,6 +34,7 @@ export interface ProductFilterOptions {
   selectedUnit: string;
   selectedPrice: string;
   selectedPartnerId?: string;
+  nowMs?: number;
 }
 
 /**
@@ -52,7 +53,9 @@ export function filterAndSortProducts(
     selectedUnit,
     selectedPrice,
     selectedPartnerId,
+    nowMs,
   } = options;
+  const effectiveNow = typeof nowMs === "number" ? nowMs : 0;
   const query = searchTerm.trim().toLowerCase();
   const isServiceContext = businessMode === "Jasa" || (businessMode === "Semua" && selectedCategory === "Jasa");
 
@@ -109,11 +112,11 @@ export function filterAndSortProducts(
   });
 
   return [...matched].sort((a, b) => {
-    // Status Aktif selalu di atas, status Nonaktif selalu paling bawah
-    const aIsActive = a.status === "Aktif";
-    const bIsActive = b.status === "Aktif";
-    if (aIsActive && !bIsActive) return -1;
-    if (!aIsActive && bIsActive) return 1;
+    // Opsi B: item Aktif dan item Nonaktif baru (<= 24 jam) tetap di atas; Nonaktif lama turun ke bawah
+    const aInTopGroup = a.status === "Aktif" || isRecentProductItem(a.createdAt, effectiveNow);
+    const bInTopGroup = b.status === "Aktif" || isRecentProductItem(b.createdAt, effectiveNow);
+    if (aInTopGroup && !bInTopGroup) return -1;
+    if (!aInTopGroup && bInTopGroup) return 1;
 
     // Jika urutan harga dipilih secara eksplisit
     if (selectedPrice === "Harga: Terendah") {
@@ -139,6 +142,24 @@ export function filterAndSortProducts(
 /**
  * Menghitung ringkasan metrik 4 card statistik katalog produk dan jasa.
  */
+export const RECENT_PRODUCT_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const MAX_FUTURE_CLOCK_SKEW_MS = 5 * 60 * 1000;
+
+/**
+ * Menentukan apakah item katalog termasuk item baru (dibuat dalam 24 jam terakhir),
+ * dengan toleransi selisih jam server/DB hingga 5 menit di depan jam browser.
+ */
+export function isRecentProductItem(
+  createdAt: string | undefined,
+  nowMs: number
+): boolean {
+  if (nowMs <= 0 || !createdAt) return false;
+  const createdTime = new Date(createdAt).getTime();
+  if (!Number.isFinite(createdTime)) return false;
+  const ageMs = nowMs - createdTime;
+  return ageMs >= -MAX_FUTURE_CLOCK_SKEW_MS && ageMs < RECENT_PRODUCT_WINDOW_MS;
+}
+
 export function computeProductMetrics(
   products: ProductItem[],
   recentSavedProducts: ProductItem[]
