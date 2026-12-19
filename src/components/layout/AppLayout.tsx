@@ -73,8 +73,8 @@ export function AppLayout({
         <Suspense
           fallback={
             <aside
-              style={{ height: "calc(100vh - 4rem)" }}
-              className={`bg-white shrink-0 hidden lg:block print:hidden sticky top-16 self-start transition-[width] duration-300 ease-in-out ${
+              style={{ height: "calc(100vh - 3.5rem)" }}
+              className={`bg-white shrink-0 hidden lg:block print:hidden sticky top-14 self-start transition-[width] duration-300 ease-in-out ${
                 isDesktopSidebarOpen
                   ? "w-60 border-r border-slate-200/90"
                   : "w-0 border-r-0"

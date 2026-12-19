@@ -183,8 +183,8 @@ export function Sidebar({
       {/* Desktop Collapsible Sticky Sidebar (>= 1024px / lg:) */}
       <aside
         aria-hidden={!desktopOpen}
-        style={{ height: "calc(100vh - 4rem)" }}
-        className={`bg-white shrink-0 hidden lg:block print:hidden sticky top-16 self-start overflow-y-auto custom-scrollbar transition-[width,border-color] duration-300 ease-in-out ${
+        style={{ height: "calc(100vh - 3.5rem)" }}
+        className={`bg-white shrink-0 hidden lg:block print:hidden sticky top-14 self-start overflow-y-auto custom-scrollbar transition-[width,border-color] duration-300 ease-in-out ${
           desktopOpen
             ? "w-60 border-r border-slate-200/90"
             : "w-0 border-r-0 overflow-hidden"
@@ -205,7 +205,7 @@ export function Sidebar({
       <div
         aria-hidden="true"
         onClick={onCloseMobile}
-        className={`fixed inset-0 top-16 bg-slate-900/25 z-20 lg:hidden print:hidden transition-opacity duration-300 ${
+        className={`fixed inset-0 top-14 bg-slate-900/25 z-20 lg:hidden print:hidden transition-opacity duration-300 ${
           mobileOpen
             ? "opacity-100 pointer-events-auto"
             : "opacity-0 pointer-events-none"
@@ -213,7 +213,7 @@ export function Sidebar({
       />
       <aside
         aria-hidden={!mobileOpen}
-        className={`fixed top-16 bottom-0 left-0 z-30 w-60 bg-white border-r border-slate-200/90 p-4 shadow-lg lg:hidden print:hidden transition-transform duration-300 ease-in-out ${
+        className={`fixed top-14 bottom-0 left-0 z-30 w-60 bg-white border-r border-slate-200/90 p-4 shadow-lg lg:hidden print:hidden transition-transform duration-300 ease-in-out ${
           mobileOpen ? "translate-x-0 pointer-events-auto" : "-translate-x-full pointer-events-none"
         }`}
       >

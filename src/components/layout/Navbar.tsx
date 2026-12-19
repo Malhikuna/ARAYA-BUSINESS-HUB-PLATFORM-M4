@@ -38,7 +38,7 @@ export function Navbar({
   }, [isDropdownOpen]);
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200/90 px-3 sm:px-4 md:px-6 flex items-center justify-between gap-1.5 sm:gap-2 sticky top-0 z-30 print:hidden">
+    <header className="h-14 bg-white border-b border-slate-200/90 px-3 sm:px-4 md:px-6 flex items-center justify-between gap-1.5 sm:gap-2 sticky top-0 z-30 print:hidden">
       <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
         {onToggleSidebar && (
           <button
@@ -88,7 +88,7 @@ export function Navbar({
             aria-expanded={isDropdownOpen}
             aria-haspopup="true"
             title={`${profile.roleLabel} — Klik untuk mengganti role testing lokal`}
-            className="flex items-center gap-1.5 sm:gap-2 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl hover:bg-slate-100/90 transition-colors cursor-pointer select-none border border-transparent hover:border-slate-200 shrink-0"
+            className="flex items-center gap-1.5 sm:gap-2 px-1.5 sm:px-2.5 py-1 rounded-xl hover:bg-slate-100/90 transition-colors cursor-pointer select-none border border-transparent hover:border-slate-200 shrink-0"
             suppressHydrationWarning
           >
             <div className="hidden min-[390px]:flex w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#102a54] text-white items-center justify-center shrink-0">
@@ -106,7 +106,7 @@ export function Navbar({
           </button>
 
           {isDropdownOpen && (
-            <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50 animate-in fade-in zoom-in-95 duration-100">
               <div className="px-3 py-2 border-b border-slate-100 mb-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Simulasi Role (Testing Lokal)
