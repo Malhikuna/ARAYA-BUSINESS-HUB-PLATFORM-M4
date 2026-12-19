@@ -1,6 +1,71 @@
 export const openapiWorkflowPaths = {
+  "/service-requests": {
+    get: {
+      tags: ["Service Requests & Quotations"],
+      summary: "Daftar permintaan jasa partner (M4-US3)",
+      description: "Mengambil daftar permintaan jasa terisolasi per partner_id untuk Partner Jasa.",
+      operationId: "getServiceRequests",
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        { name: "status", in: "query", required: false, schema: { type: "string", enum: ["baru", "sudah_ditawarkan"] } },
+        { name: "search", in: "query", required: false, schema: { type: "string" } },
+        { name: "page", in: "query", required: false, schema: { type: "integer", default: 1 } },
+        { name: "limit", in: "query", required: false, schema: { type: "integer", default: 20 } },
+      ],
+      responses: {
+        "200": { description: "Daftar permintaan jasa berhasil diambil" },
+        "403": { description: "Hanya Partner Jasa yang diizinkan", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
+      },
+    },
+    post: {
+      tags: ["Service Requests & Quotations"],
+      summary: "Terima permintaan jasa baru dari Modul 5 (M4-US3)",
+      description: "Menerima pengajuan jasa dari Modul 5 (via X-Service-Key) atau Partner Jasa, lengkap dengan guard partner jasa & auto-upsert customer.",
+      operationId: "createServiceRequest",
+      security: [{ serviceKey: [] }, { bearerAuth: [] }],
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: { $ref: "#/components/schemas/ServiceRequestCreateRequest" } } },
+      },
+      responses: {
+        "201": { description: "Permintaan jasa berhasil disimpan" },
+        "422": { description: "Data permintaan jasa tidak valid", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
+      },
+    },
+  },
+  "/service-requests/{id}": {
+    get: {
+      tags: ["Service Requests & Quotations"],
+      summary: "Detail permintaan jasa by ID (M4-US3)",
+      operationId: "getServiceRequestById",
+      security: [{ bearerAuth: [] }],
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+      responses: {
+        "200": { description: "Detail permintaan jasa berhasil diambil" },
+        "404": { description: "Permintaan jasa tidak ditemukan", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
+      },
+    },
+  },
+  "/service-requests/simulate": {
+    post: {
+      tags: ["Service Requests & Quotations"],
+      summary: "Simulator permintaan jasa M5 (Dev/Testing only)",
+      description: "Endpoint simulator pengajuan form jasa dari Modul 5. Dinonaktifkan saat NODE_ENV=production.",
+      operationId: "simulateServiceRequest",
+      security: [{ bearerAuth: [] }, { serviceKey: [] }],
+      requestBody: {
+        required: false,
+        content: { "application/json": { schema: { $ref: "#/components/schemas/ServiceRequestCreateRequest" } } },
+      },
+      responses: {
+        "201": { description: "Simulasi permintaan jasa berhasil dibuat" },
+        "403": { description: "Dinonaktifkan pada produksi", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
+      },
+    },
+  },
   "/quotations": {
     get: {
+      tags: ["Service Requests & Quotations"],
       summary: "Daftar penawaran penjualan (M4-US2)",
       operationId: "getQuotations",
       security: [{ bearerAuth: [] }],
@@ -13,10 +78,7 @@ export const openapiWorkflowPaths = {
                 type: "object",
                 properties: {
                   success: { type: "boolean", example: true },
-                  data: {
-                    type: "array",
-                    items: { $ref: "#/components/schemas/QuotationData" },
-                  },
+                  data: { type: "array", items: { $ref: "#/components/schemas/QuotationData" } },
                 },
               },
             },
@@ -25,203 +87,141 @@ export const openapiWorkflowPaths = {
       },
     },
     post: {
+      tags: ["Service Requests & Quotations"],
       summary: "Buat draf penawaran baru (M4-US2)",
       operationId: "createQuotation",
       security: [{ bearerAuth: [] }],
       requestBody: {
         required: true,
-        content: {
-          "application/json": {
-            schema: { $ref: "#/components/schemas/QuotationCreateRequest" },
-          },
-        },
+        content: { "application/json": { schema: { $ref: "#/components/schemas/QuotationCreateRequest" } } },
       },
       responses: {
         "201": {
           description: "Penawaran berhasil dibuat",
-          content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/QuotationResponse" },
-            },
-          },
+          content: { "application/json": { schema: { $ref: "#/components/schemas/QuotationResponse" } } },
         },
+        "409": { description: "Permintaan jasa sudah memiliki penawaran aktif", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
       },
     },
   },
-  "/quotations/{id}/convert": {
-    post: {
-      summary: "Konversi penawaran ke tagihan invoice (M4-US2 / PRO-20)",
-      description: "Mengonversi penawaran berstatus 'disetujui' menjadi invoice 'belum_lunas' berkode lacak 8 digit.",
-      operationId: "convertQuotationToInvoice",
-      security: [{ bearerAuth: [] }],
-      parameters: [
-        { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
-      ],
-      responses: {
-        "201": {
-          description: "Invoice berhasil terbentuk dari penawaran",
-          content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/ConvertInvoiceResponse" },
-            },
-          },
-        },
-        "422": {
-          description: "Penawaran belum disetujui sehingga tidak dapat dikonversi",
-          content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/Error" },
-              example: {
-                success: false,
-                error: {
-                  code: "QUOTATION_NOT_APPROVED",
-                  message: "Penawaran belum disetujui dan tidak dapat dikonversi ke tagihan",
-                  fields: null,
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  },
-  "/invoices/{invoice_id}/payments": {
-    post: {
-      summary: "Mulai transaksi pembayaran invoice (Midtrans Sandbox Snap)",
-      operationId: "createInvoicePayment",
-      security: [{ bearerAuth: [] }],
-      parameters: [
-        { name: "invoice_id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
-      ],
-      responses: {
-        "201": {
-          description: "Snap token dan URL pembayaran berhasil diterbitkan",
-          content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/PaymentResponse" },
-            },
-          },
-        },
-      },
-    },
-  },
-  "/webhooks/payments/midtrans": {
-    post: {
-      summary: "Webhook notifikasi status pembayaran Midtrans (Publik)",
-      description: "Endpoint publik tanpa bearer JWT. Diverifikasi dengan signature SHA-512.",
-      operationId: "handleMidtransWebhook",
-      responses: {
-        "200": {
-          description: "Notifikasi berhasil diproses",
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                properties: {
-                  success: { type: "boolean", example: true },
-                  data: {
-                    type: "object",
-                    properties: { received: { type: "boolean", example: true } },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  },
-  "/customers": {
+  "/quotations/{id}": {
     get: {
-      summary: "Daftar pelanggan aktif (M4-US1)",
-      operationId: "getCustomers",
+      tags: ["Service Requests & Quotations"],
+      summary: "Detail penawaran by ID (M4-US2)",
+      operationId: "getQuotationById",
       security: [{ bearerAuth: [] }],
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
       responses: {
-        "200": {
-          description: "Daftar pelanggan berhasil diambil",
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                properties: {
-                  success: { type: "boolean", example: true },
-                  data: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      properties: {
-                        id: { type: "string", format: "uuid" },
-                        name: { type: "string", example: "Budi Santoso" },
-                        email: { type: "string", nullable: true, example: "budi@example.com" },
-                        phone: { type: "string", example: "+6281234567890" },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
+        "200": { description: "Detail penawaran berhasil diambil" },
+        "404": { description: "Penawaran tidak ditemukan", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
       },
     },
-    post: {
-      summary: "Registrasi pelanggan baru (M4-US1)",
-      operationId: "createCustomer",
+    put: {
+      tags: ["Service Requests & Quotations"],
+      summary: "Perbarui draf penawaran (M4-US2)",
+      operationId: "updateQuotation",
       security: [{ bearerAuth: [] }],
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: { $ref: "#/components/schemas/QuotationCreateRequest" } } },
+      },
+      responses: {
+        "200": { description: "Penawaran berhasil diperbarui" },
+      },
+    },
+  },
+  "/quotations/{id}/send": {
+    post: {
+      tags: ["Service Requests & Quotations"],
+      summary: "Kirim penawaran ke pelanggan via WhatsApp (alias v4.2)",
+      operationId: "sendQuotation",
+      security: [{ bearerAuth: [] }],
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+      responses: {
+        "200": { description: "Status penawaran berubah menjadi terkirim & link WA siap" },
+      },
+    },
+  },
+  "/quotations/{id}/send-whatsapp": {
+    post: {
+      tags: ["Service Requests & Quotations"],
+      summary: "Kirim penawaran via WhatsApp (M4-US2)",
+      operationId: "sendQuotationWhatsApp",
+      security: [{ bearerAuth: [] }],
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+      responses: {
+        "200": { description: "Penawaran terkirim via WhatsApp" },
+      },
+    },
+  },
+  "/quotations/{id}/approve": {
+    post: {
+      tags: ["Service Requests & Quotations"],
+      summary: "Tandai penawaran disetujui (M4-US2)",
+      operationId: "approveQuotation",
+      security: [{ bearerAuth: [] }],
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+      responses: {
+        "200": { description: "Penawaran berhasil ditandai disetujui" },
+      },
+    },
+  },
+  "/quotations/{id}/status": {
+    patch: {
+      tags: ["Service Requests & Quotations"],
+      summary: "Ubah status penawaran (M4-US2)",
+      operationId: "updateQuotationStatus",
+      security: [{ bearerAuth: [] }],
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
       requestBody: {
         required: true,
         content: {
           "application/json": {
             schema: {
               type: "object",
-              required: ["name", "phone"],
-              properties: {
-                name: { type: "string", example: "Budi Santoso" },
-                email: { type: "string", nullable: true, example: "budi@example.com" },
-                phone: { type: "string", example: "+6281234567890" },
-              },
+              required: ["status"],
+              properties: { status: { type: "string", enum: ["draf", "terkirim", "disetujui", "ditolak"] } },
             },
           },
         },
       },
       responses: {
+        "200": { description: "Status penawaran berhasil diperbarui" },
+      },
+    },
+  },
+  "/quotations/{id}/convert": {
+    post: {
+      tags: ["Service Requests & Quotations"],
+      summary: "Konversi penawaran ke tagihan invoice + order (M4-US2 / PRO-308)",
+      description: "Mengonversi penawaran berstatus 'disetujui' menjadi invoice 'belum_lunas' berkode lacak 8 digit dan order berstatus 'baru'.",
+      operationId: "convertQuotationToInvoice",
+      security: [{ bearerAuth: [] }],
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+      responses: {
         "201": {
-          description: "Pelanggan berhasil terdaftar",
+          description: "Invoice & Order berhasil terbentuk dari penawaran",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/ConvertInvoiceResponse" } } },
+        },
+        "422": {
+          description: "Penawaran belum disetujui sehingga tidak dapat dikonversi",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
         },
       },
     },
   },
-  "/events": {
-    post: {
-      summary: "Event bus antarmodul (Kontrak K-09, order.paid / order.cancelled)",
-      description: "Mengirimkan atau menerima notifikasi status pesanan lunas antarmodul.",
-      operationId: "handleModuleEvent",
-      security: [{ serviceKey: [] }],
-      requestBody: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: { $ref: "#/components/schemas/EventPayload" },
-          },
-        },
-      },
+  "/quotations/{id}/pdf": {
+    get: {
+      tags: ["Service Requests & Quotations"],
+      summary: "Unduh PDF penawaran (M4-US2)",
+      operationId: "downloadQuotationPdf",
+      security: [{ bearerAuth: [] }],
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
       responses: {
         "200": {
-          description: "Event diterima dan diproses",
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                properties: {
-                  success: { type: "boolean", example: true },
-                  data: {
-                    type: "object",
-                    properties: { received: { type: "boolean", example: true } },
-                  },
-                },
-              },
-            },
-          },
+          description: "File PDF penawaran",
+          content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
         },
       },
     },
