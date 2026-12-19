@@ -20,7 +20,12 @@ import {
 } from "@/lib/data/mock-products";
 import { ProductItem, BusinessMode } from "@/types/product";
 import { downloadProductReportPdf } from "@/lib/export-product-pdf";
-import { filterAndSortProducts, computeProductMetrics, resolveCatalogBusinessMode } from "@/lib/product-filter";
+import {
+  filterAndSortProducts,
+  computeProductMetrics,
+  isRecentProductItem,
+  resolveCatalogBusinessMode,
+} from "@/lib/product-filter";
 import { formatTanggalWaktu } from "@/lib/format";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { FormAlertBanner } from "@/components/common/FormAlertBanner";
@@ -39,12 +44,18 @@ const ITEMS_PER_PAGE = 10;
 let cachedProductClock = 0;
 
 function subscribeToProductClock(callback: () => void) {
-  cachedProductClock = Date.now();
-  const interval = setInterval(() => {
+  const syncClock = () => {
     cachedProductClock = Date.now();
     callback();
-  }, 60000);
-  return () => clearInterval(interval);
+  };
+  cachedProductClock = Date.now();
+  queueMicrotask(syncClock);
+  window.addEventListener("araya-product-storage-update", syncClock);
+  const interval = setInterval(syncClock, 60000);
+  return () => {
+    clearInterval(interval);
+    window.removeEventListener("araya-product-storage-update", syncClock);
+  };
 }
 
 function getProductClockSnapshot(): number {
@@ -225,17 +236,6 @@ export default function ProdukPage() {
     return deletedProductIds.length > 0 ? afterUpdates.filter((item) => !deletedProductIds.includes(item.id)) : afterUpdates;
   }, [rawDbSynced, savedProducts, updatedProducts, deletedProductIds]);
 
-  const recentSavedProducts = useMemo(() => {
-    if (currentTime === 0) return [];
-    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
-    return savedProducts.filter((item) => {
-      if (deletedProductIds.includes(item.id)) return false;
-      if (!item.createdAt) return false;
-      const createdTime = new Date(item.createdAt).getTime();
-      return !isNaN(createdTime) && currentTime >= createdTime && currentTime - createdTime < ONE_DAY_MS;
-    });
-  }, [savedProducts, deletedProductIds, currentTime]);
-
   const roleScopedProducts = useMemo(() => {
     return products.filter((item) => {
       if (businessMode === "Produk" && item.category !== "Produk") return false;
@@ -251,6 +251,11 @@ export default function ProdukPage() {
     });
   }, [products, businessMode, activePartnerId]);
 
+  const recentSavedProducts = useMemo(() => {
+    if (currentTime === 0) return [];
+    return roleScopedProducts.filter((item) => isRecentProductItem(item.createdAt, currentTime));
+  }, [roleScopedProducts, currentTime]);
+
   const metrics = useMemo(() => computeProductMetrics(roleScopedProducts, recentSavedProducts), [roleScopedProducts, recentSavedProducts]);
 
   const filteredProducts = useMemo(() => {
@@ -263,8 +268,9 @@ export default function ProdukPage() {
       selectedUnit: "Semua satuan",
       selectedPrice,
       selectedPartnerId: activeRole === "ADMIN" ? selectedPartnerId : activePartnerId,
+      nowMs: currentTime,
     });
-  }, [products, businessMode, searchTerm, selectedCategory, selectedStatus, selectedStock, selectedPrice, activeRole, selectedPartnerId, activePartnerId]);
+  }, [products, businessMode, searchTerm, selectedCategory, selectedStatus, selectedStock, selectedPrice, activeRole, selectedPartnerId, activePartnerId, currentTime]);
 
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE) || 1;
   const safeCurrentPage = Math.min(currentPage, totalPages);
