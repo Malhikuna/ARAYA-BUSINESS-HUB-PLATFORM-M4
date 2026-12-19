@@ -1,6 +1,9 @@
 import { openapiSchemas } from "./openapi-schemas";
+import { openapiSchemasV42 } from "./openapi-schemas-v42";
+import { openapiAuthPaths } from "./openapi-paths-auth";
 import { openapiCorePaths } from "./openapi-paths-core";
 import { openapiWorkflowPaths } from "./openapi-paths-workflow";
+import { openapiOrdersPaths } from "./openapi-paths-orders";
 
 /**
  * OpenAPI 3.0.3 Specification for Araya Business Hub - Modul 4 (Penawaran & Tagihan Penjualan)
@@ -14,6 +17,13 @@ export const openapiSpec = {
       "Spesifikasi resmi API dan Event komunikasi antarmodul untuk Modul 4 (Penawaran & Tagihan Penjualan) Araya Business Hub Platform.\n",
     version: "4.2.0",
   },
+  tags: [
+    { name: "Auth & Partner", description: "Autentikasi Modul 1 dan sinkronisasi partner Modul 3" },
+    { name: "Master & Dashboard", description: "Master produk/jasa, pelanggan, dan ringkasan dashboard" },
+    { name: "Service Requests & Quotations", description: "Alur permintaan jasa M5->M4 dan penawaran" },
+    { name: "Invoices, Orders & Tracking", description: "Tagihan invoice, pesanan, status order, checkout M5, dan pelacakan" },
+    { name: "Webhooks & Events", description: "Webhook pembayaran Midtrans dan kompatibilitas kontrak lama" },
+  ],
   servers: [
     {
       url: "/api/m4/v1",
@@ -43,10 +53,15 @@ export const openapiSpec = {
         description: "Kunci modul untuk komunikasi antarmodul tanpa pengguna",
       },
     },
-    schemas: openapiSchemas,
+    schemas: {
+      ...openapiSchemas,
+      ...openapiSchemasV42,
+    },
   },
   paths: {
+    ...openapiAuthPaths,
     ...openapiCorePaths,
     ...openapiWorkflowPaths,
+    ...openapiOrdersPaths,
   },
 };
