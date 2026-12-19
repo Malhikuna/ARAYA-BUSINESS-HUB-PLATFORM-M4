@@ -59,7 +59,7 @@ export function ToastNotification({
   const isAlert = variant !== "success";
 
   return (
-    <div className="fixed top-20 right-4 sm:right-6 md:right-8 z-50 pointer-events-auto w-[calc(100vw-2rem)] max-w-sm sm:max-w-md transition-all">
+    <div className="fixed top-18 right-4 sm:right-6 md:right-8 z-50 pointer-events-auto w-[calc(100vw-2rem)] max-w-sm sm:max-w-md transition-all">
       <div
         role={isAlert ? "alert" : "status"}
         aria-live={isAlert ? "assertive" : "polite"}
