@@ -22,25 +22,25 @@ const PUBLIC_ROUTE_PATTERNS: RegExp[] = [
   /^\/api-docs$/,
 ];
 
-// Pemetaan 15 permission m4.* resmi dari JWT Modul 1 v1.1.0 ke rute API M4
+// Pemetaan permission resmi Modul 1 (Kontrak RBAC v1.1 domain billing.<entitas-tunggal>.<aksi> & legacy m4.*)
 const ROUTE_PERMISSION_RULES: PermissionRule[] = [
-  { pattern: /^\/api\/(?:m4\/)?v1\/quotations\/[^/]+\/approve$/, methods: ['POST'], anyOf: ['m4.quotations.approve', 'm4.quotations.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/quotations\/[^/]+\/send-whatsapp$/, methods: ['POST'], anyOf: ['m4.quotations.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/quotations\/[^/]+\/status$/, methods: ['PATCH', 'POST'], anyOf: ['m4.quotations.approve', 'm4.quotations.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/quotations\/[^/]+\/convert$/, methods: ['POST'], anyOf: ['m4.invoices.manage', 'm4.quotations.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/quotations(?:\/.*)?$/, methods: ['GET'], anyOf: ['m4.quotations.read', 'm4.quotations.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/quotations(?:\/.*)?$/, methods: ['POST', 'PUT', 'PATCH', 'DELETE'], anyOf: ['m4.quotations.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/invoices\/[^/]+\/payments(?:\/.*)?$/, methods: ['POST', 'PATCH'], anyOf: ['m4.payments.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/invoices(?:\/.*)?$/, methods: ['GET'], anyOf: ['m4.invoices.read', 'm4.invoices.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/invoices(?:\/.*)?$/, methods: ['POST', 'PUT', 'PATCH', 'DELETE'], anyOf: ['m4.invoices.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/orders(?:\/.*)?$/, methods: ['GET'], anyOf: ['m4.orders.read', 'm4.orders.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/orders(?:\/.*)?$/, methods: ['POST'], anyOf: ['m4.orders.create', 'm4.orders.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/orders(?:\/.*)?$/, methods: ['PUT', 'PATCH', 'DELETE'], anyOf: ['m4.orders.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/products(?:\/.*)?$/, methods: ['GET'], anyOf: ['m4.products.read', 'm4.products.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/products(?:\/.*)?$/, methods: ['POST', 'PUT', 'PATCH', 'DELETE'], anyOf: ['m4.products.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/customers(?:\/.*)?$/, methods: ['GET'], anyOf: ['m4.customers.read', 'm4.customers.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/customers(?:\/.*)?$/, methods: ['POST', 'PUT', 'PATCH', 'DELETE'], anyOf: ['m4.customers.manage'] },
-  { pattern: /^\/api\/(?:m4\/)?v1\/dashboard-summary(?:\/.*)?$/, methods: ['GET'], anyOf: ['m4.reports.read'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/quotations\/[^/]+\/approve$/, methods: ['POST'], anyOf: ['billing.quotation.approve', 'billing.quotation.manage', 'm4.quotations.approve', 'm4.quotations.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/quotations\/[^/]+\/send-whatsapp$/, methods: ['POST'], anyOf: ['billing.quotation.manage', 'm4.quotations.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/quotations\/[^/]+\/status$/, methods: ['PATCH', 'POST'], anyOf: ['billing.quotation.approve', 'billing.quotation.manage', 'm4.quotations.approve', 'm4.quotations.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/quotations\/[^/]+\/convert$/, methods: ['POST'], anyOf: ['billing.invoice.manage', 'billing.quotation.manage', 'm4.invoices.manage', 'm4.quotations.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/quotations(?:\/.*)?$/, methods: ['GET'], anyOf: ['billing.quotation.view', 'billing.quotation.manage', 'm4.quotations.read', 'm4.quotations.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/quotations(?:\/.*)?$/, methods: ['POST', 'PUT', 'PATCH', 'DELETE'], anyOf: ['billing.quotation.manage', 'm4.quotations.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/invoices\/[^/]+\/payments(?:\/.*)?$/, methods: ['POST', 'PATCH'], anyOf: ['billing.payment.manage', 'm4.payments.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/invoices(?:\/.*)?$/, methods: ['GET'], anyOf: ['billing.invoice.view', 'billing.invoice.manage', 'm4.invoices.read', 'm4.invoices.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/invoices(?:\/.*)?$/, methods: ['POST', 'PUT', 'PATCH', 'DELETE'], anyOf: ['billing.invoice.manage', 'm4.invoices.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/orders(?:\/.*)?$/, methods: ['GET'], anyOf: ['billing.order.view', 'billing.order.manage', 'm4.orders.read', 'm4.orders.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/orders(?:\/.*)?$/, methods: ['POST'], anyOf: ['billing.order.create', 'billing.order.manage', 'm4.orders.create', 'm4.orders.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/orders(?:\/.*)?$/, methods: ['PUT', 'PATCH', 'DELETE'], anyOf: ['billing.order.manage', 'm4.orders.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/products(?:\/.*)?$/, methods: ['GET'], anyOf: ['billing.product.view', 'billing.product.manage', 'm4.products.read', 'm4.products.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/products(?:\/.*)?$/, methods: ['POST', 'PUT', 'PATCH', 'DELETE'], anyOf: ['billing.product.manage', 'm4.products.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/customers(?:\/.*)?$/, methods: ['GET'], anyOf: ['billing.customer.view', 'billing.customer.manage', 'm4.customers.read', 'm4.customers.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/customers(?:\/.*)?$/, methods: ['POST', 'PUT', 'PATCH', 'DELETE'], anyOf: ['billing.customer.manage', 'm4.customers.manage'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/dashboard-summary(?:\/.*)?$/, methods: ['GET'], anyOf: ['billing.report.view', 'm4.reports.read'] },
 ];
 
 // Matriks otorisasi berbasis peran (RBAC) per rute API (mendukung prefix /api/m4/v1 dan /api/v1)
