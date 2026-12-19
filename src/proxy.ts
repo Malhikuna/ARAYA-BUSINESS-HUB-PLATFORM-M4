@@ -12,6 +12,24 @@ import { createAuthErrorResponse, generateTraceId } from './lib/auth/response';
 
 const SERVICE_KEY_EXPECTED = process.env.SERVICE_KEY || 'araya-m4-service-key-2026';
 
+// PRD Bab 6.1: X-Service-Key hanya diizinkan pada endpoint lintas modul (M2/M5/event), bukan CRUD master back-office.
+const SERVICE_KEY_ALLOWED_RULES: Array<{ pattern: RegExp; methods?: string[] }> = [
+  { pattern: /^\/api\/(?:m4\/)?v1\/checkouts?(?:\/.*)?$/, methods: ['POST'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/service-requests\/?$/, methods: ['POST'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/track(?:\/.*)?$/, methods: ['GET', 'POST'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/dashboard-summary(?:\/.*)?$/, methods: ['GET'] },
+  { pattern: /^\/api\/(?:m4\/)?v1\/events(?:\/.*)?$/ },
+];
+
+function isServiceKeyAllowed(pathname: string, method: string): boolean {
+  const upperMethod = method.toUpperCase();
+  return SERVICE_KEY_ALLOWED_RULES.some(
+    (rule) =>
+      rule.pattern.test(pathname) &&
+      (!rule.methods || rule.methods.includes(upperMethod))
+  );
+}
+
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
@@ -66,9 +84,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return applyCorsHeaders(NextResponse.next(), traceId);
   }
 
-  // 2. Cek panggilan antarmodul tanpa pengguna via X-Service-Key (Panduan Integrasi Hal. 3)
+  // 2. Cek panggilan antarmodul tanpa pengguna via X-Service-Key hanya untuk rute lintas modul (PRD Bab 6.1)
   const serviceKey = request.headers.get('x-service-key');
-  if (serviceKey) {
+  if (serviceKey && isServiceKeyAllowed(pathname, request.method)) {
     if (serviceKey === SERVICE_KEY_EXPECTED || process.env.NODE_ENV !== 'production') {
       const requestHeaders = new Headers(request.headers);
       requestHeaders.set('x-caller-type', 'service');

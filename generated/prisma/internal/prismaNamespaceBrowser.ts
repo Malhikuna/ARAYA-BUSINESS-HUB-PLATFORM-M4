@@ -57,6 +57,8 @@ export const ModelName = {
   document_sequences: 'document_sequences',
   invoice_items: 'invoice_items',
   invoices: 'invoices',
+  payments: 'payments',
+  webhook_events: 'webhook_events',
   order_items: 'order_items',
   orders: 'orders',
   products_services: 'products_services',
@@ -84,6 +86,7 @@ export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof
 export const Partner_profilesScalarFieldEnum = {
   partner_id: 'partner_id',
   user_id: 'user_id',
+  nama_usaha: 'nama_usaha',
   tipe_usaha: 'tipe_usaha',
   is_verified: 'is_verified',
   created_at: 'created_at',
@@ -95,9 +98,10 @@ export type Partner_profilesScalarFieldEnum = (typeof Partner_profilesScalarFiel
 
 export const Service_requestsScalarFieldEnum = {
   id: 'id',
+  request_number: 'request_number',
   partner_id: 'partner_id',
   customer_id: 'customer_id',
-  customer_user_id: 'customer_user_id',
+  product_service_id: 'product_service_id',
   customer_name: 'customer_name',
   customer_email: 'customer_email',
   customer_phone: 'customer_phone',
@@ -113,7 +117,7 @@ export type Service_requestsScalarFieldEnum = (typeof Service_requestsScalarFiel
 
 export const CustomersScalarFieldEnum = {
   id: 'id',
-  user_id: 'user_id',
+  partner_id: 'partner_id',
   name: 'name',
   email: 'email',
   phone: 'phone',
@@ -157,6 +161,7 @@ export type Invoice_itemsScalarFieldEnum = (typeof Invoice_itemsScalarFieldEnum)
 export const InvoicesScalarFieldEnum = {
   id: 'id',
   invoice_number: 'invoice_number',
+  tracking_code: 'tracking_code',
   quotation_id: 'quotation_id',
   order_id: 'order_id',
   customer_id: 'customer_id',
@@ -169,13 +174,61 @@ export const InvoicesScalarFieldEnum = {
   tax_amount: 'tax_amount',
   total_amount: 'total_amount',
   paid_at: 'paid_at',
+  sent_at: 'sent_at',
   payment_method: 'payment_method',
   snap_token: 'snap_token',
+  shipping_address: 'shipping_address',
   created_at: 'created_at',
   updated_at: 'updated_at'
 } as const
 
 export type InvoicesScalarFieldEnum = (typeof InvoicesScalarFieldEnum)[keyof typeof InvoicesScalarFieldEnum]
+
+
+export const PaymentsScalarFieldEnum = {
+  id: 'id',
+  invoice_id: 'invoice_id',
+  provider: 'provider',
+  midtrans_order_id: 'midtrans_order_id',
+  transaction_id: 'transaction_id',
+  amount: 'amount',
+  status: 'status',
+  fraud_status: 'fraud_status',
+  payment_type: 'payment_type',
+  snap_token: 'snap_token',
+  redirect_url: 'redirect_url',
+  paid_at: 'paid_at',
+  expired_at: 'expired_at',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+} as const
+
+export type PaymentsScalarFieldEnum = (typeof PaymentsScalarFieldEnum)[keyof typeof PaymentsScalarFieldEnum]
+
+
+export const Webhook_eventsScalarFieldEnum = {
+  id: 'id',
+  event_key: 'event_key',
+  provider: 'provider',
+  invoice_id: 'invoice_id',
+  payment_id: 'payment_id',
+  midtrans_order_id: 'midtrans_order_id',
+  transaction_id: 'transaction_id',
+  transaction_status: 'transaction_status',
+  fraud_status: 'fraud_status',
+  status_code: 'status_code',
+  gross_amount: 'gross_amount',
+  payment_type: 'payment_type',
+  signature_key: 'signature_key',
+  signature_valid: 'signature_valid',
+  processing_status: 'processing_status',
+  raw_payload: 'raw_payload',
+  error_message: 'error_message',
+  processed_at: 'processed_at',
+  created_at: 'created_at'
+} as const
+
+export type Webhook_eventsScalarFieldEnum = (typeof Webhook_eventsScalarFieldEnum)[keyof typeof Webhook_eventsScalarFieldEnum]
 
 
 export const Order_itemsScalarFieldEnum = {
@@ -205,6 +258,7 @@ export const OrdersScalarFieldEnum = {
   discount_amount: 'discount_amount',
   tax_amount: 'tax_amount',
   total_amount: 'total_amount',
+  shipping_address: 'shipping_address',
   created_at: 'created_at',
   status_updated_at: 'status_updated_at'
 } as const
@@ -293,6 +347,13 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -307,4 +368,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

@@ -11,6 +11,7 @@ import {
   createProduct,
   normalizeProductType,
   ProductValidationError,
+  ProductUnprocessableError,
   DuplicateSkuError,
 } from '@/lib/services/product.service';
 
@@ -22,11 +23,22 @@ export async function GET(request: Request) {
     const search = searchParams.get('search') || undefined;
     const rawType = searchParams.get('type') || undefined;
     const is_active = searchParams.get('is_active') || undefined;
+    const queryPartnerId = searchParams.get('partner_id') || undefined;
     const page = searchParams.get('page') ? Number(searchParams.get('page')) : undefined;
     const limit = searchParams.get('limit') ? Number(searchParams.get('limit')) : undefined;
 
     let effectiveType = rawType;
-    const { user, bearerToken } = await resolveRequestAuthUser(request);
+    let effectivePartnerId = queryPartnerId;
+    const { user, bearerToken, invalidToken } = await resolveRequestAuthUser(request);
+
+    if (invalidToken) {
+      return createAuthErrorResponse(
+        'UNAUTHENTICATED',
+        'Token otentikasi tidak valid atau telah kedaluwarsa.',
+        traceId,
+        401
+      );
+    }
 
     if (user && isPartnerRole(user.role)) {
       const profile = await resolveAndVerifyPartnerProfile(user, { bearerToken });
@@ -45,9 +57,21 @@ export async function GET(request: Request) {
         );
       }
       effectiveType = allowedType;
+      // BR-03 & NFR-01: Partner hanya boleh melihat katalog milik partner_id-nya sendiri
+      effectivePartnerId = profile.partner_id;
     }
 
-    const result = await getProducts({ search, type: effectiveType, is_active, page, limit });
+    // Kontrak K-05 / PRD Bab 6.2: akses publik tanpa login hanya mengembalikan katalog aktif
+    const effectiveIsActive = !user ? 'true' : is_active;
+
+    const result = await getProducts({
+      search,
+      type: effectiveType,
+      is_active: effectiveIsActive,
+      partner_id: effectivePartnerId,
+      page,
+      limit,
+    });
 
     return NextResponse.json(
       {
@@ -78,7 +102,7 @@ export async function POST(request: Request) {
       return createAuthErrorResponse('INVALID_BODY', 'Payload request body wajib berupa JSON yang valid.', traceId, 400);
     }
 
-    const auth = await authorizePartnerOrAdmin(request, { traceId });
+    const auth = await authorizePartnerOrAdmin(request, { traceId, requireAuth: true });
     if (!auth.ok) {
       return auth.response;
     }
@@ -88,22 +112,27 @@ export async function POST(request: Request) {
       const rawType = (body as Record<string, unknown>).type;
       if (typeof rawType === 'string' && rawType.trim()) {
         const normalized = normalizeProductType(rawType);
-        if (['PRODUCT', 'SERVICE', 'ASSET'].includes(normalized) && normalized !== expectedType) {
-          return createAuthErrorResponse(
-            'FORBIDDEN',
-            `Partner ${auth.partnerProfile.tipe_usaha} tidak diizinkan membuat item bertipe ${normalized}.`,
-            traceId,
-            403
-          );
+        if (['PRODUCT', 'SERVICE'].includes(normalized) && normalized !== expectedType) {
+          const message =
+            auth.partnerProfile.tipe_usaha === 'jasa'
+              ? 'Akun Partner Jasa hanya dapat menambahkan item bertipe layanan jasa.'
+              : 'Akun Partner Produk hanya dapat menambahkan item bertipe produk barang.';
+          return createAuthErrorResponse('FORBIDDEN', message, traceId, 403);
         }
       }
     }
 
-    const product = await createProduct(body, auth.partnerProfile?.partner_id);
+    const product = await createProduct(body, auth.partnerProfile?.partner_id, {
+      isAdmin: auth.isAdmin,
+    });
     return createSuccessResponse(product, 201, traceId);
   } catch (error) {
     if (error instanceof ProductValidationError) {
-      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 400, error.fields);
+      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 422, error.fields);
+    }
+
+    if (error instanceof ProductUnprocessableError) {
+      return createAuthErrorResponse(error.code, error.message, traceId, 422, error.fields);
     }
 
     if (error instanceof DuplicateSkuError) {

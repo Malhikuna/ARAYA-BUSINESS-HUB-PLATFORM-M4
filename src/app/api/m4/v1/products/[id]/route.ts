@@ -13,6 +13,7 @@ import {
   normalizeProductType,
   ProductNotFoundError,
   ProductValidationError,
+  ProductUnprocessableError,
   DuplicateSkuError,
   ProductHasTransactionsError,
 } from '@/lib/services/product.service';
@@ -26,17 +27,44 @@ export async function GET(request: Request, { params }: RouteParams) {
 
   try {
     const { id } = await params;
-    const { user, bearerToken } = await resolveRequestAuthUser(request);
+    const { user, bearerToken, invalidToken } = await resolveRequestAuthUser(request);
+
+    if (invalidToken) {
+      return createAuthErrorResponse(
+        'UNAUTHENTICATED',
+        'Token otentikasi tidak valid atau telah kedaluwarsa.',
+        traceId,
+        401
+      );
+    }
 
     let expectedType: string | null = null;
+    let expectedPartnerId: string | null = null;
     if (user && isPartnerRole(user.role)) {
       const profile = await resolveAndVerifyPartnerProfile(user, { bearerToken });
       expectedType = profile.tipe_usaha === 'jasa' ? 'SERVICE' : 'PRODUCT';
+      expectedPartnerId = profile.partner_id;
     }
 
     const product = await getProductById(id);
+    if (!user && !product.is_active) {
+      return createAuthErrorResponse('PRODUCT_NOT_FOUND', `Produk atau jasa dengan ID '${id}' tidak ditemukan.`, traceId, 404);
+    }
     if (expectedType && product.type !== expectedType) {
-      return createAuthErrorResponse('FORBIDDEN', 'Akses item lintas tipe usaha tidak diizinkan.', traceId, 403);
+      const message =
+        product.type === 'SERVICE'
+          ? 'Item ini merupakan layanan jasa dan hanya dapat diakses oleh akun Partner Jasa.'
+          : 'Item ini merupakan produk barang dan hanya dapat diakses oleh akun Partner Produk.';
+      return createAuthErrorResponse('FORBIDDEN', message, traceId, 403);
+    }
+    if (expectedPartnerId && product.partner_id !== expectedPartnerId) {
+      const itemLabel = product.type === 'SERVICE' ? 'layanan jasa' : 'produk';
+      return createAuthErrorResponse(
+        'FORBIDDEN',
+        `Anda tidak memiliki izin untuk mengakses ${itemLabel} milik partner lain.`,
+        traceId,
+        403
+      );
     }
 
     return createSuccessResponse(product, 200, traceId);
@@ -64,28 +92,40 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       return createAuthErrorResponse('INVALID_BODY', 'Payload request body wajib berupa JSON yang valid.', traceId, 400);
     }
 
-    const auth = await authorizePartnerOrAdmin(request, { traceId });
+    const auth = await authorizePartnerOrAdmin(request, { traceId, requireAuth: true });
     if (!auth.ok) {
       return auth.response;
     }
 
     if (auth.partnerProfile) {
       const existing = await getProductById(id);
+      const expectedType = auth.partnerProfile.tipe_usaha === 'jasa' ? 'SERVICE' : 'PRODUCT';
+      if (existing.type !== expectedType) {
+        const message =
+          existing.type === 'SERVICE'
+            ? 'Item ini merupakan layanan jasa dan tidak dapat diubah oleh akun Partner Produk.'
+            : 'Item ini merupakan produk barang dan tidak dapat diubah oleh akun Partner Jasa.';
+        return createAuthErrorResponse('FORBIDDEN', message, traceId, 403);
+      }
       if (existing.partner_id !== auth.partnerProfile.partner_id) {
-        return createAuthErrorResponse('FORBIDDEN', 'Anda tidak memiliki akses ke produk/jasa partner lain.', traceId, 403);
+        const itemLabel = existing.type === 'SERVICE' ? 'layanan jasa' : 'produk';
+        return createAuthErrorResponse(
+          'FORBIDDEN',
+          `Anda tidak memiliki izin untuk mengubah ${itemLabel} milik partner lain.`,
+          traceId,
+          403
+        );
       }
 
-      const expectedType = auth.partnerProfile.tipe_usaha === 'jasa' ? 'SERVICE' : 'PRODUCT';
       const rawType = (body as Record<string, unknown>).type;
       if (typeof rawType === 'string' && rawType.trim()) {
         const normalized = normalizeProductType(rawType);
-        if (['PRODUCT', 'SERVICE', 'ASSET'].includes(normalized) && normalized !== expectedType) {
-          return createAuthErrorResponse(
-            'FORBIDDEN',
-            `Partner ${auth.partnerProfile.tipe_usaha} tidak diizinkan mengubah tipe item menjadi ${normalized}.`,
-            traceId,
-            403
-          );
+        if (['PRODUCT', 'SERVICE'].includes(normalized) && normalized !== expectedType) {
+          const message =
+            auth.partnerProfile.tipe_usaha === 'jasa'
+              ? 'Akun Partner Jasa hanya dapat mengelola item bertipe layanan jasa.'
+              : 'Akun Partner Produk hanya dapat mengelola item bertipe produk barang.';
+          return createAuthErrorResponse('FORBIDDEN', message, traceId, 403);
         }
       }
     }
@@ -98,7 +138,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
 
     if (error instanceof ProductValidationError) {
-      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 400, error.fields);
+      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 422, error.fields);
+    }
+
+    if (error instanceof ProductUnprocessableError) {
+      return createAuthErrorResponse(error.code, error.message, traceId, 422, error.fields);
     }
 
     if (error instanceof DuplicateSkuError) {
@@ -120,15 +164,29 @@ export async function DELETE(request: Request, { params }: RouteParams) {
 
   try {
     const { id } = await params;
-    const auth = await authorizePartnerOrAdmin(request, { traceId });
+    const auth = await authorizePartnerOrAdmin(request, { traceId, requireAuth: true });
     if (!auth.ok) {
       return auth.response;
     }
 
     if (auth.partnerProfile) {
       const existing = await getProductById(id);
+      const expectedType = auth.partnerProfile.tipe_usaha === 'jasa' ? 'SERVICE' : 'PRODUCT';
+      if (existing.type !== expectedType) {
+        const message =
+          existing.type === 'SERVICE'
+            ? 'Item ini merupakan layanan jasa dan tidak dapat dihapus oleh akun Partner Produk.'
+            : 'Item ini merupakan produk barang dan tidak dapat dihapus oleh akun Partner Jasa.';
+        return createAuthErrorResponse('FORBIDDEN', message, traceId, 403);
+      }
       if (existing.partner_id !== auth.partnerProfile.partner_id) {
-        return createAuthErrorResponse('FORBIDDEN', 'Anda tidak memiliki akses menghapus produk/jasa partner lain.', traceId, 403);
+        const itemLabel = existing.type === 'SERVICE' ? 'layanan jasa' : 'produk';
+        return createAuthErrorResponse(
+          'FORBIDDEN',
+          `Anda tidak memiliki izin untuk menghapus ${itemLabel} milik partner lain.`,
+          traceId,
+          403
+        );
       }
     }
 

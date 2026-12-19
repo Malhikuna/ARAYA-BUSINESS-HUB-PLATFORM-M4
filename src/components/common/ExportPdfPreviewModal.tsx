@@ -34,6 +34,10 @@ export interface ExportPdfPreviewModalProps {
   totalItems: number;
   itemLabel: string;
   rowsPerPage?: number;
+  footerNote?: {
+    title: string;
+    body: string;
+  };
   onClose: () => void;
   onConfirmDownload: () => void;
 }
@@ -51,6 +55,7 @@ export function ExportPdfPreviewModal({
   totalItems,
   itemLabel,
   rowsPerPage = 12,
+  footerNote,
   onClose,
   onConfirmDownload,
 }: ExportPdfPreviewModalProps) {
@@ -107,6 +112,7 @@ export function ExportPdfPreviewModal({
             onClick={onClose}
             aria-label="Tutup pratinjau PDF"
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            suppressHydrationWarning
           >
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
@@ -155,7 +161,7 @@ export function ExportPdfPreviewModal({
 
               {/* Kotak Ringkasan Metrik (Hanya di Halaman 1 seperti dokumen PDF asli) */}
               {safePage === 1 && summaryCards.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className={`grid grid-cols-1 ${summaryCards.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"} gap-3`}>
                   {summaryCards.map((card) => (
                     <div
                       key={card.label}
@@ -214,11 +220,20 @@ export function ExportPdfPreviewModal({
                   </tbody>
                 </table>
               </div>
+
+              {safePage === totalPreviewPages && footerNote && footerNote.body.trim() && (
+                <div className="rounded-md bg-slate-50 border border-slate-200 p-3 space-y-1">
+                  <div className="text-[11px] font-bold text-slate-800">{footerNote.title}</div>
+                  <p className="text-[11px] text-slate-600 leading-relaxed whitespace-pre-line">
+                    {footerNote.body}
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Footer Kertas A4 */}
             <div className="pt-3 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-500">
-              <span>Dokumen dihasilkan otomatis oleh Araya Business Hub Platform (Modul 4 Sales)</span>
+              <span>Araya Business Hub Platform — Dokumen resmi dihasilkan otomatis oleh sistem.</span>
               <span className="font-semibold text-slate-600">Halaman {safePage} dari {totalPreviewPages}</span>
             </div>
           </div>
@@ -239,7 +254,8 @@ export function ExportPdfPreviewModal({
                   onClick={() => setPreviewPage(Math.max(1, safePage - 1))}
                   disabled={safePage <= 1}
                   aria-label="Halaman pratinjau sebelumnya"
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center text-slate-700 transition-colors ${safePage <= 1 ? "opacity-40 cursor-not-allowed" : "hover:bg-white cursor-pointer"}`}
+                  suppressHydrationWarning
                 >
                   <ChevronLeft aria-hidden="true" className="w-3.5 h-3.5" />
                 </button>
@@ -251,7 +267,8 @@ export function ExportPdfPreviewModal({
                   onClick={() => setPreviewPage(Math.min(totalPreviewPages, safePage + 1))}
                   disabled={safePage >= totalPreviewPages}
                   aria-label="Halaman pratinjau berikutnya"
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center text-slate-700 transition-colors ${safePage >= totalPreviewPages ? "opacity-40 cursor-not-allowed" : "hover:bg-white cursor-pointer"}`}
+                  suppressHydrationWarning
                 >
                   <ChevronRight aria-hidden="true" className="w-3.5 h-3.5" />
                 </button>
@@ -264,6 +281,7 @@ export function ExportPdfPreviewModal({
               type="button"
               onClick={onClose}
               className="px-4 h-10 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-300 transition-colors cursor-pointer"
+              suppressHydrationWarning
             >
               Batal
             </button>
@@ -271,6 +289,7 @@ export function ExportPdfPreviewModal({
               type="button"
               onClick={onConfirmDownload}
               className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#19376d] hover:bg-[#122852] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+              suppressHydrationWarning
             >
               <Download aria-hidden="true" className="w-3.5 h-3.5" />
               <span>Unduh PDF</span>

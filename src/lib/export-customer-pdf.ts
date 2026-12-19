@@ -1,4 +1,7 @@
 import { Customer } from "@/types/customer";
+import { normalizeInitialIndonesianPhone } from "@/lib/phone-format";
+import { getCustomerPartnerInfo } from "@/lib/auth/dev-role";
+import { partnerService } from "@/lib/services/partner-directory";
 import {
   MARGIN_X,
   COLOR_NAVY,
@@ -17,8 +20,9 @@ export interface CustomerPdfExportOptions {
   customers: Customer[];
   totalRegistered: number;
   activeCustomers: number;
-  selectedCity: string;
   searchTerm: string;
+  isAdmin?: boolean;
+  selectedPartnerId?: string;
   exportedAt?: Date;
 }
 
@@ -32,18 +36,62 @@ export function buildCustomerReportPdfBytes(
     customers,
     totalRegistered,
     activeCustomers,
-    selectedCity,
     searchTerm,
+    isAdmin = false,
+    selectedPartnerId = "Semua partner",
     exportedAt = new Date(),
   } = options;
 
-  const filterCityLabel = selectedCity || "Semua kota";
+  const hasActiveFilter =
+    Boolean(searchTerm.trim()) ||
+    (isAdmin && selectedPartnerId !== "Semua partner");
   const filterSearchLabel = searchTerm.trim() ? `"${searchTerm.trim()}"` : "Semua";
+  const partnerFilterLabel =
+    selectedPartnerId === "Semua partner"
+      ? "Semua"
+      : partnerService.findVerifiedById(selectedPartnerId)?.nama_usaha || selectedPartnerId;
+  const filterPrefix = isAdmin ? `Partner: ${partnerFilterLabel} | ` : "";
+
+  const columns = isAdmin
+    ? [
+        { header: "No", x: MARGIN_X + 3, maxChars: 3, font: "F1" as const, fontSize: 7.5, color: COLOR_SLATE_500 },
+        { header: "Nama Pelanggan", x: MARGIN_X + 20, maxChars: 18, font: "F2" as const, fontSize: 7.6, color: COLOR_SLATE_900 },
+        { header: "Partner", x: MARGIN_X + 112, maxChars: 16, font: "F1" as const, fontSize: 7.4, color: COLOR_SLATE_700 },
+        { header: "Nomor WhatsApp", x: MARGIN_X + 190, maxChars: 17, font: "F3" as const, fontSize: 7.2, color: COLOR_SLATE_700 },
+        { header: "Email", x: MARGIN_X + 276, maxChars: 27, font: "F1" as const, fontSize: 7.4, color: COLOR_SLATE_700 },
+        { header: "Alamat Lengkap", x: MARGIN_X + 394, maxChars: 25, font: "F1" as const, fontSize: 7.4, color: COLOR_SLATE_700 },
+      ]
+    : [
+        { header: "No", x: MARGIN_X + 4, maxChars: 4, font: "F1" as const, fontSize: 8, color: COLOR_SLATE_500 },
+        { header: "Nama Pelanggan", x: MARGIN_X + 26, maxChars: 22, font: "F2" as const, fontSize: 8, color: COLOR_SLATE_900 },
+        { header: "Nomor WhatsApp", x: MARGIN_X + 148, maxChars: 18, font: "F3" as const, fontSize: 7.6, color: COLOR_SLATE_700 },
+        { header: "Email", x: MARGIN_X + 242, maxChars: 29, font: "F1" as const, fontSize: 7.6, color: COLOR_SLATE_700 },
+        { header: "Alamat Lengkap", x: MARGIN_X + 370, maxChars: 29, font: "F1" as const, fontSize: 7.6, color: COLOR_SLATE_700 },
+      ];
+
+  const rows = customers.map((cust, idx) =>
+    isAdmin
+      ? [
+          String(idx + 1),
+          cust.name,
+          getCustomerPartnerInfo(cust).partnerName,
+          normalizeInitialIndonesianPhone(cust.phone),
+          cust.email?.trim() && cust.email.trim() !== "-" ? cust.email.trim().toLowerCase() : "-",
+          cust.address?.trim() || "-",
+        ]
+      : [
+          String(idx + 1),
+          cust.name,
+          normalizeInitialIndonesianPhone(cust.phone),
+          cust.email?.trim() && cust.email.trim() !== "-" ? cust.email.trim().toLowerCase() : "-",
+          cust.address?.trim() || "-",
+        ]
+  );
 
   return buildTabularReportPdfBytes({
     subtitle:
-      "Laporan Daftar Pelanggan - Modul Penawaran & Tagihan Penjualan (Sales)",
-    filterSummaryLine: `Filter Kota: ${filterCityLabel} | Cari: ${filterSearchLabel}`,
+      "Laporan Daftar Pelanggan - Modul Penawaran & Tagihan Penjualan",
+    filterSummaryLine: `${filterPrefix}Cari: ${filterSearchLabel}`,
     exportedAt,
     summaryCards: [
       {
@@ -53,66 +101,21 @@ export function buildCustomerReportPdfBytes(
       },
       {
         title: "PELANGGAN AKTIF",
-        value: `${activeCustomers} Transaksi berjalan`,
+        value: `${activeCustomers} Kontak WhatsApp aktif`,
         accent: COLOR_TEAL,
       },
       {
         title: "DATA TEREKSPOR (SESUAI FILTER)",
         value: `${customers.length} Data pelanggan`,
         accent: COLOR_NAVY,
+        highlightValue: true,
       },
     ],
-    columns: [
-      {
-        header: "No",
-        x: MARGIN_X,
-        maxChars: 4,
-        font: "F1",
-        fontSize: 8.5,
-        color: COLOR_SLATE_500,
-      },
-      {
-        header: "Nama Pelanggan",
-        x: MARGIN_X + 28,
-        maxChars: 22,
-        font: "F2",
-        fontSize: 8.5,
-        color: COLOR_SLATE_900,
-      },
-      {
-        header: "Telepon",
-        x: MARGIN_X + 160,
-        maxChars: 16,
-        font: "F3",
-        fontSize: 8,
-        color: COLOR_SLATE_700,
-      },
-      {
-        header: "Email",
-        x: MARGIN_X + 254,
-        maxChars: 24,
-        font: "F1",
-        fontSize: 8,
-        color: COLOR_SLATE_700,
-      },
-      {
-        header: "Alamat Lengkap",
-        x: MARGIN_X + 382,
-        maxChars: 26,
-        font: "F1",
-        fontSize: 8,
-        color: COLOR_SLATE_700,
-      },
-    ],
-    rows: customers.map((cust, idx) => [
-      String(idx + 1),
-      cust.name,
-      cust.phone,
-      cust.email || "-",
-      cust.address || "-",
-    ]),
-    emptyMessage:
-      "Tidak ada data pelanggan yang sesuai dengan filter pencarian.",
+    columns,
+    rows,
+    emptyMessage: hasActiveFilter
+      ? "Tidak ada data pelanggan yang sesuai dengan filter pencarian."
+      : "Belum ada data pelanggan.",
   });
 }
 
@@ -123,13 +126,6 @@ export function downloadCustomerReportPdf(
   const dateSlug = (options.exportedAt || new Date())
     .toISOString()
     .slice(0, 10);
-  const citySlug =
-    options.selectedCity && options.selectedCity !== "Semua kota"
-      ? `-${options.selectedCity.toLowerCase().replace(/\s+/g, "-")}`
-      : "";
 
-  triggerPdfDownload(
-    pdfBytes,
-    `daftar-pelanggan-araya${citySlug}-${dateSlug}.pdf`
-  );
+  triggerPdfDownload(pdfBytes, `daftar-pelanggan-araya-${dateSlug}.pdf`);
 }

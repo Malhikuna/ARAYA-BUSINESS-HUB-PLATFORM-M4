@@ -11,10 +11,12 @@ datasource db {
 model partner_profiles {
   partner_id        String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id           String              @unique @db.Uuid
+  nama_usaha        String?             @db.VarChar(150)
   tipe_usaha        String              @db.VarChar(20)
   is_verified       Boolean             @default(false)
   created_at        DateTime            @default(now()) @db.Timestamptz(6)
   updated_at        DateTime            @default(now()) @db.Timestamptz(6)
+  customers         customers[]
   products_services products_services[]
   quotations        quotations[]
   orders            orders[]
@@ -27,42 +29,46 @@ model partner_profiles {
 
 /// Permintaan Jasa dari Katalog M5 untuk dibuatkan Penawaran / Quotation (PRO-302)
 model service_requests {
-  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  partner_id       String           @db.Uuid
-  customer_id      String?          @db.Uuid
-  customer_user_id String?          @db.Uuid
-  customer_name    String           @db.VarChar(150)
-  customer_email   String           @db.VarChar(255)
-  customer_phone   String           @db.VarChar(20)
-  title            String           @db.VarChar(200)
-  description      String?
-  status           String           @default("baru") @db.VarChar(30)
-  created_at       DateTime         @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime         @default(now()) @db.Timestamptz(6)
-  partner_profiles partner_profiles @relation(fields: [partner_id], references: [partner_id], onDelete: Restrict, onUpdate: Cascade, map: "fk_service_requests_partner")
-  customers        customers?       @relation(fields: [customer_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_service_requests_customer")
-  quotations       quotations?
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_number     String             @unique(map: "uq_service_requests_request_number") @default(dbgenerated("'PMT-' || to_char(now() AT TIME ZONE 'Asia/Jakarta', 'YYYYMM') || '-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 6)")) @db.VarChar(30)
+  partner_id         String             @db.Uuid
+  customer_id        String?            @db.Uuid
+  product_service_id String?            @db.Uuid
+  customer_name      String             @db.VarChar(150)
+  customer_email     String?            @db.VarChar(255)
+  customer_phone     String             @db.VarChar(20)
+  title              String             @db.VarChar(200)
+  description        String?
+  status             String             @default("baru") @db.VarChar(30)
+  created_at         DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime           @default(now()) @db.Timestamptz(6)
+  partner_profiles   partner_profiles   @relation(fields: [partner_id], references: [partner_id], onDelete: Restrict, onUpdate: Cascade, map: "fk_service_requests_partner")
+  customers          customers?         @relation(fields: [customer_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_service_requests_customer")
+  products_services  products_services? @relation(fields: [product_service_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_service_requests_product_service")
+  quotations         quotations?
 
   @@index([partner_id], map: "idx_service_requests_partner_id")
-  @@index([customer_user_id], map: "idx_service_requests_customer_user_id")
+  @@index([product_service_id], map: "idx_service_requests_product_service_id")
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model customers {
   id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  user_id          String?            @db.Uuid
+  partner_id       String             @default(dbgenerated("'00000000-0000-0000-0000-000000000001'::uuid")) @db.Uuid
   name             String             @db.VarChar(150)
-  email            String             @unique @db.VarChar(255)
-  phone            String             @unique @db.VarChar(20)
+  email            String?            @db.VarChar(255)
+  phone            String             @db.VarChar(20)
   address          String?
   created_at       DateTime           @default(now()) @db.Timestamptz(6)
   updated_at       DateTime           @default(now()) @db.Timestamptz(6)
+  partner_profiles partner_profiles   @relation(fields: [partner_id], references: [partner_id], onDelete: Restrict, onUpdate: Cascade, map: "fk_customers_partner")
   invoices         invoices[]
   orders           orders[]
   quotations       quotations[]
   service_requests service_requests[]
 
-  @@index([user_id], map: "idx_customers_user_id")
+  @@unique([partner_id, phone], map: "uq_customers_partner_phone")
+  @@index([partner_id], map: "idx_customers_partner_id")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -102,25 +108,30 @@ model invoice_items {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model invoices {
-  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  invoice_number  String          @unique @db.VarChar(30)
-  quotation_id    String?         @unique @db.Uuid
-  order_id        String?         @unique @db.Uuid
-  customer_id     String          @db.Uuid
-  partner_id      String          @db.Uuid
-  invoice_date    DateTime        @default(dbgenerated("CURRENT_DATE")) @db.Date
-  due_date        DateTime?       @db.Date
-  status          String          @default("UNPAID") @db.VarChar(20)
-  subtotal        Decimal         @default(0) @db.Decimal(15, 2)
-  discount_amount Decimal         @default(0) @db.Decimal(15, 2)
-  tax_amount      Decimal         @default(0) @db.Decimal(15, 2)
-  total_amount    Decimal         @default(0) @db.Decimal(15, 2)
-  paid_at         DateTime?       @db.Timestamptz(6)
-  payment_method  String?         @db.VarChar(50)
-  snap_token      String?
-  created_at      DateTime        @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime        @default(now()) @db.Timestamptz(6)
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invoice_number       String           @unique @db.VarChar(30)
+  tracking_code        String           @unique(map: "uq_invoices_tracking_code") @db.VarChar(8)
+  quotation_id         String?          @unique @db.Uuid
+  order_id             String?          @unique @db.Uuid
+  customer_id          String           @db.Uuid
+  partner_id           String           @db.Uuid
+  invoice_date         DateTime         @default(dbgenerated("CURRENT_DATE")) @db.Date
+  due_date             DateTime?        @db.Date
+  status               String           @default("UNPAID") @db.VarChar(20)
+  subtotal             Decimal          @default(0) @db.Decimal(15, 2)
+  discount_amount      Decimal          @default(0) @db.Decimal(15, 2)
+  tax_amount           Decimal          @default(0) @db.Decimal(15, 2)
+  total_amount         Decimal          @default(0) @db.Decimal(15, 2)
+  paid_at              DateTime?        @db.Timestamptz(6)
+  sent_at              DateTime?        @db.Timestamptz(6)
+  payment_method       String?          @db.VarChar(50)
+  snap_token       String?
+  shipping_address String?
+  created_at       DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime         @default(now()) @db.Timestamptz(6)
   invoice_items    invoice_items[]
+  payments         payments[]
+  webhook_events   webhook_events[]
   customers        customers        @relation(fields: [customer_id], references: [id], onUpdate: NoAction, map: "fk_invoices_customer")
   orders           orders?          @relation(fields: [order_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_invoices_order")
   quotations       quotations?      @relation(fields: [quotation_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_invoices_quotation")
@@ -128,6 +139,60 @@ model invoices {
 
   @@index([customer_id], map: "idx_invoices_customer")
   @@index([partner_id], map: "idx_invoices_partner")
+}
+
+/// Sesi & Riwayat Transaksi Pembayaran Payment Gateway Midtrans Snap (PRO-56 / M4-US4)
+model payments {
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invoice_id        String           @db.Uuid
+  provider          String           @default("midtrans") @db.VarChar(30)
+  midtrans_order_id String           @unique @db.VarChar(60)
+  transaction_id    String?          @unique @db.VarChar(100)
+  amount            Decimal          @default(0) @db.Decimal(15, 2)
+  status            String           @default("pending") @db.VarChar(30)
+  fraud_status      String?          @db.VarChar(20)
+  payment_type      String?          @db.VarChar(50)
+  snap_token        String?
+  redirect_url      String?
+  paid_at           DateTime?        @db.Timestamptz(6)
+  expired_at        DateTime?        @db.Timestamptz(6)
+  created_at        DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime         @default(now()) @db.Timestamptz(6)
+  invoices          invoices         @relation(fields: [invoice_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_payments_invoice")
+  webhook_events    webhook_events[]
+
+  @@index([invoice_id], map: "idx_payments_invoice_id")
+  @@index([status], map: "idx_payments_status")
+}
+
+/// Log Audit & Idempotensi Notifikasi Webhook Midtrans (PRO-56 / M4-US4)
+model webhook_events {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  event_key          String    @unique @db.VarChar(150)
+  provider           String    @default("midtrans") @db.VarChar(30)
+  invoice_id         String?   @db.Uuid
+  payment_id         String?   @db.Uuid
+  midtrans_order_id  String    @db.VarChar(60)
+  transaction_id     String?   @db.VarChar(100)
+  transaction_status String    @db.VarChar(30)
+  fraud_status       String?   @db.VarChar(20)
+  status_code        String?   @db.VarChar(10)
+  gross_amount       String    @db.VarChar(30)
+  payment_type       String?   @db.VarChar(50)
+  signature_key      String    @db.VarChar(150)
+  signature_valid    Boolean   @default(false)
+  processing_status  String    @default("received") @db.VarChar(30)
+  raw_payload        Json
+  error_message      String?
+  processed_at       DateTime? @db.Timestamptz(6)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  invoices           invoices? @relation(fields: [invoice_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_webhook_events_invoice")
+  payments           payments? @relation(fields: [payment_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_webhook_events_payment")
+
+  @@index([invoice_id], map: "idx_webhook_events_invoice_id")
+  @@index([payment_id], map: "idx_webhook_events_payment_id")
+  @@index([midtrans_order_id], map: "idx_webhook_events_midtrans_order_id")
+  @@index([transaction_id], map: "idx_webhook_events_transaction_id")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -158,13 +223,14 @@ model orders {
   order_number      String        @unique @db.VarChar(30)
   customer_id       String        @db.Uuid
   partner_id        String        @db.Uuid
-  status            String        @default("baru") @db.VarChar(20)
+  status            String           @default("NEW") @db.VarChar(20)
   subtotal          Decimal       @default(0) @db.Decimal(15, 2)
-  discount_amount   Decimal       @default(0) @db.Decimal(15, 2)
-  tax_amount        Decimal       @default(0) @db.Decimal(15, 2)
-  total_amount      Decimal       @default(0) @db.Decimal(15, 2)
-  created_at        DateTime      @default(now()) @db.Timestamptz(6)
-  status_updated_at DateTime      @default(now()) @db.Timestamptz(6)
+  discount_amount   Decimal          @default(0) @db.Decimal(15, 2)
+  tax_amount        Decimal          @default(0) @db.Decimal(15, 2)
+  total_amount      Decimal          @default(0) @db.Decimal(15, 2)
+  shipping_address  String?
+  created_at        DateTime         @default(now()) @db.Timestamptz(6)
+  status_updated_at DateTime         @default(now()) @db.Timestamptz(6)
   invoices          invoices?
   order_items       order_items[]
   customers         customers        @relation(fields: [customer_id], references: [id], onUpdate: NoAction, map: "fk_orders_customer")
@@ -193,8 +259,9 @@ model products_services {
   invoice_items    invoice_items[]
   order_items      order_items[]
   tax_rates        tax_rates?        @relation(fields: [tax_rate_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_products_tax_rate")
-  partner_profiles partner_profiles  @relation(fields: [partner_id], references: [partner_id], onDelete: Restrict, onUpdate: Cascade, map: "fk_products_services_partner")
+  partner_profiles partner_profiles   @relation(fields: [partner_id], references: [partner_id], onDelete: Restrict, onUpdate: Cascade, map: "fk_products_services_partner")
   quotation_items  quotation_items[]
+  service_requests service_requests[]
 
   @@index([tax_rate_id], map: "idx_products_tax_rate")
   @@index([partner_id], map: "idx_products_services_partner_id")

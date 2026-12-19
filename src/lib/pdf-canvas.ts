@@ -12,11 +12,15 @@ export const COLOR_SLATE_500: [number, number, number] = [0.392, 0.455, 0.545]; 
 export const COLOR_WHITE: [number, number, number] = [1, 1, 1];
 
 export function escapePdfText(input: string): string {
+  // Normalisasi spasi non-breaking (\u00A0 dari Intl.NumberFormat) & simbol tipografi ke ASCII murni
+  // karena TextEncoder UTF-8 + PDF WinAnsiEncoding akan mengubah byte > 0x7E menjadi mojibake (mis. "RpÂ ").
   const sanitized = input
+    .replace(/[\u00A0\u2007\u202F]/g, " ")
     .replace(/[\u2013\u2014]/g, "-")
+    .replace(/[\u2022\u00B7]/g, "-")
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, " ");
+    .replace(/[^\x20-\x7E]/g, " ");
 
   return sanitized
     .replace(/\\/g, "\\\\")
@@ -156,4 +160,89 @@ export function triggerPdfDownload(pdfBytes: Uint8Array, filename: string): void
   setTimeout(() => {
     URL.revokeObjectURL(url);
   }, 1000);
+}
+
+const NARROW_CHARS = new Set([" ", "i", "l", "I", "j", "t", "f", "r", "1", "!", ".", ",", ":", ";", "'", "|", "(", ")", "[", "]", "/"]);
+const WIDE_CHARS = new Set(["M", "W", "m", "w", "@", "%", "&", "G", "O", "Q"]);
+
+/**
+ * Estimasi lebar teks Type-1 standar PDF (Helvetica / Helvetica-Bold / Courier)
+ * agar kolom rata kanan tidak pernah meluber menabrak kolom di sebelahnya.
+ */
+export function estimatePdfTextWidth(
+  text: string,
+  font: "F1" | "F2" | "F3",
+  fontSize: number
+): number {
+  if (!text) return 0;
+  if (font === "F3") return text.length * fontSize * 0.6;
+
+  const isBold = font === "F2";
+  let units = 0;
+  for (const ch of text) {
+    if (NARROW_CHARS.has(ch)) {
+      units += isBold ? 0.34 : 0.3;
+    } else if (WIDE_CHARS.has(ch)) {
+      units += isBold ? 0.88 : 0.83;
+    } else if (ch >= "A" && ch <= "Z") {
+      units += isBold ? 0.71 : 0.67;
+    } else {
+      units += isBold ? 0.59 : 0.55;
+    }
+  }
+  return units * fontSize;
+}
+
+export function wrapColumnText(text: string, maxChars: number): string[] {
+  const clean = text.trim().replace(/\s+/g, " ");
+  if (!clean) return ["-"];
+
+  const words = clean.split(" ");
+  const lines: string[] = [];
+  let currentLine = "";
+
+  for (const word of words) {
+    if (word.length > maxChars) {
+      if (currentLine) {
+        lines.push(currentLine);
+        currentLine = "";
+      }
+      const minIdx = Math.max(1, Math.floor(maxChars * 0.4));
+      let remaining = word;
+      while (remaining.length > maxChars) {
+        const searchSlice = remaining.slice(0, maxChars);
+        const primaryIdx = Math.max(
+          searchSlice.lastIndexOf("@"),
+          searchSlice.lastIndexOf("/"),
+          searchSlice.lastIndexOf("-"),
+          searchSlice.lastIndexOf("_")
+        );
+        const dotIdx = searchSlice.lastIndexOf(".");
+        let breakLen = maxChars;
+        if (primaryIdx >= minIdx && primaryIdx < maxChars - 1) {
+          breakLen = primaryIdx + 1;
+        } else if (dotIdx >= minIdx) {
+          breakLen = dotIdx;
+        }
+        lines.push(remaining.slice(0, breakLen));
+        remaining = remaining.slice(breakLen);
+      }
+      currentLine = remaining;
+      continue;
+    }
+
+    const candidate = currentLine ? `${currentLine} ${word}` : word;
+    if (candidate.length <= maxChars) {
+      currentLine = candidate;
+    } else {
+      if (currentLine) lines.push(currentLine);
+      currentLine = word;
+    }
+  }
+
+  if (currentLine) {
+    lines.push(currentLine);
+  }
+
+  return lines.length > 0 ? lines : ["-"];
 }

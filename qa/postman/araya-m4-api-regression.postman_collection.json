@@ -344,7 +344,7 @@
       ]
     },
     {
-      "name": "US2: Create valid quotation with PNW- number and PENDING_APPROVAL",
+      "name": "US2: Create valid quotation with PNW- number and draf status",
       "request": {
         "method": "POST",
         "header": [
@@ -374,11 +374,11 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
-              "pm.test('returns PNW- number and PENDING_APPROVAL status', function () {",
+              "pm.test('returns PNW- number and draf status', function () {",
               "  var body = pm.response.json();",
               "  pm.expect(body.success).to.eql(true);",
               "  pm.expect(body.data.quotation_number).to.match(/^PNW-/);",
-              "  pm.expect(body.data.status).to.eql('PENDING_APPROVAL');",
+              "  pm.expect(body.data.status).to.eql('draf');",
               "});"
             ]
           }
@@ -409,6 +409,169 @@
             "exec": [
               "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
               "pm.test('returns standard list envelope', function () { var body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data).to.be.an('array'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "US3: Reject service request to Partner Produk (403 BR-13)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"partner_id\": \"00000000-0000-0000-0000-000000000002\",\n  \"customer_name\": \"Uji Tolak Produk\",\n  \"customer_email\": \"tolak.produk@example.com\",\n  \"customer_phone\": \"081234567890\",\n  \"title\": \"Permintaan ke Partner Produk\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/m4/v1/service-requests",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "m4", "v1", "service-requests"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('returns FORBIDDEN envelope', function () { pm.expect(pm.response.json().success).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "US3: Create service request via M5 Simulator (201 baru)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{partnerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": {
+          "raw": "{{baseUrl}}/api/m4/v1/service-requests/simulate",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "m4", "v1", "service-requests", "simulate"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('saves request with status baru', function () {",
+              "  var body = pm.response.json();",
+              "  pm.expect(body.success).to.eql(true);",
+              "  pm.expect(body.data.status).to.eql('baru');",
+              "  pm.collectionVariables.set('createdServiceRequestId', body.data.id);",
+              "  pm.collectionVariables.set('createdServiceRequestCustomerId', body.data.customer_id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "US3: List service requests isolated to Partner Jasa (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{partnerToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/m4/v1/service-requests",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "m4", "v1", "service-requests"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('all items belong to Partner Jasa', function () {",
+              "  var body = pm.response.json();",
+              "  pm.expect(body.success).to.eql(true);",
+              "  pm.expect(body.data.length).to.be.above(0);",
+              "  body.data.forEach(function (item) { pm.expect(item.partner_id).to.eql('00000000-0000-0000-0000-000000000001'); });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "US3: Create quotation from service request (201 draf)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{partnerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"service_request_id\": \"{{createdServiceRequestId}}\",\n  \"customer_id\": \"{{createdServiceRequestCustomerId}}\",\n  \"items\": [\n    { \"product_service_id\": \"{{createdProductId}}\", \"quantity\": 1, \"unit_price\": 100000, \"tax_rate\": 11 }\n  ],\n  \"notes\": \"Penawaran dari permintaan jasa PRO-313\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/m4/v1/quotations",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "m4", "v1", "quotations"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('links quotation to service_request_id', function () {",
+              "  var body = pm.response.json();",
+              "  pm.expect(body.success).to.eql(true);",
+              "  pm.expect(body.data.status).to.eql('draf');",
+              "  pm.expect(body.data.service_request_id).to.eql(pm.collectionVariables.get('createdServiceRequestId'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "US3: Block duplicate quotation for same service request (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{partnerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"service_request_id\": \"{{createdServiceRequestId}}\",\n  \"customer_id\": \"{{createdServiceRequestCustomerId}}\",\n  \"items\": [\n    { \"product_service_id\": \"{{createdProductId}}\", \"quantity\": 1, \"unit_price\": 100000, \"tax_rate\": 11 }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/m4/v1/quotations",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "m4", "v1", "quotations"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 409', function () { pm.response.to.have.status(409); });",
+              "pm.test('blocks duplicate quotation', function () { pm.expect(pm.response.json().success).to.eql(false); });"
             ]
           }
         }

@@ -1,181 +1,124 @@
 "use client";
 
-import React, { useSyncExternalStore, Suspense } from "react";
+import React, { useEffect, useState, useSyncExternalStore, Suspense } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AlertCircle, Package, Pencil } from "lucide-react";
-import { formatRupiah, formatRibuan } from "@/lib/format";
-import { findProductById, getStoredBusinessMode } from "@/lib/data/mock-products";
+import { AlertCircle } from "lucide-react";
+import {
+  findProductById,
+  fetchProductByIdFromDatabase,
+} from "@/lib/data/mock-products";
 import { ProductItem, BusinessMode } from "@/types/product";
-import { Breadcrumb } from "@/components/common/Breadcrumb";
-import { BackLink } from "@/components/common/BackLink";
-import { ProductCatalogSidebar } from "@/components/produk/ProductCatalogSidebar";
+import { resolveCatalogBusinessMode } from "@/lib/product-filter";
+import { ProductDetailView } from "@/components/produk/ProductDetailView";
+import { AccessRestrictedCard } from "@/components/common/AccessRestrictedCard";
+import { useDevRole } from "@/lib/auth/dev-role";
+import {
+  SEEDED_PARTNER_JASA_ID,
+  SEEDED_PARTNER_PRODUK_ID,
+} from "@/lib/services/partner-directory";
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const emptySubscribe = () => () => {};
 
 function useIsMounted(): boolean {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
+  return useSyncExternalStore(emptySubscribe, () => true, () => false);
 }
 
-function LihatProdukDetailView({ product, businessMode = "Semua" }: { product: ProductItem; businessMode?: BusinessMode }) {
-  const integerPrice = product.price.split(".")[0].replace(/\D/g, "");
-  const isActive = product.status === "Aktif";
-  const isProduct = product.category === "Produk";
-  const isServiceOnly = businessMode === "Jasa";
-
-  return (
-    <>
-      <Breadcrumb separator="/" items={[{ label: "Katalog", href: "/produk" }, { label: "Lihat" }]} className="mb-3" />
-      <BackLink href="/produk" label="Kembali ke katalog" />
-
-      <div className="mb-6">
-        <h1 className="text-2xl lg:text-3xl font-heading font-bold text-slate-900 tracking-tight">
-          Detail item katalog
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Rincian informasi item produk fisik atau layanan jasa pada katalog penawaran dan faktur.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-7 shadow-xs border border-slate-300/90 space-y-5">
-          <div className="bg-[#f0f4fa] rounded-xl px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2.5 text-slate-900 font-semibold text-xs sm:text-sm">
-              <Package className="w-4 h-4 text-[#19376d]" />
-              <span>Rincian item katalog</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              {!isServiceOnly && (
-                <span className="text-xs text-slate-500 font-mono font-semibold">
-                  {isProduct ? `SKU: ${product.sku}` : `Kode: ${product.sku}`}
-                </span>
-              )}
-              {isActive ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span>Aktif</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
-                  <span>Nonaktif</span>
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <span className="block text-xs font-bold text-slate-800 mb-2">Nama item katalog</span>
-            <div className="w-full min-h-11 px-4 py-2.5 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 flex items-center">
-              {product.name}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <span className="block text-xs font-bold text-slate-800 mb-2">Kategori</span>
-              <div className="w-full h-11 px-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center">
-                {product.category === "Produk" ? "Produk (Barang Fisik)" : "Jasa (Layanan)"}
-              </div>
-            </div>
-            <div>
-              <span className="block text-xs font-bold text-slate-800 mb-2">Status katalog</span>
-              <div className="w-full h-11 px-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center">
-                {product.status}
-              </div>
-            </div>
-          </div>
-
-          {/* Stok Fisik atau Satuan Layanan */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {isProduct ? (
-              <>
-                <div>
-                  <span className="block text-xs font-bold text-slate-800 mb-2">Stok Tersedia</span>
-                  <div className="w-full h-11 px-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm font-bold text-[#19376d] flex items-center">
-                    {product.stock ?? 0} {product.unit || "Unit"}
-                  </div>
-                </div>
-                <div>
-                  <span className="block text-xs font-bold text-slate-800 mb-2">Satuan Barang</span>
-                  <div className="w-full h-11 px-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center">
-                    {product.unit || "Unit"}
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div>
-                <span className="block text-xs font-bold text-slate-800 mb-2">Satuan Layanan</span>
-                <div className="w-full h-11 px-4 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center">
-                  Per {product.unit || "Paket"}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <span className="block text-xs font-bold text-slate-800 mb-2">Harga Satuan Acuan (Rp)</span>
-            <div className="flex items-center h-11 rounded-lg overflow-hidden bg-[#f8fafc] border border-slate-200">
-              <div className="h-full px-3.5 bg-[#f0f4fa] border-r border-slate-200 flex items-center justify-center text-xs font-semibold text-slate-700 select-none shrink-0">
-                Rp
-              </div>
-              <div className="w-full px-3.5 text-xs sm:text-sm font-semibold text-slate-900">
-                {formatRibuan(integerPrice)}
-              </div>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1.5">
-              Harga dasar sebelum pengenaan PPN 11% dan diskon transaksi.
-            </p>
-          </div>
-
-          <div>
-            <span className="block text-xs font-bold text-slate-800 mb-2">Deskripsi</span>
-            <div className="w-full min-h-24 p-3.5 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
-              {product.description}
-            </div>
-          </div>
-
-          <div className="pt-5 border-t border-slate-300 flex items-center justify-end gap-3">
-            <Link
-              href="/produk"
-              className="px-5 h-10 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold inline-flex items-center justify-center transition-colors"
-            >
-              Kembali
-            </Link>
-            <Link
-              href={`/produk/ubah/${product.id}`}
-              className="px-5 h-10 rounded-lg bg-[#19376d] hover:bg-[#122852] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-all shadow-xs"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-              <span>Ubah item katalog</span>
-            </Link>
-          </div>
-        </div>
-
-        <ProductCatalogSidebar
-          mode="detail"
-          categoryLabel={product.category}
-          displayName={product.name}
-          isNameFilled
-          descriptionText={product.description}
-          previewPrice={formatRupiah(product.price)}
-          sku={isProduct ? product.sku : undefined}
-        />
-      </div>
-    </>
-  );
+function resolveCatalogRestriction(params: {
+  activeRole: string;
+  activePartnerId?: string;
+  product: ProductItem | null;
+  itemPartnerId?: string;
+  apiForbidden: boolean;
+  apiMessage?: string;
+}): { title: string; description: string } | null {
+  const { activeRole, activePartnerId, product, itemPartnerId, apiForbidden, apiMessage } = params;
+  if (product) {
+    if (activeRole === "PARTNER_PRODUCT" && product.category !== "Produk") {
+      return {
+        title: "Akses Khusus Partner Jasa",
+        description: "Item ini merupakan layanan jasa dan hanya dapat dilihat oleh akun Partner Jasa.",
+      };
+    }
+    if (activeRole === "PARTNER_SERVICE" && product.category !== "Jasa") {
+      return {
+        title: "Akses Khusus Partner Produk",
+        description: "Item ini merupakan produk barang dan hanya dapat dilihat oleh akun Partner Produk.",
+      };
+    }
+    if (activePartnerId && itemPartnerId && itemPartnerId.toLowerCase() !== activePartnerId.toLowerCase()) {
+      const label = activeRole === "PARTNER_SERVICE" ? "layanan jasa" : "produk";
+      return {
+        title: "Data Milik Partner Lain",
+        description: `Anda tidak memiliki izin untuk melihat ${label} milik partner lain.`,
+      };
+    }
+  }
+  if (apiForbidden) {
+    const msg = apiMessage || "Anda tidak memiliki izin untuk mengakses item katalog ini.";
+    const lower = msg.toLowerCase();
+    const title = lower.includes("partner jasa")
+      ? "Akses Khusus Partner Jasa"
+      : lower.includes("partner produk")
+      ? "Akses Khusus Partner Produk"
+      : "Data Milik Partner Lain";
+    return { title, description: msg };
+  }
+  return null;
 }
 
 function LihatProdukContent() {
   const isMounted = useIsMounted();
   const routeParams = useParams<{ id: string }>();
+  const { activeRole, activePartnerId: sessionPartnerId, tipeUsaha, profile } = useDevRole();
   const productId = routeParams?.id ? decodeURIComponent(routeParams.id) : "";
+  const activePartnerId = sessionPartnerId ?? undefined;
 
-  if (!isMounted) {
+  const cachedProduct = isMounted ? findProductById(productId) : null;
+  const [apiFetchState, setApiFetchState] = useState<{
+    key: string;
+    item: ProductItem | null;
+    forbidden: boolean;
+    message?: string;
+  } | null>(null);
+  const fetchKey = `${productId}:${activeRole}`;
+  const needsApiFetch = Boolean(isMounted && !cachedProduct && UUID_REGEX.test(productId));
+
+  useEffect(() => {
+    if (!needsApiFetch) return;
+    let active = true;
+    fetchProductByIdFromDatabase(productId).then((res) => {
+      if (!active) return;
+      setApiFetchState({
+        key: fetchKey,
+        item: res.ok ? res.item : null,
+        forbidden: !res.ok && res.status === 403,
+        message: !res.ok ? res.message : undefined,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [needsApiFetch, productId, fetchKey]);
+
+  const resolvedApi = apiFetchState?.key === fetchKey ? apiFetchState : null;
+  const isLoadingApi = needsApiFetch && !resolvedApi;
+  const product = cachedProduct || resolvedApi?.item || null;
+  const itemPartnerId = product
+    ? product.partnerId ||
+      (product.category === "Jasa" ? SEEDED_PARTNER_JASA_ID : SEEDED_PARTNER_PRODUK_ID)
+    : undefined;
+  const restriction = resolveCatalogRestriction({
+    activeRole,
+    activePartnerId,
+    product,
+    itemPartnerId,
+    apiForbidden: Boolean(resolvedApi?.forbidden),
+    apiMessage: resolvedApi?.message,
+  });
+
+  if (!isMounted || isLoadingApi) {
     return (
       <div className="bg-white rounded-2xl p-12 border border-slate-100 shadow-xs text-center max-w-md mx-auto my-12 space-y-3">
         <div className="w-8 h-8 rounded-full border-2 border-[#19376d] border-t-transparent animate-spin mx-auto" />
@@ -184,7 +127,22 @@ function LihatProdukContent() {
     );
   }
 
-  const product = findProductById(productId);
+  if (restriction) {
+    const catalogLabel = activeRole === "PARTNER_SERVICE" ? "Katalog Jasa" : "Katalog Produk";
+    return (
+      <AccessRestrictedCard
+        title={restriction.title}
+        description={restriction.description}
+        roleLabel={profile.roleLabel}
+        backHref="/produk"
+        backLabel={`Kembali ke ${catalogLabel}`}
+        breadcrumbItems={[
+          { label: activeRole === "PARTNER_SERVICE" ? "Jasa" : "Produk", href: "/produk" },
+          { label: "Akses Dibatasi" },
+        ]}
+      />
+    );
+  }
 
   if (!product) {
     return (
@@ -208,19 +166,17 @@ function LihatProdukContent() {
     );
   }
 
-  const businessMode = getStoredBusinessMode();
-  return <LihatProdukDetailView product={product} businessMode={businessMode} />;
+  const businessMode: BusinessMode = resolveCatalogBusinessMode(
+    activeRole,
+    tipeUsaha,
+    "Semua"
+  );
+  return <ProductDetailView product={product} businessMode={businessMode} isAdmin={activeRole === "ADMIN"} />;
 }
 
 export default function LihatProdukPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-8 text-xs text-slate-500 flex items-center justify-center">
-          Memuat detail item katalog...
-        </div>
-      }
-    >
+    <Suspense fallback={<div className="p-8 text-xs text-slate-500 flex items-center justify-center">Memuat detail item katalog...</div>}>
       <LihatProdukContent />
     </Suspense>
   );
