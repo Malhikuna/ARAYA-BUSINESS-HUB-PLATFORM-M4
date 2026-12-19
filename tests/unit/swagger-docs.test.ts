@@ -37,6 +37,38 @@ describe('Swagger UI & OpenAPI Documentation Test Suite (Panduan Integrasi v1.0)
       assert.ok(paths.includes('/events'), 'Kontrak K-09 /events harus terdefinisi');
     });
 
+    it('harus mendefinisikan seluruh endpoint v4.2 (Auth, Master Detail, Service Request, Quotation, Invoice, Order Status, Checkout, Tracking)', () => {
+      const paths = Object.keys(openapiSpec.paths);
+      const requiredV42Paths = [
+        '/auth/login',
+        '/auth/logout',
+        '/auth/me',
+        '/partners/verified',
+        '/products/{id}',
+        '/customers/{id}',
+        '/service-requests',
+        '/service-requests/{id}',
+        '/service-requests/simulate',
+        '/quotations/{id}',
+        '/quotations/{id}/send',
+        '/quotations/{id}/send-whatsapp',
+        '/quotations/{id}/approve',
+        '/quotations/{id}/status',
+        '/quotations/{id}/pdf',
+        '/invoices',
+        '/invoices/{id}',
+        '/invoices/{id}/send',
+        '/orders/{id}',
+        '/orders/{id}/status',
+        '/checkouts',
+        '/track/{kode}',
+        '/track/{kode}/payments',
+      ];
+      for (const expectedPath of requiredV42Paths) {
+        assert.ok(paths.includes(expectedPath), `${expectedPath} harus terdefinisi di OpenAPI spec`);
+      }
+    });
+
     it('harus mendefinisikan skema autentikasi bearerAuth, serviceKey, dan Error amplop', () => {
       assert.ok(openapiSpec.components.securitySchemes.bearerAuth);
       assert.ok(openapiSpec.components.securitySchemes.serviceKey);
