@@ -181,6 +181,11 @@ export async function createPaymentForTrackingCode(rawCode: string, options: Cre
       : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
     const authToken = Buffer.from(`${configuredKey.trim()}:`).toString('base64');
     const fetchFn = options.fetchImpl ?? fetch;
+    const finishBaseUrl = (
+      process.env.M5_TRACK_FINISH_URL || 'https://frontend-modul5-ppl.vercel.app/track'
+    )
+      .trim()
+      .replace(/\/+$/, '');
 
     const res = await fetchFn(endpoint, {
       method: 'POST',
@@ -198,6 +203,9 @@ export async function createPaymentForTrackingCode(rawCode: string, options: Cre
           first_name: invoice.customers.name,
           phone: invoice.customers.phone,
           ...(invoice.customers.email ? { email: invoice.customers.email } : {}),
+        },
+        callbacks: {
+          finish: `${finishBaseUrl}/${invoice.tracking_code}`,
         },
       }),
     });
