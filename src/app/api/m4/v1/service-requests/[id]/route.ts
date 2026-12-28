@@ -1,9 +1,7 @@
+import { requireServicePartner } from '@/lib/auth/partner-guard';
 import { createAuthErrorResponse, createSuccessResponse, generateTraceId } from '@/lib/auth/response';
 import {
   getServiceRequestById,
-  isPartnerRole,
-  resolveRequestCaller,
-  resolveVerifiedServicePartner,
   ServiceRequestForbiddenError,
   ServiceRequestNotFoundError,
 } from '@/lib/services/service-request.service';
@@ -16,12 +14,11 @@ export async function GET(request: Request, { params }: RouteParams) {
   const traceId = request.headers.get('x-request-id') || generateTraceId();
 
   try {
-    const caller = await resolveRequestCaller(request);
-    if (caller.invalidToken || !caller.user) {
-      return createAuthErrorResponse('UNAUTHENTICATED', 'Autentikasi diperlukan.', traceId, 401);
+    const auth = await requireServicePartner(request, { traceId, requireAuth: true });
+    if (!auth.ok) {
+      return auth.response;
     }
-
-    if (!isPartnerRole(caller.user.role)) {
+    if (!auth.partnerProfile) {
       return createAuthErrorResponse(
         'FORBIDDEN',
         'Akses ditolak. Detail permintaan jasa hanya dapat diakses oleh Partner Jasa terverifikasi.',
@@ -29,8 +26,7 @@ export async function GET(request: Request, { params }: RouteParams) {
         403
       );
     }
-    const partner = await resolveVerifiedServicePartner(caller.user);
-    const scopedPartnerId = partner.partner_id;
+    const scopedPartnerId = auth.partnerProfile.partner_id;
 
     const { id } = await params;
     const item = await getServiceRequestById(id, scopedPartnerId);
