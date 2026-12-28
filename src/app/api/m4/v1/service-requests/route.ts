@@ -76,7 +76,7 @@ export async function POST(request: Request) {
     return createSuccessResponse(created, 201, traceId);
   } catch (error) {
     if (error instanceof ServiceRequestValidationError) {
-      return createAuthErrorResponse(error.code, error.message, traceId, 400, error.fields);
+      return createAuthErrorResponse(error.code, error.message, traceId, 422, error.fields);
     }
     if (error instanceof ServiceRequestUnprocessableError) {
       return createAuthErrorResponse(error.code, error.message, traceId, 422);
