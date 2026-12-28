@@ -36,7 +36,7 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
         }),
       })
     );
-    assert.equal(invalidDateRes.status, 400);
+    assert.equal(invalidDateRes.status, 422);
 
     // RBAC & permission check: Admin & Customer ditolak pada /convert (BR-03 & v4.2)
     const convertAllowedRoles = getAllowedRolesForPath('/api/v1/quotations/Q-1/convert');
@@ -71,7 +71,7 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
         }),
       })
     );
-    assert.equal(legacyRes.status, 400);
+    assert.equal(legacyRes.status, 422);
 
     const existingQuotation = await prisma.quotations.findFirst({
       where: { partner_id: SEEDED_PARTNER_JASA_ID },
@@ -85,7 +85,7 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
         }),
         { params: Promise.resolve({ id: existingQuotation.id }) }
       );
-      assert.equal(legacyPatch.status, 400);
+      assert.equal(legacyPatch.status, 422);
     }
   });
 
@@ -115,7 +115,7 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
           }),
         })
       );
-      assert.equal(res.status, 400);
+      assert.equal(res.status, 422);
       const json = await res.json();
       assert.equal(json.success, false);
       assert.equal(json.error.code, 'VALIDATION_ERROR');
@@ -230,7 +230,7 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
         }),
         { params: Promise.resolve({ id: quotationId! }) }
       );
-      assert.equal(invalidPartialDateRes.status, 400);
+      assert.equal(invalidPartialDateRes.status, 422);
 
       const zeroPricePutRes = await updateQuotationHandler(
         new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}`, {
@@ -242,7 +242,7 @@ describe('Quotation SRS Lifecycle, Prefill, WhatsApp & Customer Approve Suite (P
         }),
         { params: Promise.resolve({ id: quotationId! }) }
       );
-      assert.equal(zeroPricePutRes.status, 400);
+      assert.equal(zeroPricePutRes.status, 422);
 
       const adminPdfRes = await getQuotationPdfHandler(
         new Request(`http://localhost:3000/api/m4/v1/quotations/${quotationId}/pdf`, {

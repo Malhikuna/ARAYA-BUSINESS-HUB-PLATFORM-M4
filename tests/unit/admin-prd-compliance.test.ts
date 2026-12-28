@@ -92,6 +92,7 @@ describe('Administrator Penjualan PRD v4.2 Compliance Suite', () => {
           body: JSON.stringify({
             partner_id: SEEDED_PARTNER_PRODUK_ID,
             name: `Produk Valid Admin ${String(stamp).slice(-4)}`,
+            description: 'Deskripsi produk valid admin minimal sepuluh huruf.',
             price: '250000.00',
             stock: 12,
             unit: 'Unit',
