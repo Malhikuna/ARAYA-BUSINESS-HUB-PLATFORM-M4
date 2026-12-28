@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { toCanonicalIndonesianPhone, validateIndonesianPhone } from '../phone-format';
 import { prisma } from '../prisma';
 import { calculateQuotationTotals } from './calculation.service';
 import {
@@ -12,6 +13,7 @@ import {
   InvoiceOrderForbiddenError,
   InvoiceOrderNotFoundError,
   InvoiceOrderUnprocessableError,
+  InvoiceOrderValidationError,
   resolvePartnerMeta,
   serializeInvoiceRecord,
   UUID_REGEX,
@@ -239,12 +241,21 @@ export async function sendInvoiceViaWhatsApp(id: string, partnerId: string) {
     throw new InvoiceOrderForbiddenError('Anda tidak memiliki akses mengirim invoice milik Partner lain.');
   }
 
+  const canonicalPhone = toCanonicalIndonesianPhone(invoice.customers.phone || '');
+  const phoneError = validateIndonesianPhone(canonicalPhone);
+  if (phoneError) {
+    throw new InvoiceOrderValidationError(
+      `Nomor WhatsApp pelanggan tidak valid: ${phoneError}`,
+      { customer_phone: phoneError }
+    );
+  }
+
   const partnerMeta = resolvePartnerMeta(invoice.partner_id, invoice.partner_profiles?.tipe_usaha);
   const trackBase = process.env.M5_TRACK_URL ?? process.env.NEXT_PUBLIC_M5_TRACK_URL ?? '';
   const payloadForWa = {
     invoice_number: invoice.invoice_number,
     customer_name: invoice.customers.name,
-    customer_phone: invoice.customers.phone,
+    customer_phone: canonicalPhone,
     partner_name: partnerMeta.partner_name,
     total_amount: Number(invoice.total_amount),
     tracking_code: invoice.tracking_code,
