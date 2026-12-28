@@ -201,7 +201,7 @@ export function QuotationEditModal({ quotation, onClose, onSave }: QuotationEdit
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="edit-quotation-date" className="block text-xs font-semibold text-slate-700 mb-1">Tanggal Penawaran <span className="text-rose-500">*</span></label>
-                  <input id="edit-quotation-date" type="date" required disabled={!canEdit} value={quotationDate} onChange={(e) => { setFormError(null); setQuotationDate(e.target.value); if (e.target.value && (!validUntil || validUntil < e.target.value)) setValidUntil(e.target.value); }} className={`w-full h-9 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#19376d] ${!canEdit ? "bg-slate-50 text-slate-500 cursor-not-allowed" : "cursor-pointer"}`} suppressHydrationWarning />
+                  <input id="edit-quotation-date" type="date" required disabled={!canEdit} value={quotationDate} onChange={(e) => { setFormError(null); setQuotationDate(e.target.value); if (e.target.value && validUntil && validUntil < e.target.value) setValidUntil(e.target.value); }} className={`w-full h-9 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#19376d] ${!canEdit ? "bg-slate-50 text-slate-500 cursor-not-allowed" : "cursor-pointer"}`} suppressHydrationWarning />
                 </div>
                 <div>
                   <label htmlFor="edit-quotation-valid-until" className="block text-xs font-semibold text-slate-700 mb-1">Berlaku sampai</label>
