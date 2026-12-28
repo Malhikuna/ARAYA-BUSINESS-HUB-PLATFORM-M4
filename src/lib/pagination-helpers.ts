@@ -67,3 +67,63 @@ export function getEllipsisJumpTarget(
   }
   return Math.min(safeTotal, safeCurrent + step);
 }
+
+export interface FetchAllPaginatedOptions {
+  baseUrl: string;
+  headers?: Record<string, string>;
+  fetchImpl?: typeof fetch;
+  pageLimit?: number;
+  maxPages?: number;
+  fallbackError: string;
+}
+
+export type FetchAllPaginatedResult<T> =
+  | { ok: true; rows: T[] }
+  | { ok: false; status: number; json: unknown; message: string };
+
+/**
+ * Mengambil seluruh halaman endpoint daftar terpaginasi (limit default 100, maks. 10 halaman).
+ * Berhenti lebih awal saat jumlah item < pageLimit agar respons 1 halaman hanya memanggil fetch 1x.
+ */
+export async function fetchAllPaginatedPages<T = unknown>(
+  options: FetchAllPaginatedOptions
+): Promise<FetchAllPaginatedResult<T>> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const pageLimit = options.pageLimit ?? 100;
+  const maxPages = options.maxPages ?? 10;
+  const sep = options.baseUrl.includes("?") ? "&" : "?";
+  const allRows: T[] = [];
+  let page = 1;
+  let totalPages = 1;
+
+  while (page <= totalPages && page <= maxPages) {
+    const res = await fetchImpl(`${options.baseUrl}${sep}page=${page}&limit=${pageLimit}`, {
+      headers: options.headers,
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      const apiMsg =
+        json && typeof json === "object" && "error" in json
+          ? (json as { error?: { message?: unknown } }).error?.message
+          : undefined;
+      return {
+        ok: false,
+        status: res.status,
+        json,
+        message: typeof apiMsg === "string" && apiMsg.trim() ? apiMsg.trim() : options.fallbackError,
+      };
+    }
+    const payload = json as { success?: unknown; data?: unknown; meta?: Record<string, unknown> } | null;
+    if (!payload?.success || !Array.isArray(payload.data)) {
+      return { ok: false, status: res.status, json, message: options.fallbackError };
+    }
+    const pageRows = payload.data as T[];
+    allRows.push(...pageRows);
+    const rawTotalPages = Number(payload.meta?.totalPages ?? payload.meta?.total_pages ?? 1);
+    totalPages = Number.isFinite(rawTotalPages) && rawTotalPages >= 1 ? rawTotalPages : 1;
+    if (pageRows.length < pageLimit) break;
+    page += 1;
+  }
+
+  return { ok: true, rows: allRows };
+}

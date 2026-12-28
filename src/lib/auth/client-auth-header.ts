@@ -15,14 +15,48 @@ function isMockClientAuthAllowed(): boolean {
   );
 }
 
+function isDevRoleSwitcherEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_ENABLE_ROLE_SWITCHER === "true";
+}
+
+function readStoredDevRoleFromBrowser(): ClientAuthRole | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const stored = localStorage.getItem("araya_dev_active_role");
+    if (stored === "ADMIN" || stored === "PARTNER_PRODUCT" || stored === "PARTNER_SERVICE") {
+      return stored;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+function roleToMockBearerHeader(role?: ClientAuthRole): string {
+  if (role === "PARTNER_PRODUCT") return "Bearer mock-partner-product-token";
+  if (role === "PARTNER_SERVICE") return "Bearer mock-partner-token";
+  return "Bearer mock-admin-token";
+}
+
 /**
- * Menyusun header Authorization Bearer sesuai sesi JWT asli (`araya_access_token`)
+ * Menyusun header Authorization Bearer sesuai sesi JWT asli (`auth_session` / `araya_access_token`)
  * atau preset token role dev aktif (Partner Produk, Partner Jasa, Admin Penjualan).
+ * Di mode role switcher dev, role aktif diprioritaskan agar tidak tertimpa token browser lama.
  * Tidak pernah fallback ke token mock di production.
  */
 export function resolveClientBearerHeader(
   options?: ResolveClientAuthOptions
 ): string | undefined {
+  if (
+    options?.storedToken === undefined &&
+    typeof window !== "undefined" &&
+    isDevRoleSwitcherEnabled() &&
+    options?.allowMockFallback !== false
+  ) {
+    const devRole = options?.activeRole ?? readStoredDevRoleFromBrowser();
+    if (devRole) return roleToMockBearerHeader(devRole);
+  }
+
   let token = options?.storedToken;
   if (token === undefined && typeof window !== "undefined") {
     token = getAuthSessionToken();
@@ -32,21 +66,8 @@ export function resolveClientBearerHeader(
   const allowMock = options?.allowMockFallback ?? isMockClientAuthAllowed();
   if (!allowMock) return undefined;
 
-  let role = options?.activeRole;
-  if (!role && typeof window !== "undefined") {
-    try {
-      const stored = localStorage.getItem("araya_dev_active_role");
-      if (stored === "ADMIN" || stored === "PARTNER_PRODUCT" || stored === "PARTNER_SERVICE") {
-        role = stored;
-      }
-    } catch {
-      role = undefined;
-    }
-  }
-
-  if (role === "PARTNER_PRODUCT") return "Bearer mock-partner-product-token";
-  if (role === "PARTNER_SERVICE") return "Bearer mock-partner-token";
-  return "Bearer mock-admin-token";
+  const role = options?.activeRole ?? readStoredDevRoleFromBrowser();
+  return roleToMockBearerHeader(role);
 }
 
 export function buildClientAuthHeaders(

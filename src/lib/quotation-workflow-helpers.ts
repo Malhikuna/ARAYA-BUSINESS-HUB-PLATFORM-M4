@@ -122,6 +122,9 @@ export function loadInitialActiveServices(): ProductItem[] {
 export function resolveQuotationAuthHeader(
   options?: { allowMockFallback?: boolean; storedToken?: string | null }
 ): string | undefined {
+  if (options?.storedToken === undefined && typeof window !== "undefined") {
+    return resolveClientBearerHeader({ allowMockFallback: options?.allowMockFallback });
+  }
   let token = options?.storedToken;
   if (token === undefined && typeof window !== "undefined") {
     token = getAuthSessionToken();

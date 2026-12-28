@@ -6,8 +6,13 @@ import {
   mapDatabaseRowToQuotation,
   saveNewQuotationToStorage,
 } from "@/lib/data/mock-quotations";
-import { getStoredPermintaan, hasCachedDbPermintaan, updatePermintaanStatus } from "@/lib/data/mock-permintaan";
+import {
+  getStoredPermintaan,
+  hasCachedDbPermintaan,
+  updatePermintaanStatus,
+} from "@/lib/data/mock-permintaan";
 import { isServiceRequestApiId } from "@/lib/data/service-requests-mappers";
+import { fetchAllPaginatedPages } from "@/lib/pagination-helpers";
 import {
   ApiServiceRequestPrefillRow,
   buildCustomerApprovalWhatsAppUrl,
@@ -25,6 +30,7 @@ import {
   buildQuotationAuthHeaders,
   buildQuotationJsonHeaders,
   downloadQuotationPdfFromApi,
+  extractQuotationApiError,
   sendQuotationViaWhatsAppApi,
   updateQuotationViaApi,
   type QuotationActionResult,
@@ -36,6 +42,7 @@ export {
   calculateLinePpnRupiah,
   DEFAULT_QUOTATION_PPN_RATE,
   downloadQuotationPdfFromApi,
+  extractQuotationApiError,
   filterActivePartnerServices,
   formatRequestDisplayCode,
   isUuid,
@@ -70,12 +77,12 @@ export async function fetchServiceRequestPrefillResult(
           item: mapServiceRequestRowToPrefill(json.data as ApiServiceRequestPrefillRow),
         };
       }
-      const apiMsg =
-        typeof json?.error?.message === "string" && json.error.message.trim()
-          ? json.error.message.trim()
-          : res.status === 403
+      const apiMsg = extractQuotationApiError(
+        json,
+        res.status === 403
           ? "Anda tidak memiliki izin untuk membuat penawaran dari permintaan milik partner lain."
-          : "Data permintaan jasa tidak ditemukan.";
+          : "Data permintaan jasa tidak ditemukan."
+      );
       if (res.status === 403 || res.status === 404) {
         return { ok: false, status: res.status, message: apiMsg };
       }
@@ -104,39 +111,40 @@ export async function fetchServiceRequestPrefill(
   return res.ok ? res.item : null;
 }
 
+interface ActiveServiceApiRow {
+  id: string;
+  sku: string;
+  name: string;
+  type: string;
+  price: string | number;
+  description?: string | null;
+  is_active?: boolean;
+  unit?: string;
+  created_at?: string;
+}
+
 export async function fetchPartnerActiveServices(
   fetchImpl: typeof fetch = fetch
 ): Promise<ProductItem[]> {
   try {
-    const res = await fetchImpl("/api/m4/v1/products?type=SERVICE&is_active=true&limit=100", {
+    const result = await fetchAllPaginatedPages<ActiveServiceApiRow>({
+      baseUrl: "/api/m4/v1/products?type=SERVICE&is_active=true",
       headers: buildQuotationAuthHeaders(),
+      fetchImpl,
+      fallbackError: "Gagal memuat daftar jasa aktif.",
     });
-    if (!res.ok) return [];
-    const json = await res.json();
-    if (!json?.success || !Array.isArray(json.data)) return [];
-    const mapped: ProductItem[] = json.data.map(
-      (row: {
-        id: string;
-        sku: string;
-        name: string;
-        type: string;
-        price: string | number;
-        description?: string | null;
-        is_active?: boolean;
-        unit?: string;
-        created_at?: string;
-      }) => ({
-        id: row.id,
-        sku: row.sku,
-        name: row.name,
-        category: row.type === "PRODUCT" ? "Produk" : "Jasa",
-        price: typeof row.price === "string" ? row.price : Number(row.price).toFixed(2),
-        description: row.description || "",
-        status: row.is_active !== false ? "Aktif" : "Nonaktif",
-        unit: row.unit || "Paket",
-        createdAt: row.created_at || new Date().toISOString(),
-      })
-    );
+    if (!result.ok) return [];
+    const mapped: ProductItem[] = result.rows.map((row) => ({
+      id: row.id,
+      sku: row.sku,
+      name: row.name,
+      category: row.type === "PRODUCT" ? "Produk" : "Jasa",
+      price: typeof row.price === "string" ? row.price : Number(row.price).toFixed(2),
+      description: row.description || "",
+      status: row.is_active !== false ? "Aktif" : "Nonaktif",
+      unit: row.unit || "Paket",
+      createdAt: row.created_at || new Date().toISOString(),
+    }));
     return filterActivePartnerServices(mapped);
   } catch {
     return [];
@@ -163,89 +171,68 @@ export async function createQuotationViaApi(
   },
   fetchImpl: typeof fetch = fetch
 ): Promise<QuotationActionResult<Quotation>> {
-  const effectiveTaxRate = 0;
-  const effectiveTaxAmount = 0;
   const canCallApi =
     (isUuid(params.permintaan.id) || isUuid(params.customerId)) &&
     params.items.every((it) => isUuid(it.product_service_id));
 
-  if (canCallApi) {
-    const body = {
-      ...(isUuid(params.permintaan.id) ? { service_request_id: params.permintaan.id } : {}),
-      ...(isUuid(params.customerId) ? { customer_id: params.customerId } : {}),
-      quotation_date: params.quotationDate,
-      valid_until: params.validUntil,
-      status: "draf" as const,
-      notes: params.notes || undefined,
-      items: params.items.map((it) => ({
-        product_service_id: it.product_service_id,
-        description: it.description ? `${it.name} — ${it.description}` : it.name,
-        quantity: it.quantity,
-        unit_price: it.unit_price,
-        discount_amount: 0,
-        tax_rate: effectiveTaxRate,
-      })),
+  if (!canCallApi) {
+    return {
+      ok: false,
+      status: 422,
+      message:
+        "Data permintaan, pelanggan, atau layanan jasa belum tersinkron dengan server (ID tidak valid). Muat ulang halaman lalu coba lagi.",
     };
-
-    try {
-      const res = await fetchImpl("/api/m4/v1/quotations", {
-        method: "POST",
-        headers: buildQuotationJsonHeaders(),
-        body: JSON.stringify(body),
-      });
-      const json = await res.json().catch(() => ({}));
-
-      if (!res.ok || !json?.success || !json.data) {
-        return {
-          ok: false,
-          status: res.status,
-          message: String(json?.error?.message || "Gagal menyimpan draf penawaran ke server."),
-        };
-      }
-
-      const mapped = mapDatabaseRowToQuotation(json.data as DbQuotationRow);
-      const saved: Quotation = {
-        ...mapped,
-        tax_rate: effectiveTaxRate,
-        service_request_id: mapped.service_request_id || (isUuid(params.permintaan.id) ? params.permintaan.id : undefined),
-        permintaan_id: mapped.permintaan_id || params.permintaan.id,
-        permintaan_title: mapped.permintaan_title || params.permintaan.title,
-        isNew: true,
-      };
-      saveNewQuotationToStorage(saved, true);
-      updatePermintaanStatus(params.permintaan.id, "Sudah ditawarkan");
-      return { ok: true, data: saved };
-    } catch {
-      return { ok: false, status: 0, message: "Tidak dapat terhubung ke server penawaran." };
-    }
   }
 
-  const localQuo: Quotation = {
-    id: `QUO-${Date.now()}`,
-    quotation_number: params.quotationNumber,
-    customer_id: params.customerId || params.permintaan.customerId || "CUST-001",
-    customer_name: params.customerName || "Pelanggan",
-    customer_phone: params.customerPhone,
-    customer_email: params.customerEmail,
-    customer_address: params.customerAddress,
+  const body = {
+    ...(isUuid(params.permintaan.id) ? { service_request_id: params.permintaan.id } : {}),
+    ...(isUuid(params.customerId) ? { customer_id: params.customerId } : {}),
     quotation_date: params.quotationDate,
-    valid_until: params.validUntil,
-    status: "draf",
-    subtotal: params.subtotal,
-    discount_amount: 0,
-    tax_rate: effectiveTaxRate,
-    tax_amount: effectiveTaxAmount,
-    total_amount: params.totalAmount,
-    notes: params.notes,
-    permintaan_id: params.permintaan.id,
-    permintaan_title: params.permintaan.title,
-    items: params.items.map((it, idx) => ({ ...it, id: `QI-${Date.now()}-${idx}` })),
-    isNew: true,
-    createdAt: new Date().toISOString(),
+    valid_until: params.validUntil.trim() || null,
+    status: "draf" as const,
+    notes: params.notes.trim() || undefined,
+    items: params.items.map((it) => ({
+      product_service_id: it.product_service_id,
+      description: it.description ? `${it.name} — ${it.description}` : it.name,
+      quantity: it.quantity,
+      unit_price: it.unit_price,
+      discount_amount: 0,
+      tax_rate: 0,
+    })),
   };
-  saveNewQuotationToStorage(localQuo, true);
-  updatePermintaanStatus(params.permintaan.id, "Sudah ditawarkan");
-  return { ok: true, data: localQuo };
+
+  try {
+    const res = await fetchImpl("/api/m4/v1/quotations", {
+      method: "POST",
+      headers: buildQuotationJsonHeaders(),
+      body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+
+    if (!res.ok || !json?.success || !json.data) {
+      return {
+        ok: false,
+        status: res.status,
+        message: extractQuotationApiError(json, "Gagal menyimpan draf penawaran ke server."),
+      };
+    }
+
+    const mapped = mapDatabaseRowToQuotation(json.data as DbQuotationRow);
+    const saved: Quotation = {
+      ...mapped,
+      tax_rate: 0,
+      service_request_id:
+        mapped.service_request_id || (isUuid(params.permintaan.id) ? params.permintaan.id : undefined),
+      permintaan_id: mapped.permintaan_id || params.permintaan.id,
+      permintaan_title: mapped.permintaan_title || params.permintaan.title,
+      isNew: true,
+    };
+    saveNewQuotationToStorage(saved, true);
+    updatePermintaanStatus(params.permintaan.id, "Sudah ditawarkan");
+    return { ok: true, data: saved };
+  } catch {
+    return { ok: false, status: 0, message: "Tidak dapat terhubung ke server penawaran." };
+  }
 }
 
 export type FetchPartnerQuotationsResult =
@@ -256,27 +243,24 @@ export async function fetchPartnerQuotationsResultApi(
   fetchImpl: typeof fetch = fetch
 ): Promise<FetchPartnerQuotationsResult> {
   try {
-    const res = await fetchImpl("/api/m4/v1/quotations?limit=100", {
+    const result = await fetchAllPaginatedPages<DbQuotationRow>({
+      baseUrl: "/api/m4/v1/quotations",
       headers: buildQuotationAuthHeaders(),
+      fetchImpl,
+      fallbackError: "Format respons API penawaran tidak valid.",
     });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const apiMsg =
-        json?.error && typeof json.error === "object" && typeof json.error.message === "string"
-          ? json.error.message
-          : res.status === 401
+    if (!result.ok) {
+      const fallback =
+        result.status === 401
           ? "Sesi autentikasi tidak valid atau telah berakhir. Silakan login ulang."
-          : res.status === 403
+          : result.status === 403
           ? "Anda tidak memiliki izin untuk memuat daftar penawaran."
-          : `Gagal memuat daftar penawaran (HTTP ${res.status}).`;
-      return { ok: false, status: res.status, message: apiMsg };
-    }
-    if (!json?.success || !Array.isArray(json.data)) {
-      return { ok: false, status: res.status, message: "Format respons API penawaran tidak valid." };
+          : `Gagal memuat daftar penawaran (HTTP ${result.status}).`;
+      return { ok: false, status: result.status, message: extractQuotationApiError(result.json, fallback) };
     }
     return {
       ok: true,
-      items: applyQuotationStorageOverlay((json.data as DbQuotationRow[]).map(mapDatabaseRowToQuotation)),
+      items: applyQuotationStorageOverlay(result.rows.map(mapDatabaseRowToQuotation)),
     };
   } catch {
     return { ok: false, status: 0, message: "Tidak dapat terhubung ke server API penawaran." };
@@ -310,12 +294,12 @@ export async function fetchPartnerQuotationDetailResultApi(
       ])[0];
       if (mapped) return { ok: true, item: mapped };
     }
-    const apiMsg =
-      typeof json?.error?.message === "string" && json.error.message.trim()
-        ? json.error.message.trim()
-        : res.status === 403
+    const apiMsg = extractQuotationApiError(
+      json,
+      res.status === 403
         ? "Anda tidak memiliki izin untuk mengakses penawaran milik partner lain."
-        : "Data penawaran tidak ditemukan.";
+        : "Data penawaran tidak ditemukan."
+    );
     return { ok: false, status: res.status, message: apiMsg };
   } catch {
     return { ok: false, status: 0, message: "Tidak dapat terhubung ke server penawaran." };

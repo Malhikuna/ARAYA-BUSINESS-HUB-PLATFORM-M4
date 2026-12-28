@@ -253,8 +253,8 @@ function LihatPenawaranContent() {
     router.push(`/invoice?quotation_id=${quotation.id}`);
   };
 
-  const handleSaveEdit = async (updated: Quotation, wasSent: boolean) => {
-    const result = await updateQuotationViaApi(updated);
+  const handleSaveEdit = async (updated: Quotation, wasSent: boolean, itemsChanged: boolean) => {
+    const result = await updateQuotationViaApi(updated, fetch, { includeItems: itemsChanged });
     if (!result.ok) {
       showToast("Gagal Menyimpan Perubahan", result.message, "error");
       return;
@@ -359,7 +359,7 @@ function LihatPenawaranContent() {
           isExportOpen={isExportOpen}
           previewDateLabel={previewDateLabel}
           onCloseEdit={() => setIsEditOpen(false)}
-          onSaveEdit={(updated, wasSent) => void handleSaveEdit(updated, wasSent)}
+          onSaveEdit={(updated, wasSent, itemsChanged) => void handleSaveEdit(updated, wasSent, itemsChanged)}
           onConfirmApprove={() => void handleConfirmApprove()}
           onCancelApprove={() => setIsApproveConfirmOpen(false)}
           onCloseExport={() => setIsExportOpen(false)}

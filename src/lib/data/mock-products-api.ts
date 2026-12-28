@@ -4,6 +4,7 @@ import {
   resolveClientBearerHeader,
   type ResolveClientAuthOptions,
 } from "@/lib/auth/client-auth-header";
+import { fetchAllPaginatedPages } from "@/lib/pagination-helpers";
 import {
   SEEDED_PARTNER_JASA_ID,
   SEEDED_PARTNER_PRODUK_ID,
@@ -97,14 +98,15 @@ export async function syncProductsFromDatabase(
 ): Promise<ProductItem[]> {
   if (typeof window === "undefined" && fetchImpl === fetch) return [];
   try {
-    const res = await fetchImpl("/api/m4/v1/products?limit=100", {
+    const result = await fetchAllPaginatedPages<DbProductRow>({
+      baseUrl: "/api/m4/v1/products",
       headers: buildProductAuthHeaders(),
+      fetchImpl,
+      fallbackError: "Gagal memuat daftar item katalog.",
     });
-    if (!res.ok) return [];
-    const json = await res.json();
-    if (!json.success || !Array.isArray(json.data)) return [];
+    if (!result.ok) return [];
 
-    const dbItems = (json.data as DbProductRow[]).map(mapDbRowToProductItem);
+    const dbItems = result.rows.map(mapDbRowToProductItem);
     const merged = dbItems.sort((a, b) => {
       const timeA = Number.isFinite(a.createdAt ? new Date(a.createdAt).getTime() : 0)
         ? new Date(a.createdAt || 0).getTime()

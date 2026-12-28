@@ -22,6 +22,20 @@ export interface ValidateProductFormInput {
 }
 
 /**
+ * Mengurai string harga positif (bilangan bulat atau maks. 2 desimal) ke sen BigInt
+ * tanpa melempar SyntaxError pada input desimal atau karakter tak valid.
+ */
+export function parsePositivePriceToCents(raw: string): bigint | null {
+  const trimmed = raw.trim();
+  if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) return null;
+  const [intPart, fracRaw = ""] = trimmed.split(".");
+  const normalizedInt = intPart.replace(/^0+/, "") || "0";
+  if (normalizedInt.length > MAX_PRODUCT_PRICE_DIGITS) return null;
+  const cents = BigInt(normalizedInt) * BigInt(100) + BigInt(fracRaw.padEnd(2, "0"));
+  return cents > BigInt(0) ? cents : null;
+}
+
+/**
  * Validasi formulir Tambah/Ubah Produk & Jasa yang selaras dengan skema Zod backend (BR-04 & PRD 4.5).
  */
 export function validateProductForm(input: ValidateProductFormInput): ProductFormErrors {
@@ -55,7 +69,7 @@ export function validateProductForm(input: ValidateProductFormInput): ProductFor
     errors.category = "Pilih kategori produk atau jasa terlebih dahulu.";
   }
 
-  if (!input.price.trim() || BigInt(input.price.trim()) <= BigInt(0)) {
+  if (parsePositivePriceToCents(input.price) === null) {
     errors.price = isService
       ? "Isi harga dengan angka, misalnya 1500000."
       : "Isi harga satuan acuan, misalnya 1.500.000.";
@@ -72,10 +86,13 @@ export function validateProductForm(input: ValidateProductFormInput): ProductFor
     errors.unit = `Satuan maksimal ${MAX_PRODUCT_UNIT_LENGTH} huruf.`;
   }
 
-  if (isProduct && input.stock !== undefined && input.stock.trim() !== "") {
-    const cleanStockDigits = input.stock.replace(/\D/g, "");
-    if (!cleanStockDigits || Number(cleanStockDigits) > MAX_PRODUCT_STOCK) {
-      errors.stock = "Stok maksimal 999.999 unit.";
+  // Biarkan stock === undefined lolos untuk pemanggil tanpa field stok; tolak string kosong eksplisit sesuai BE PR #134.
+  if (isProduct && input.stock !== undefined) {
+    const cleanStock = input.stock.trim();
+    if (!cleanStock) {
+      errors.stock = "Stok awal produk wajib diisi (minimal 0).";
+    } else if (!/^\d+$/.test(cleanStock) || Number(cleanStock) > MAX_PRODUCT_STOCK) {
+      errors.stock = "Stok harus berupa bilangan bulat 0–999.999 unit.";
     }
   }
 

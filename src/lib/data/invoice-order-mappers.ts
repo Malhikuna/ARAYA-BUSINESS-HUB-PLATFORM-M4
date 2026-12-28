@@ -71,18 +71,22 @@ function mapRawLineItems(rawItems: unknown): InvoiceLineItem[] {
     const unitPriceCents = parseToCents(row.unit_price) ?? BigInt(0);
     const fallbackSubCents = BigInt(Math.round(qty)) * unitPriceCents;
     const subtotalCents = parseToCents(row.subtotal) ?? fallbackSubCents;
-    const rawDesc = toSafeString(row.description);
+    const rawDesc = toSafeString(row.description).trim();
     const name =
       toSafeString(row.name) ||
       (rawDesc ? rawDesc.split(" — ")[0] : "") ||
       toSafeString(product?.name) ||
       `Item ${idx + 1}`;
+    const hasDashSplit = rawDesc.includes(" — ");
+    const description = hasDashSplit
+      ? rawDesc.split(" — ").slice(1).join(" — ") || undefined
+      : rawDesc && rawDesc.toLowerCase() !== name.trim().toLowerCase()
+      ? rawDesc
+      : undefined;
     return {
       id: toSafeString(row.id, `LINE-${idx + 1}`),
       name,
-      description: rawDesc.includes(" — ")
-        ? rawDesc.split(" — ").slice(1).join(" — ")
-        : rawDesc || undefined,
+      description,
       quantity: qty,
       unit: toSafeString(row.unit) || toSafeString(product?.unit) || "Unit",
       unit_price: centsToSafeNumber(unitPriceCents),
