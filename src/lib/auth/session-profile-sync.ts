@@ -9,6 +9,8 @@ import { partnerService } from "@/lib/services/partner-directory";
 export const AUTH_SESSION_STORAGE_KEY = "araya_auth_session";
 export const PARTNER_TIPE_USAHA_STORAGE_KEY = "araya_partner_tipe_usaha";
 
+export type SessionProfileStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
 function decodeBase64UrlToUtf8(segment: string): string | null {
   try {
     const normalized = segment.replace(/-/g, "+").replace(/_/g, "/");
@@ -76,10 +78,45 @@ export function decodeJwtSessionPayload(token: string | null | undefined): Store
   }
 }
 
-function persistStoredSession(
-  session: StoredAuthSession,
-  storage?: Pick<Storage, "getItem" | "setItem">
-): void {
+function dispatchAuthSessionChange(): void {
+  if (typeof window !== "undefined") {
+    try {
+      window.dispatchEvent(new Event("araya-auth-session-change"));
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/**
+ * Membersihkan cache profil sesi FE (`araya_auth_session` & `araya_partner_tipe_usaha`)
+ * saat pengguna logout atau server mengembalikan HTTP 401.
+ */
+export function clearStoredSessionProfile(
+  storage?: Pick<Storage, "getItem" | "removeItem">
+): boolean {
+  const target = storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+  if (!target) return false;
+
+  let changed = false;
+  try {
+    if (target.getItem(AUTH_SESSION_STORAGE_KEY) !== null) {
+      target.removeItem(AUTH_SESSION_STORAGE_KEY);
+      changed = true;
+    }
+    if (target.getItem(PARTNER_TIPE_USAHA_STORAGE_KEY) !== null) {
+      target.removeItem(PARTNER_TIPE_USAHA_STORAGE_KEY);
+      changed = true;
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+
+  if (changed) dispatchAuthSessionChange();
+  return changed;
+}
+
+function persistStoredSession(session: StoredAuthSession, storage?: SessionProfileStorage): void {
   const target = storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
   if (!target) return;
 
@@ -92,48 +129,57 @@ function persistStoredSession(
       target.setItem(AUTH_SESSION_STORAGE_KEY, serialized);
       changed = true;
     }
-    if (tipeUsaha && target.getItem(PARTNER_TIPE_USAHA_STORAGE_KEY) !== tipeUsaha) {
-      target.setItem(PARTNER_TIPE_USAHA_STORAGE_KEY, tipeUsaha);
+    if (tipeUsaha) {
+      if (target.getItem(PARTNER_TIPE_USAHA_STORAGE_KEY) !== tipeUsaha) {
+        target.setItem(PARTNER_TIPE_USAHA_STORAGE_KEY, tipeUsaha);
+        changed = true;
+      }
+    } else if (target.getItem(PARTNER_TIPE_USAHA_STORAGE_KEY) !== null) {
+      target.removeItem(PARTNER_TIPE_USAHA_STORAGE_KEY);
       changed = true;
     }
   } catch {
     /* ignore storage errors */
   }
 
-  if (changed && typeof window !== "undefined") {
-    try {
-      window.dispatchEvent(new Event("araya-auth-session-change"));
-    } catch {
-      /* ignore */
-    }
-  }
+  if (changed) dispatchAuthSessionChange();
 }
 
 /**
- * Menyinkronkan localStorage.araya_auth_session & araya_partner_tipe_usaha dari JWT aktif
- * agar mode non-dev/production tidak jatuh kembali ke role ADMIN.
+ * Menyinkronkan localStorage.araya_auth_session & araya_partner_tipe_usaha dari JWT aktif.
+ * Bila token kosong (logout), profil sesi lama dibersihkan; bila token non-JWT, tetap fail-open.
  */
 export function syncStoredSessionFromToken(options?: {
   token?: string | null;
-  storage?: Pick<Storage, "getItem" | "setItem">;
+  storage?: SessionProfileStorage;
 }): StoredAuthSession | null {
-  const token = options?.token !== undefined ? options.token : getAuthSessionToken();
-  const decoded = decodeJwtSessionPayload(token);
+  const rawToken = options?.token !== undefined ? options.token : getAuthSessionToken();
+  const cleanToken = extractTokenFromAuthSessionValue(rawToken);
+  if (!cleanToken) {
+    clearStoredSessionProfile(options?.storage);
+    return null;
+  }
+  const decoded = decodeJwtSessionPayload(cleanToken);
   if (!decoded) return null;
   persistStoredSession(decoded, options?.storage);
   return decoded;
 }
 
 /**
- * Mengambil profil sesi terbaru dari GET /api/m4/v1/auth/me untuk mode non-dev/production,
- * lalu menggabungkan tipe_usaha dari klaim JWT / cache partnerService.
+ * Mengambil profil sesi terbaru dari GET /api/m4/v1/auth/me untuk mode non-dev/production.
+ * Bila token kosong atau endpoint mengembalikan 401, profil sesi lama di storage dibersihkan.
  */
 export async function hydrateSessionFromAuthMe(
   fetchImpl: typeof fetch = fetch,
-  options?: { storage?: Pick<Storage, "getItem" | "setItem"> }
+  options?: { token?: string | null; storage?: SessionProfileStorage }
 ): Promise<StoredAuthSession | null> {
-  const token = getAuthSessionToken();
-  if (!token || isMockAuthToken(token)) return null;
+  const rawToken = options?.token !== undefined ? options.token : getAuthSessionToken();
+  const token = extractTokenFromAuthSessionValue(rawToken);
+  if (!token) {
+    clearStoredSessionProfile(options?.storage);
+    return null;
+  }
+  if (isMockAuthToken(token)) return null;
   const jwtSession = decodeJwtSessionPayload(token);
 
   try {
@@ -141,6 +187,10 @@ export async function hydrateSessionFromAuthMe(
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
+    if (res.status === 401) {
+      clearStoredSessionProfile(options?.storage);
+      return null;
+    }
     if (!res.ok) return jwtSession;
     const json = (await res.json().catch(() => null)) as {
       success?: boolean;

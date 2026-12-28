@@ -4,7 +4,9 @@ import { resolveClientBearerHeader } from "@/lib/auth/client-auth-header";
 import {
   AUTH_SESSION_STORAGE_KEY,
   PARTNER_TIPE_USAHA_STORAGE_KEY,
+  clearStoredSessionProfile,
   decodeJwtSessionPayload,
+  hydrateSessionFromAuthMe,
   syncStoredSessionFromToken,
 } from "@/lib/auth/session-profile-sync";
 import {
@@ -25,7 +27,8 @@ import {
 } from "@/lib/product-form-validation";
 import { mapApiInvoiceRowToRecord } from "@/lib/data/invoice-order-mappers";
 import { fetchAllPaginatedPages } from "@/lib/pagination-helpers";
-import { validateM5SimulatorForm } from "@/components/permintaan/m5-simulator-helpers";
+import { buildM5PartnerOptions, validateM5SimulatorForm } from "@/components/permintaan/m5-simulator-helpers";
+import { partnerService } from "@/lib/services/partner-directory";
 import type { PermintaanItem } from "@/types/permintaan";
 import type { Quotation, QuotationFormItem, QuotationLineItem } from "@/types/quotation";
 
@@ -43,15 +46,9 @@ function createMemoryStorage(initial?: Record<string, string>) {
   const map = new Map<string, string>(Object.entries(initial ?? {}));
   return {
     map,
-    getItem(key: string) {
-      return map.get(key) ?? null;
-    },
-    setItem(key: string, value: string) {
-      map.set(key, value);
-    },
-    removeItem(key: string) {
-      map.delete(key);
-    },
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => { map.set(key, value); },
+    removeItem: (key: string) => { map.delete(key); },
   };
 }
 
@@ -90,14 +87,15 @@ describe("Audit Sinkronisasi FE ↔ BE v4.2 (8 Item FE)", () => {
     else process.env.NEXT_PUBLIC_ENABLE_ROLE_SWITCHER = originalEnvSwitcher;
   });
 
-  it("#5 memprioritaskan role switcher di dev mode dan men-decode JWT auth_session di non-dev", () => {
+  it("#5 memprioritaskan role switcher di dev mode, men-decode JWT, dan membersihkan sesi basi saat logout/401", async () => {
+    const dispatched: string[] = [];
     const fakeStorage = createMemoryStorage({
       auth_session: encodeFakeJwt({ role: "partner", partner_id: UUID_1, name: "Budi" }),
       araya_dev_active_role: "PARTNER_PRODUCT",
     });
     (globalThis as { window?: unknown }).window = {
       localStorage: fakeStorage,
-      dispatchEvent: () => true,
+      dispatchEvent: (ev: { type?: string }) => { dispatched.push(ev?.type || ""); return true; },
     };
     (globalThis as { localStorage?: unknown }).localStorage = fakeStorage;
     process.env.NEXT_PUBLIC_ENABLE_ROLE_SWITCHER = "true";
@@ -105,14 +103,9 @@ describe("Audit Sinkronisasi FE ↔ BE v4.2 (8 Item FE)", () => {
     assert.equal(resolveClientBearerHeader(), "Bearer mock-partner-product-token");
 
     process.env.NEXT_PUBLIC_ENABLE_ROLE_SWITCHER = "false";
-    const decoded = decodeJwtSessionPayload(
-      encodeFakeJwt({ role: "partner", tipe_usaha: "jasa", partner_id: UUID_1, name: "Feby" })
-    );
-    assert.deepEqual(decoded, {
-      role: "partner",
-      tipe_usaha: "jasa",
-      partner_id: UUID_1,
-      name: "Feby",
+    const febyJwt = encodeFakeJwt({ role: "partner", tipe_usaha: "jasa", partner_id: UUID_1, name: "Feby" });
+    assert.deepEqual(decodeJwtSessionPayload(febyJwt), {
+      role: "partner", tipe_usaha: "jasa", partner_id: UUID_1, name: "Feby",
     });
     assert.equal(decodeJwtSessionPayload("mock-partner-token"), null);
     assert.equal(decodeJwtSessionPayload("bukan.jwt"), null);
@@ -124,6 +117,29 @@ describe("Audit Sinkronisasi FE ↔ BE v4.2 (8 Item FE)", () => {
     });
     assert.equal(syncStore.getItem(PARTNER_TIPE_USAHA_STORAGE_KEY), "produk");
     assert.ok(syncStore.getItem(AUTH_SESSION_STORAGE_KEY)?.includes("Dimas"));
+
+    // Token non-JWT tetap fail-open tanpa menghapus profil sesi yang sudah ada
+    assert.equal(syncStoredSessionFromToken({ token: "opaque-token-m3", storage: syncStore }), null);
+    assert.ok(syncStore.getItem(AUTH_SESSION_STORAGE_KEY)?.includes("Dimas"));
+
+    // Logout (token null/kosong) wajib membersihkan araya_auth_session & araya_partner_tipe_usaha
+    const countBeforeClear = dispatched.length;
+    assert.equal(syncStoredSessionFromToken({ token: null, storage: syncStore }), null);
+    assert.equal(syncStore.getItem(AUTH_SESSION_STORAGE_KEY), null);
+    assert.equal(syncStore.getItem(PARTNER_TIPE_USAHA_STORAGE_KEY), null);
+    assert.ok(dispatched.length > countBeforeClear);
+
+    // HTTP 401 dari /api/m4/v1/auth/me wajib membersihkan profil sesi basi, sedangkan 500 tetap fail-open
+    syncStoredSessionFromToken({ token: febyJwt, storage: syncStore });
+    const res500 = await hydrateSessionFromAuthMe(async () => new Response(null, { status: 500 }), { token: febyJwt, storage: syncStore });
+    assert.equal(res500?.name, "Feby");
+    assert.ok(syncStore.getItem(AUTH_SESSION_STORAGE_KEY)?.includes("Feby"));
+
+    const res401 = await hydrateSessionFromAuthMe(async () => new Response(null, { status: 401 }), { token: febyJwt, storage: syncStore });
+    assert.equal(res401, null);
+    assert.equal(syncStore.getItem(AUTH_SESSION_STORAGE_KEY), null);
+    assert.equal(syncStore.getItem(PARTNER_TIPE_USAHA_STORAGE_KEY), null);
+    assert.equal(clearStoredSessionProfile(syncStore), false);
   });
 
   it("#2, #3 FE, #8 FE memvalidasi notes, deskripsi item, batas total BigInt, dan validUntil opsional", () => {
@@ -239,23 +255,9 @@ describe("Audit Sinkronisasi FE ↔ BE v4.2 (8 Item FE)", () => {
     let calls = 0;
     const pagedFetch: typeof fetch = async (input) => {
       calls += 1;
-      const url = String(input);
-      if (url.includes("page=1")) {
-        return new Response(
-          JSON.stringify({
-            success: true,
-            data: [{ id: 1 }, { id: 2 }],
-            meta: { totalPages: 2 },
-          }),
-          { status: 200 }
-        );
-      }
+      const isFirst = String(input).includes("page=1");
       return new Response(
-        JSON.stringify({
-          success: true,
-          data: [{ id: 3 }],
-          meta: { totalPages: 2 },
-        }),
+        JSON.stringify({ success: true, data: isFirst ? [{ id: 1 }, { id: 2 }] : [{ id: 3 }], meta: { totalPages: 2 } }),
         { status: 200 }
       );
     };
@@ -268,6 +270,10 @@ describe("Audit Sinkronisasi FE ↔ BE v4.2 (8 Item FE)", () => {
     assert.equal(calls, 2);
     assert.equal(paged.ok, true);
     if (paged.ok) assert.equal(paged.rows.length, 3);
+
+    const partnerOpts = buildM5PartnerOptions(partnerService.listVerified());
+    assert.ok(partnerOpts.some((o) => /Partner Jasa Terverifikasi/i.test(o.label)));
+    assert.ok(partnerOpts.some((o) => /Partner Produk/i.test(o.label)));
 
     const simErrors = validateM5SimulatorForm({
       partnerId: UUID_1,

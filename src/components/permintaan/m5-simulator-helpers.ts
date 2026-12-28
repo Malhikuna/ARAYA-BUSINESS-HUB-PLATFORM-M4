@@ -27,8 +27,8 @@ export function buildM5PartnerOptions(partners: VerifiedPartnerRecord[]): M5Part
     value: partner.partner_id,
     label:
       partner.tipe_usaha === "SERVICE"
-        ? `${partner.nama_usaha} (Jasa)`
-        : `${partner.nama_usaha} (Produk — uji tolak)`,
+        ? `${partner.nama_usaha} — Partner Jasa Terverifikasi`
+        : `${partner.nama_usaha} — Partner Produk (uji tolak)`,
   }));
 }
 

@@ -200,6 +200,8 @@ export function clearAuthSessionToken(options?: AuthSessionClearOptions): void {
     try {
       targetStorage.removeItem(AUTH_SESSION_TOKEN_KEY);
       targetStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
+      targetStorage.removeItem("araya_auth_session");
+      targetStorage.removeItem("araya_partner_tipe_usaha");
     } catch {
       /* ignore */
     }

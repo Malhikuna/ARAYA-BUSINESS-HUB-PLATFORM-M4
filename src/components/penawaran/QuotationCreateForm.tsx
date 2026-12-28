@@ -215,7 +215,7 @@ export function QuotationCreateForm({ permintaanData, onSaved }: QuotationCreate
               onDateChange={(val) => {
                 setQuotationDate(val);
                 clearError();
-                if (val && (!validUntil || validUntil < val)) setValidUntil(calculateValidUntil(val, 14));
+                if (val && validUntil && validUntil < val) setValidUntil(calculateValidUntil(val, 14));
               }}
               onValidUntilChange={(val) => {
                 setValidUntil(val);
