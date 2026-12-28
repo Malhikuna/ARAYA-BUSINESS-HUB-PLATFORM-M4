@@ -15,7 +15,7 @@ type PrismaTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export const ORDER_INCLUDE = {
   customers: { select: { id: true, name: true, email: true, phone: true, address: true } },
-  partner_profiles: { select: { partner_id: true, tipe_usaha: true, is_verified: true } },
+  partner_profiles: { select: { partner_id: true, tipe_usaha: true, nama_usaha: true, is_verified: true } },
   invoices: {
     select: {
       id: true,

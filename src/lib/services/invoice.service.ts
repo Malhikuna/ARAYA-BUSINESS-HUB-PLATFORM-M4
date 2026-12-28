@@ -23,7 +23,7 @@ type PrismaTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export const INVOICE_INCLUDE = {
   customers: { select: { id: true, name: true, email: true, phone: true, address: true } },
-  partner_profiles: { select: { partner_id: true, tipe_usaha: true, is_verified: true } },
+  partner_profiles: { select: { partner_id: true, tipe_usaha: true, nama_usaha: true, is_verified: true } },
   quotations: { select: { id: true, quotation_number: true, notes: true } },
   orders: { select: { id: true, order_number: true, status: true, status_updated_at: true } },
   invoice_items: {
@@ -250,7 +250,11 @@ export async function sendInvoiceViaWhatsApp(id: string, partnerId: string) {
     );
   }
 
-  const partnerMeta = resolvePartnerMeta(invoice.partner_id, invoice.partner_profiles?.tipe_usaha);
+  const partnerMeta = resolvePartnerMeta(
+    invoice.partner_id,
+    invoice.partner_profiles?.tipe_usaha,
+    invoice.partner_profiles?.nama_usaha
+  );
   const trackBase = process.env.M5_TRACK_URL ?? process.env.NEXT_PUBLIC_M5_TRACK_URL ?? '';
   const payloadForWa = {
     invoice_number: invoice.invoice_number,

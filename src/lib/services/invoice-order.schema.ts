@@ -198,14 +198,18 @@ export function serializeInvoiceRecord<
     discount_amount: unknown;
     tax_amount: unknown;
     total_amount: unknown;
-    partner_profiles?: { tipe_usaha?: string | null } | null;
+    partner_profiles?: { tipe_usaha?: string | null; nama_usaha?: string | null } | null;
     invoice_items?: SerializableFinancialItem[];
   },
 >(row: T) {
   const invoiceDateIso = formatDateOnlyIso(row.invoice_date) ?? getTodayWibIsoDate();
   const dueDateIso = formatDateOnlyIso(row.due_date) ?? computeDefaultInvoiceDueDate(invoiceDateIso);
   const canonical = normalizeInvoiceStatus(row.status);
-  const partnerMeta = resolvePartnerMeta(row.partner_id, row.partner_profiles?.tipe_usaha);
+  const partnerMeta = resolvePartnerMeta(
+    row.partner_id,
+    row.partner_profiles?.tipe_usaha,
+    row.partner_profiles?.nama_usaha
+  );
   const isOverdue = isInvoiceOverdue(
     { status: canonical === 'PAID' ? 'lunas' : 'belum_lunas', due_date: dueDateIso },
     getTodayWibIsoDate()
@@ -235,7 +239,7 @@ export function serializeOrderRecord<
     discount_amount: unknown;
     tax_amount: unknown;
     total_amount: unknown;
-    partner_profiles?: { tipe_usaha?: string | null } | null;
+    partner_profiles?: { tipe_usaha?: string | null; nama_usaha?: string | null } | null;
     invoices?: {
       id: string;
       invoice_number: string;
@@ -247,7 +251,11 @@ export function serializeOrderRecord<
     order_items?: SerializableFinancialItem[];
   },
 >(row: T) {
-  const partnerMeta = resolvePartnerMeta(row.partner_id, row.partner_profiles?.tipe_usaha);
+  const partnerMeta = resolvePartnerMeta(
+    row.partner_id,
+    row.partner_profiles?.tipe_usaha,
+    row.partner_profiles?.nama_usaha
+  );
   const invStatus = row.invoices
     ? normalizeInvoiceStatus(row.invoices.status) === 'PAID'
       ? 'lunas'
