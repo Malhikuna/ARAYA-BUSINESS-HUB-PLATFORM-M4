@@ -84,8 +84,9 @@ export async function handleMidtransWebhook(rawPayload: unknown, serverKeyOverri
   const rawJson = rawPayload as Prisma.InputJsonValue;
   const serverKey =
     serverKeyOverride ??
-    process.env.MIDTRANS_SERVER_KEY ??
-    (process.env.NODE_ENV !== 'production' ? DEV_MIDTRANS_FALLBACK_KEY : '');
+    (process.env.MIDTRANS_SIGNATURE_SECRET_KEY?.trim() ||
+      process.env.MIDTRANS_SERVER_KEY?.trim() ||
+      (process.env.NODE_ENV !== 'production' ? DEV_MIDTRANS_FALLBACK_KEY : ''));
 
   if (!serverKey) {
     throw new InvoiceOrderUnauthorizedError('Konfigurasi MIDTRANS_SERVER_KEY belum tersedia.', 'WEBHOOK_NOT_CONFIGURED');
