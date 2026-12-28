@@ -71,7 +71,11 @@ export const createProductSchema = z.object({
     .refine((val) => /[a-zA-Z]/.test(val), {
       message: 'Nama produk/jasa harus mengandung huruf.',
     }),
-  description: z.string().trim().max(1000, 'Deskripsi maksimal 1000 karakter.').nullable().optional(),
+  description: z
+    .string({ message: 'Deskripsi wajib diisi (minimal 10 karakter).' })
+    .trim()
+    .min(10, 'Deskripsi wajib diisi (minimal 10 karakter).')
+    .max(250, 'Deskripsi maksimal 250 karakter.'),
   type: z
     .string()
     .trim()
