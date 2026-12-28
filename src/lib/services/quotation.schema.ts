@@ -113,6 +113,7 @@ export const createQuotationSchema = z
     valid_until: z
       .string()
       .refine(isValidDateInput, 'Format valid_until tidak valid.')
+      .nullable()
       .optional(),
     status: z.enum(['draf', 'terkirim', 'disetujui'] as const).optional().default('draf'),
     notes: z.string().trim().max(2000).nullable().optional(),
