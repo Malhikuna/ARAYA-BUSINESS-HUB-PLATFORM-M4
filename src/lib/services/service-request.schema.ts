@@ -6,7 +6,6 @@ export const SEEDED_USER_PARTNER_JASA_ID = '10000000-0000-0000-0000-000000000001
 export const SEEDED_CUSTOMER_M1_USER_ID = '20000000-0000-0000-0000-000000000017';
 
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const PHONE_REGEX = /^[+0-9\s-]{8,20}$/;
 
 const optionalUuidString = z
   .union([
@@ -70,6 +69,7 @@ export const createServiceRequestSchema = z.preprocess(
       .string()
       .trim()
       .min(1, 'Nomor telepon / WhatsApp pelanggan wajib diisi.')
+      .regex(/^[+0-9\s-]+$/, 'Nomor telepon hanya boleh berisi angka, spasi, tanda hubung (-), atau awalan +62.')
       .transform((val) => toCanonicalIndonesianPhone(val))
       .superRefine((val, ctx) => {
         const phoneError = validateIndonesianPhone(val);

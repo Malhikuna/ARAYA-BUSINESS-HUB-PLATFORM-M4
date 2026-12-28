@@ -39,6 +39,7 @@ export const checkoutInvoiceSchema = z.object({
     .string()
     .trim()
     .min(1, 'Nomor telepon / WhatsApp pelanggan wajib diisi.')
+    .regex(/^[+0-9\s-]+$/, 'Nomor telepon hanya boleh berisi angka, spasi, tanda hubung (-), atau awalan +62.')
     .transform((val) => toCanonicalIndonesianPhone(val))
     .superRefine((val, ctx) => {
       const phoneError = validateIndonesianPhone(val);
