@@ -3,6 +3,7 @@
 import React from "react";
 import { FileText } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
+import { MAX_QUOTATION_NOTES_LENGTH } from "@/lib/quotation-form-validation";
 
 export interface QuotationNotesAndTotalCardProps {
   notes: string;
@@ -45,6 +46,7 @@ export function QuotationNotesAndTotalCard({
             <textarea
               id="quotation-notes"
               rows={3}
+              maxLength={MAX_QUOTATION_NOTES_LENGTH}
               value={notes}
               onChange={(e) => onNotesChange(e.target.value)}
               placeholder="Tambahkan catatan khusus untuk customer pada dokumen penawaran..."
@@ -52,9 +54,12 @@ export function QuotationNotesAndTotalCard({
               suppressHydrationWarning
             />
           </div>
-          <p className="text-[11px] text-slate-400">
-            Catatan ini akan tercantum di lembar penawaran resmi.
-          </p>
+          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <p>Catatan ini akan tercantum di lembar penawaran resmi.</p>
+            <span className="tabular-nums shrink-0">
+              {notes.length}/{MAX_QUOTATION_NOTES_LENGTH}
+            </span>
+          </div>
         </div>
 
         {/* Box Ringkasan Penawaran: Total = Subtotal - Diskon (tanpa PPN sesuai PRD v4.2) */}

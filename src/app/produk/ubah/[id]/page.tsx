@@ -176,17 +176,25 @@ function UbahProdukContent() {
     );
   }
 
-  const initialIntegerPrice = product.price.split(".")[0].replace(/\D/g, "").slice(0, MAX_PRICE_DIGITS);
+  const [rawIntPart, rawFracPart = "00"] = product.price.split(".");
+  const initialIntegerPrice = rawIntPart.replace(/\D/g, "").slice(0, MAX_PRICE_DIGITS);
+  const initialCents = rawFracPart.replace(/\D/g, "").padEnd(2, "0").slice(0, 2);
 
   const handleConfirmSave = async (form: ProductFormValues): Promise<ProductSaveResult | void> => {
     const validCategory = form.category as ProductCategory;
     const isProduct = validCategory === "Produk";
+    const trimmedPrice = form.price.trim();
+    const resolvedPrice = trimmedPrice.includes(".")
+      ? trimmedPrice
+      : trimmedPrice === initialIntegerPrice && initialCents !== "00"
+      ? `${trimmedPrice}.${initialCents}`
+      : `${trimmedPrice}.00`;
     const updatedItem: ProductItem = {
       ...product,
       name: form.name.trim(),
       category: validCategory,
       status: form.status,
-      price: `${form.price.trim()}.00`,
+      price: resolvedPrice,
       stock: isProduct ? (parseInt(form.stock || "0", 10) || 0) : undefined,
       unit: form.unit?.trim() || (isProduct ? "Unit" : "Paket"),
       description: form.description.trim(),

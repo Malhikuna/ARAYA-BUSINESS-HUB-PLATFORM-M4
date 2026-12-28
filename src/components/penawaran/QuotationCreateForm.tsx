@@ -125,12 +125,7 @@ export function QuotationCreateForm({ permintaanData, onSaved }: QuotationCreate
     setHasAttemptedSubmit(true);
 
     const validation = validateQuotationForm({
-      permintaanData,
-      selectedCustomerId,
-      items,
-      catalogProducts: products,
-      quotationDate,
-      validUntil,
+      permintaanData, selectedCustomerId, items, catalogProducts: products, quotationDate, validUntil, notes,
     });
 
     if (!validation.isValid) {
@@ -158,17 +153,9 @@ export function QuotationCreateForm({ permintaanData, onSaved }: QuotationCreate
         customerId: selectedCustomerId || permintaanData.customerId || "CUST-001",
         customerName: currentCustomerName || selectedCust?.name || "Pelanggan",
         customerPhone: permintaanData.whatsapp || selectedCust?.phone,
-        customerEmail: selectedCust?.email,
-        customerAddress: selectedCust?.address,
-        quotationNumber,
-        quotationDate,
-        validUntil,
-        notes,
-        items,
-        subtotal,
-        taxRate: 0,
-        taxAmount: 0,
-        totalAmount,
+        customerEmail: selectedCust?.email, customerAddress: selectedCust?.address,
+        quotationNumber, quotationDate, validUntil, notes, items,
+        subtotal, taxRate: 0, taxAmount: 0, totalAmount,
       });
 
       setIsConfirmOpen(false);

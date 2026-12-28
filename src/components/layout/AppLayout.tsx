@@ -4,6 +4,10 @@ import React, { useState, useCallback, useEffect, useSyncExternalStore, Suspense
 import { Navbar } from "@/components/layout/Navbar";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { ensureAuthSessionSynced } from "@/lib/auth/auth-session";
+import {
+  hydrateSessionFromAuthMe,
+  syncStoredSessionFromToken,
+} from "@/lib/auth/session-profile-sync";
 
 const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
 
@@ -55,12 +59,16 @@ export function AppLayout({
   const currentSidebarOpen = isDrawerViewport ? isDrawerOpen : isDesktopSidebarOpen;
 
   useEffect(() => {
-    ensureAuthSessionSynced();
-    const handleStorageSync = () => {
+    const syncSession = () => {
       ensureAuthSessionSynced();
+      if (process.env.NEXT_PUBLIC_ENABLE_ROLE_SWITCHER !== "true") {
+        syncStoredSessionFromToken();
+        void hydrateSessionFromAuthMe();
+      }
     };
-    window.addEventListener("storage", handleStorageSync);
-    return () => window.removeEventListener("storage", handleStorageSync);
+    syncSession();
+    window.addEventListener("storage", syncSession);
+    return () => window.removeEventListener("storage", syncSession);
   }, []);
 
   return (
