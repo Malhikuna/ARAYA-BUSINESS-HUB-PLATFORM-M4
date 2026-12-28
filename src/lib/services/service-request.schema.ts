@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { toCanonicalIndonesianPhone, validateIndonesianPhone } from '../phone-format';
 
 export const SEEDED_PARTNER_JASA_ID = '00000000-0000-0000-0000-000000000001';
 export const SEEDED_USER_PARTNER_JASA_ID = '10000000-0000-0000-0000-000000000001';
@@ -46,7 +47,14 @@ export const createServiceRequestSchema = z.preprocess(
       .string()
       .trim()
       .min(1, 'Nama pelanggan wajib diisi.')
-      .max(150, 'Nama pelanggan maksimal 150 karakter.'),
+      .min(3, 'Nama pelanggan minimal 3 karakter.')
+      .max(80, 'Nama pelanggan maksimal 80 karakter.')
+      .refine((val) => !/^\d+$/.test(val.replace(/\s/g, '')), {
+        message: 'Nama pelanggan tidak boleh hanya berupa angka.',
+      })
+      .refine((val) => /[a-zA-Z]/.test(val), {
+        message: 'Nama pelanggan harus mengandung huruf.',
+      }),
     customer_email: z
       .union([
         z.literal(''),
@@ -54,14 +62,21 @@ export const createServiceRequestSchema = z.preprocess(
           .string()
           .trim()
           .email('Format email pelanggan tidak valid.')
-          .max(255, 'Email maksimal 255 karakter.'),
+          .max(100, 'Email maksimal 100 karakter.'),
       ])
       .nullable()
       .optional(),
     customer_phone: z
       .string()
       .trim()
-      .regex(PHONE_REGEX, 'Nomor telepon/WA minimal 8 digit dan maksimal 20 karakter.'),
+      .min(1, 'Nomor telepon / WhatsApp pelanggan wajib diisi.')
+      .transform((val) => toCanonicalIndonesianPhone(val))
+      .superRefine((val, ctx) => {
+        const phoneError = validateIndonesianPhone(val);
+        if (phoneError) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: phoneError });
+        }
+      }),
     title: z
       .string()
       .trim()

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { toCanonicalIndonesianPhone, validateIndonesianPhone } from '../phone-format';
 import { partnerService } from './partner-directory';
 import { formatDecimalValue } from './quotation.schema';
 import {
@@ -11,7 +12,6 @@ import {
 
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const TRACKING_CODE_REGEX = /^\d{8}$/;
-const PHONE_REGEX = /^[+0-9\s-]{8,20}$/;
 
 export const checkoutItemSchema = z.object({
   product_service_id: z.string().regex(UUID_REGEX, 'ID produk harus berupa UUID yang valid.'),
@@ -23,20 +23,38 @@ export const checkoutItemSchema = z.object({
 
 export const checkoutInvoiceSchema = z.object({
   partner_id: z.string().trim().min(1, 'ID Partner wajib diisi.'),
-  customer_name: z.string().trim().min(1, 'Nama pelanggan wajib diisi.').max(150, 'Nama maksimal 150 karakter.'),
+  customer_name: z
+    .string()
+    .trim()
+    .min(1, 'Nama pelanggan wajib diisi.')
+    .min(3, 'Nama pelanggan minimal 3 karakter.')
+    .max(80, 'Nama pelanggan maksimal 80 karakter.')
+    .refine((val) => !/^\d+$/.test(val.replace(/\s/g, '')), {
+      message: 'Nama pelanggan tidak boleh hanya berupa angka.',
+    })
+    .refine((val) => /[a-zA-Z]/.test(val), {
+      message: 'Nama pelanggan harus mengandung huruf.',
+    }),
   customer_phone: z
     .string()
     .trim()
-    .regex(PHONE_REGEX, 'Nomor WhatsApp minimal 8 digit dan maksimal 20 karakter.'),
+    .min(1, 'Nomor telepon / WhatsApp pelanggan wajib diisi.')
+    .transform((val) => toCanonicalIndonesianPhone(val))
+    .superRefine((val, ctx) => {
+      const phoneError = validateIndonesianPhone(val);
+      if (phoneError) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: phoneError });
+      }
+    }),
   customer_email: z
-    .union([z.literal(''), z.string().trim().email('Format email tidak valid.').max(255)])
+    .union([z.literal(''), z.string().trim().email('Format email tidak valid.').max(100, 'Email maksimal 100 karakter.')])
     .nullable()
     .optional(),
   shipping_address: z
     .string()
     .trim()
     .min(5, 'Alamat pengiriman wajib diisi minimal 5 karakter (BR-11).')
-    .max(500, 'Alamat pengiriman maksimal 500 karakter.'),
+    .max(160, 'Alamat pengiriman maksimal 160 karakter.'),
   notes: z.string().trim().max(1000).nullable().optional(),
   items: z.array(checkoutItemSchema).min(1, 'Keranjang checkout minimal berisi 1 produk.'),
 });
