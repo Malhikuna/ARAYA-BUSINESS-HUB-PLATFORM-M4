@@ -7,6 +7,7 @@ import {
   buildInvoiceWhatsAppUrl,
   buildM5TrackUrl,
   DEFAULT_INVOICE_DUE_DAYS,
+  getTodayWibIsoDate,
 } from '../invoice-order-helpers';
 import {
   InvoiceOrderConflictError,
@@ -35,7 +36,8 @@ export const INVOICE_INCLUDE = {
 
 export async function generateInvoiceNumber(tx: PrismaTx): Promise<string> {
   const now = new Date();
-  const period = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const [year, month] = getTodayWibIsoDate().split('-');
+  const period = `${year}${month}`;
   const seq = await tx.document_sequences.upsert({
     where: { document_type_period: { document_type: 'INVOICE', period } },
     update: { last_number: { increment: 1 }, updated_at: now },
@@ -57,8 +59,8 @@ export async function generateUniqueTrackingCode(tx: PrismaTx): Promise<string> 
 }
 
 export function buildDueDateFromToday(days = DEFAULT_INVOICE_DUE_DAYS): { invoiceDate: Date; dueDate: Date } {
-  const now = new Date();
-  const invoiceDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const [year, month, day] = getTodayWibIsoDate().split('-').map(Number);
+  const invoiceDate = new Date(Date.UTC(year, month - 1, day));
   const dueDate = new Date(invoiceDate.getTime() + days * 86400000);
   return { invoiceDate, dueDate };
 }
