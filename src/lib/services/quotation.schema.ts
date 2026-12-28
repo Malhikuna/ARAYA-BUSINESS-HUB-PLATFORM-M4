@@ -109,7 +109,9 @@ export const quotationItemSchema = z
       if (
         !Number.isFinite(item.unit_price) ||
         !Number.isFinite(item.quantity) ||
+        item.unit_price <= 0 ||
         item.unit_price > MAX_QUOTATION_UNIT_PRICE ||
+        item.quantity <= 0 ||
         item.quantity > 9999
       ) {
         return true;

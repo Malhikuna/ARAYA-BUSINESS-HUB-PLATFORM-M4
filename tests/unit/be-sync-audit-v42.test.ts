@@ -113,6 +113,12 @@ describe('BE Sync Audit v4.2 Unit Test Suite (Temuan #1, #3, #4, #8, #10, #11, #
       items: [{ product_service_id: VALID_UUID, quantity: 1, unit_price: 1e308 }],
     });
     assert.equal(extremeUnitPrice.success, false);
+
+    const extremeNegativeUnitPrice = createQuotationSchema.safeParse({
+      service_request_id: VALID_UUID,
+      items: [{ product_service_id: VALID_UUID, quantity: 1, unit_price: -1e308 }],
+    });
+    assert.equal(extremeNegativeUnitPrice.success, false);
   });
 
   it('Temuan #4: Service Request & Checkout M5 menyamakan validasi nama/WA/email/alamat dengan Master Pelanggan', () => {
