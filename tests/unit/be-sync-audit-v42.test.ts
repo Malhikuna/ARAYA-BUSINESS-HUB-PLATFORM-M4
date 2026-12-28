@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createProductSchema } from '../../src/lib/services/product.schema';
+import { createProductSchema, updateProductSchema } from '../../src/lib/services/product.schema';
 import { createQuotationSchema, updateQuotationSchema } from '../../src/lib/services/quotation.schema';
 import { createServiceRequestSchema } from '../../src/lib/services/service-request.schema';
 import {
@@ -66,6 +66,23 @@ describe('BE Sync Audit v4.2 Unit Test Suite (Temuan #1, #3, #4, #8, #10, #11, #
       stock: 0,
     });
     assert.equal(validProduct.success, true);
+
+    const boolStock = createProductSchema.safeParse({
+      name: 'Produk Uji Valid',
+      description: 'Deskripsi produk valid minimal sepuluh huruf.',
+      type: 'PRODUCT',
+      price: '150000.00',
+      stock: false,
+    });
+    assert.equal(boolStock.success, false);
+
+    const partialPatchWithoutStock = updateProductSchema.safeParse({
+      name: 'Produk Uji Revisi',
+    });
+    assert.equal(partialPatchWithoutStock.success, true);
+    if (partialPatchWithoutStock.success) {
+      assert.equal(partialPatchWithoutStock.data.stock, undefined);
+    }
   });
 
   it('Temuan #3 & #8: Quotation menolak total overflow Decimal(15,2) dan menerima valid_until null saat create', () => {
@@ -90,6 +107,12 @@ describe('BE Sync Audit v4.2 Unit Test Suite (Temuan #1, #3, #4, #8, #10, #11, #
       items: [{ product_service_id: VALID_UUID, quantity: 2, unit_price: 500_000 }],
     });
     assert.equal(validNullable.success, true);
+
+    const extremeUnitPrice = createQuotationSchema.safeParse({
+      service_request_id: VALID_UUID,
+      items: [{ product_service_id: VALID_UUID, quantity: 1, unit_price: 1e308 }],
+    });
+    assert.equal(extremeUnitPrice.success, false);
   });
 
   it('Temuan #4: Service Request & Checkout M5 menyamakan validasi nama/WA/email/alamat dengan Master Pelanggan', () => {
@@ -100,6 +123,14 @@ describe('BE Sync Audit v4.2 Unit Test Suite (Temuan #1, #3, #4, #8, #10, #11, #
       title: 'Butuh Desain Logo',
     });
     assert.equal(badSr.success, false);
+
+    const alphaPhoneSr = createServiceRequestSchema.safeParse({
+      partner_id: VALID_UUID,
+      customer_name: 'Budi Santoso',
+      phone: 'abc081234567890',
+      title: 'Butuh Desain Logo',
+    });
+    assert.equal(alphaPhoneSr.success, false);
 
     const goodSr = createServiceRequestSchema.safeParse({
       partner_id: VALID_UUID,
