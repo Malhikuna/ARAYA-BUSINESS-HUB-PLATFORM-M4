@@ -18,7 +18,7 @@ import { parseCustomerApiError } from "@/lib/customer-api-error";
 export default function TambahPelangganPage() {
   const { formKey, leaveForm } = useFreshForm();
   const { activeRole } = useDevRole();
-  const customerSource: CustomerSource = activeRole === "ADMIN" ? "Input admin" : "Input partner";
+  const customerSource: CustomerSource = "Input partner";
   const defaultPartnerRecord =
     activeRole === "PARTNER_SERVICE" || activeRole === "PARTNER_PRODUCT"
       ? partnerService.resolveDefaultPartnerForRole(activeRole)

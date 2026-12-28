@@ -1,5 +1,6 @@
 import { Customer } from "@/types/customer";
 import { buildClientAuthHeaders } from "@/lib/auth/client-auth-header";
+import { fetchAllPaginatedPages } from "@/lib/pagination-helpers";
 import {
   mapDatabaseRowToCustomer,
   type DbCustomerRow,
@@ -47,18 +48,19 @@ export async function syncCustomersFromDatabase(
 ): Promise<Customer[]> {
   if (typeof window === "undefined" && fetchImpl === fetch) return [];
   try {
-    const res = await fetchImpl("/api/m4/v1/customers?limit=100", {
+    const result = await fetchAllPaginatedPages<DbCustomerRow>({
+      baseUrl: "/api/m4/v1/customers",
       headers: buildClientAuthHeaders(),
+      fetchImpl,
+      fallbackError: "Gagal memuat daftar pelanggan.",
     });
-    if (!res.ok) return [];
-    const json = await res.json();
-    if (!json.success || !Array.isArray(json.data)) return [];
+    if (!result.ok) return [];
 
     const newKeys: string[] =
       typeof window !== "undefined"
         ? JSON.parse(sessionStorage.getItem("araya_new_customer_keys") || "[]")
         : [];
-    const dbItems: Customer[] = (json.data as DbCustomerRow[])
+    const dbItems: Customer[] = result.rows
       .map((row) => mapDatabaseRowToCustomer(row, newKeys))
       .sort((a, b) => {
         const timeA = Number.isFinite(a.createdAt ? new Date(a.createdAt).getTime() : 0)

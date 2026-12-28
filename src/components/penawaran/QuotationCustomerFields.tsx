@@ -115,7 +115,7 @@ export function QuotationCustomerFields({
 
           <div className="space-y-1.5">
             <label htmlFor="valid-until" className="block text-xs font-bold text-slate-900">
-              Berlaku sampai <span className="text-red-500">*</span>
+              Berlaku sampai
             </label>
             <div
               className="relative cursor-pointer"
@@ -125,7 +125,6 @@ export function QuotationCustomerFields({
                 ref={validUntilRef}
                 id="valid-until"
                 type="date"
-                required
                 min={quotationDate || todayStr}
                 value={validUntil}
                 onChange={(e) => onValidUntilChange(e.target.value)}
@@ -133,7 +132,7 @@ export function QuotationCustomerFields({
                 suppressHydrationWarning
               />
             </div>
-            <p className="text-[11px] text-slate-400">Default 14 hari, dapat disesuaikan</p>
+            <p className="text-[11px] text-slate-400">Opsional (default 14 hari, dapat dikosongkan)</p>
           </div>
         </div>
       </div>

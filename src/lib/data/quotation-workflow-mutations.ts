@@ -16,6 +16,34 @@ export type QuotationActionResult<T = Quotation> =
   | { ok: true; data: T; whatsappUrl?: string }
   | { ok: false; status: number; message: string };
 
+/**
+ * Mengekstrak pesan error API penawaran beserta detail field pertama dari `error.fields`.
+ */
+export function extractQuotationApiError(json: unknown, fallback: string): string {
+  if (!json || typeof json !== "object") return fallback;
+  const record = json as {
+    error?: { message?: unknown; fields?: Record<string, unknown> | null };
+    message?: unknown;
+  };
+  const baseMessage =
+    typeof record.error?.message === "string" && record.error.message.trim()
+      ? record.error.message.trim()
+      : typeof record.message === "string" && record.message.trim()
+      ? record.message.trim()
+      : fallback;
+
+  const fieldEntries: string[] = [];
+  if (record.error?.fields && typeof record.error.fields === "object") {
+    for (const val of Object.values(record.error.fields)) {
+      if (typeof val === "string" && val.trim()) fieldEntries.push(val.trim());
+    }
+  }
+  const firstField = fieldEntries[0];
+  return firstField && !baseMessage.includes(firstField)
+    ? `${baseMessage} (${firstField})`
+    : baseMessage;
+}
+
 export function buildQuotationJsonHeaders(): Record<string, string> {
   const authHeader = resolveQuotationAuthHeader();
   return authHeader
@@ -76,7 +104,11 @@ export async function sendQuotationViaWhatsAppApi(
       }
 
       const errJson = await res.json().catch(() => ({}));
-      return { ok: false, status: res.status, message: String(errJson?.error?.message || "Gagal mengirim penawaran ke WhatsApp.") };
+      return {
+        ok: false,
+        status: res.status,
+        message: extractQuotationApiError(errJson, "Gagal mengirim penawaran ke WhatsApp."),
+      };
     } catch {
       return { ok: false, status: 0, message: "Tidak dapat terhubung ke endpoint kirim WhatsApp." };
     }
@@ -102,7 +134,7 @@ export async function approveQuotationByPartnerApi(
         return {
           ok: false,
           status: res.status,
-          message: String(json?.error?.message || "Gagal menandai penawaran sebagai disetujui."),
+          message: extractQuotationApiError(json, "Gagal menandai penawaran sebagai disetujui."),
         };
       }
       const mapped = mapDatabaseRowToQuotation(json.data as DbQuotationRow);
@@ -120,7 +152,8 @@ export async function approveQuotationByPartnerApi(
 
 export async function updateQuotationViaApi(
   updated: Quotation,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  options?: { includeItems?: boolean }
 ): Promise<QuotationActionResult<Quotation>> {
   const reverted: Quotation = {
     ...updated,
@@ -133,6 +166,8 @@ export async function updateQuotationViaApi(
   };
 
   if (isUuid(updated.id)) {
+    const shouldIncludeItems =
+      options?.includeItems !== false && reverted.items.every((it) => isUuid(it.product_service_id));
     try {
       const res = await fetchImpl(`/api/m4/v1/quotations/${encodeURIComponent(updated.id)}`, {
         method: "PUT",
@@ -141,24 +176,26 @@ export async function updateQuotationViaApi(
           quotation_date: reverted.quotation_date,
           valid_until: reverted.valid_until || null,
           notes: reverted.notes || null,
-          items: reverted.items.every((it) => isUuid(it.product_service_id))
-            ? (() => {
-                let remainingDiscount = Math.max(0, Number(reverted.discount_amount || 0));
-                return reverted.items.map((it) => {
-                  const lineGross = Math.max(0, it.quantity * it.unit_price);
-                  const lineDiscount = Math.min(remainingDiscount, lineGross);
-                  remainingDiscount = Math.max(0, remainingDiscount - lineDiscount);
-                  return {
-                    product_service_id: it.product_service_id,
-                    description: it.description ? `${it.name} — ${it.description}` : it.name,
-                    quantity: it.quantity,
-                    unit_price: it.unit_price,
-                    discount_amount: lineDiscount,
-                    tax_rate: 0,
-                  };
-                });
-              })()
-            : undefined,
+          ...(shouldIncludeItems
+            ? {
+                items: (() => {
+                  let remainingDiscount = Math.max(0, Number(reverted.discount_amount || 0));
+                  return reverted.items.map((it) => {
+                    const lineGross = Math.max(0, it.quantity * it.unit_price);
+                    const lineDiscount = Math.min(remainingDiscount, lineGross);
+                    remainingDiscount = Math.max(0, remainingDiscount - lineDiscount);
+                    return {
+                      product_service_id: it.product_service_id,
+                      description: it.description ? `${it.name} — ${it.description}` : it.name,
+                      quantity: it.quantity,
+                      unit_price: it.unit_price,
+                      discount_amount: lineDiscount,
+                      tax_rate: 0,
+                    };
+                  });
+                })(),
+              }
+            : {}),
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -166,7 +203,7 @@ export async function updateQuotationViaApi(
         return {
           ok: false,
           status: res.status,
-          message: String(json?.error?.message || "Gagal menyimpan perubahan penawaran."),
+          message: extractQuotationApiError(json, "Gagal menyimpan perubahan penawaran."),
         };
       }
       const mapped = mapDatabaseRowToQuotation(json.data as DbQuotationRow);
@@ -201,7 +238,7 @@ export async function downloadQuotationPdfFromApi(
       const errJson = await res.json().catch(() => null);
       return {
         ok: false,
-        message: String(errJson?.error?.message || "Gagal mengunduh dokumen PDF penawaran."),
+        message: extractQuotationApiError(errJson, "Gagal mengunduh dokumen PDF penawaran."),
       };
     }
     const blob = await res.blob();

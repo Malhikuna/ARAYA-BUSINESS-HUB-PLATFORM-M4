@@ -1,6 +1,7 @@
 import { PermintaanItem } from "@/types/permintaan";
 import { resolveClientBearerHeader } from "@/lib/auth/client-auth-header";
 import { getAuthSessionToken } from "@/lib/auth/auth-session";
+import { fetchAllPaginatedPages } from "@/lib/pagination-helpers";
 import {
   DbServiceRequestRow,
   DbServiceRequestQuotation,
@@ -61,6 +62,9 @@ export function resolveBearerHeader(
   fallbackToken: string,
   options?: ResolveBearerOptions
 ): string | undefined {
+  if (options?.storedToken === undefined && typeof window !== "undefined") {
+    return resolveClientBearerHeader({ allowMockFallback: options?.allowMockFallback });
+  }
   let token = options?.storedToken;
   if (token === undefined && typeof window !== "undefined") {
     token = getAuthSessionToken();
@@ -82,31 +86,31 @@ export async function fetchServiceRequestsFromApi(
   }
   const authHeader = resolveBearerHeader("mock-partner-token");
   try {
-    const res = await fetchImpl("/api/m4/v1/service-requests?limit=100", {
+    const result = await fetchAllPaginatedPages<DbServiceRequestRow>({
+      baseUrl: "/api/m4/v1/service-requests",
       headers: authHeader ? { Authorization: authHeader } : undefined,
+      fetchImpl,
+      fallbackError: "Format respons API permintaan jasa tidak valid.",
     });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    if (!result.ok) {
       const apiMsg =
-        json?.error && typeof json.error === "object" && typeof json.error.message === "string"
-          ? json.error.message
-          : res.status === 401
+        result.json &&
+        typeof result.json === "object" &&
+        "error" in result.json &&
+        typeof (result.json as { error?: { message?: unknown } }).error?.message === "string"
+          ? (result.json as { error: { message: string } }).error.message
+          : result.status === 401
           ? "Sesi autentikasi tidak valid atau telah berakhir. Silakan login ulang."
-          : res.status === 403
+          : result.status === 403
           ? "Anda tidak memiliki izin untuk memuat daftar permintaan jasa."
-          : `Gagal memuat daftar permintaan jasa (HTTP ${res.status}).`;
-      return { ok: false, status: res.status, message: apiMsg };
-    }
-    if (!json?.success || !Array.isArray(json.data)) {
-      return {
-        ok: false,
-        status: res.status,
-        message: "Format respons API permintaan jasa tidak valid.",
-      };
+          : result.status === 200
+          ? "Format respons API permintaan jasa tidak valid."
+          : `Gagal memuat daftar permintaan jasa (HTTP ${result.status}).`;
+      return { ok: false, status: result.status, message: apiMsg };
     }
     return {
       ok: true,
-      items: (json.data as DbServiceRequestRow[]).map(mapDbServiceRequestToPermintaan),
+      items: result.rows.map(mapDbServiceRequestToPermintaan),
     };
   } catch {
     return {

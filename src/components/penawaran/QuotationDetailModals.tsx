@@ -17,7 +17,7 @@ export interface QuotationDetailModalsProps {
   isExportOpen: boolean;
   previewDateLabel: string;
   onCloseEdit: () => void;
-  onSaveEdit: (updated: Quotation, wasSent: boolean) => void;
+  onSaveEdit: (updated: Quotation, wasSent: boolean, itemsChanged: boolean) => void;
   onConfirmApprove: () => void;
   onCancelApprove: () => void;
   onCloseExport: () => void;
