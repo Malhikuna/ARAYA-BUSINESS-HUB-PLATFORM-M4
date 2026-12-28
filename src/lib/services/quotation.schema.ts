@@ -65,6 +65,16 @@ function validateQuotationTotalLimit(
   let totalCents = BigInt(0);
   const maxCents = BigInt(MAX_QUOTATION_AMOUNT) * BigInt(100);
   for (const item of items) {
+    if (
+      !Number.isFinite(item.unit_price) ||
+      !Number.isFinite(item.quantity) ||
+      item.unit_price <= 0 ||
+      item.unit_price > MAX_QUOTATION_UNIT_PRICE ||
+      item.quantity <= 0 ||
+      item.quantity > 9999
+    ) {
+      return;
+    }
     const unitCents = BigInt(Math.round(item.unit_price * 100));
     totalCents += unitCents * BigInt(item.quantity);
     if (totalCents > maxCents) {
@@ -94,10 +104,23 @@ export const quotationItemSchema = z
     discount_amount: z.coerce.number().nonnegative('Diskon item tidak boleh negatif.').optional().default(0),
     tax_rate: z.coerce.number().min(0, 'Tarif pajak minimal 0%').max(100, 'Tarif pajak maksimal 100%').optional().default(0),
   })
-  .refine((item) => BigInt(Math.round(item.unit_price * 100)) * BigInt(item.quantity) <= BigInt(MAX_QUOTATION_AMOUNT) * BigInt(100), {
-    path: ['unit_price'],
-    message: 'Total harga per item maksimal Rp 9.999.999.999.999.',
-  });
+  .refine(
+    (item) => {
+      if (
+        !Number.isFinite(item.unit_price) ||
+        !Number.isFinite(item.quantity) ||
+        item.unit_price > MAX_QUOTATION_UNIT_PRICE ||
+        item.quantity > 9999
+      ) {
+        return true;
+      }
+      return BigInt(Math.round(item.unit_price * 100)) * BigInt(item.quantity) <= BigInt(MAX_QUOTATION_AMOUNT) * BigInt(100);
+    },
+    {
+      path: ['unit_price'],
+      message: 'Total harga per item maksimal Rp 9.999.999.999.999.',
+    }
+  );
 
 export const createQuotationSchema = z
   .object({
