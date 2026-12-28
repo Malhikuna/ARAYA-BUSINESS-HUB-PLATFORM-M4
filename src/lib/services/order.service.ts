@@ -1,5 +1,5 @@
 import { prisma } from '../prisma';
-import { normalizeInvoiceStatus, normalizeOrderStatus } from '../invoice-order-helpers';
+import { getTodayWibIsoDate, normalizeInvoiceStatus, normalizeOrderStatus } from '../invoice-order-helpers';
 import {
   InvoiceOrderForbiddenError,
   InvoiceOrderNotFoundError,
@@ -15,7 +15,7 @@ type PrismaTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export const ORDER_INCLUDE = {
   customers: { select: { id: true, name: true, email: true, phone: true, address: true } },
-  partner_profiles: { select: { partner_id: true, tipe_usaha: true, is_verified: true } },
+  partner_profiles: { select: { partner_id: true, tipe_usaha: true, nama_usaha: true, is_verified: true } },
   invoices: {
     select: {
       id: true,
@@ -36,7 +36,8 @@ export const ORDER_INCLUDE = {
 
 export async function generateOrderNumber(tx: PrismaTx): Promise<string> {
   const now = new Date();
-  const period = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const [year, month] = getTodayWibIsoDate().split('-');
+  const period = `${year}${month}`;
   const seq = await tx.document_sequences.upsert({
     where: { document_type_period: { document_type: 'ORDER', period } },
     update: { last_number: { increment: 1 }, updated_at: now },

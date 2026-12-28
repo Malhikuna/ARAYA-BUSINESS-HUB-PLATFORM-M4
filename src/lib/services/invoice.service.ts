@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { toCanonicalIndonesianPhone, validateIndonesianPhone } from '../phone-format';
 import { prisma } from '../prisma';
 import { calculateQuotationTotals } from './calculation.service';
 import {
@@ -6,12 +7,14 @@ import {
   buildInvoiceWhatsAppUrl,
   buildM5TrackUrl,
   DEFAULT_INVOICE_DUE_DAYS,
+  getTodayWibIsoDate,
 } from '../invoice-order-helpers';
 import {
   InvoiceOrderConflictError,
   InvoiceOrderForbiddenError,
   InvoiceOrderNotFoundError,
   InvoiceOrderUnprocessableError,
+  InvoiceOrderValidationError,
   resolvePartnerMeta,
   serializeInvoiceRecord,
   UUID_REGEX,
@@ -21,7 +24,7 @@ type PrismaTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export const INVOICE_INCLUDE = {
   customers: { select: { id: true, name: true, email: true, phone: true, address: true } },
-  partner_profiles: { select: { partner_id: true, tipe_usaha: true, is_verified: true } },
+  partner_profiles: { select: { partner_id: true, tipe_usaha: true, nama_usaha: true, is_verified: true } },
   quotations: { select: { id: true, quotation_number: true, notes: true } },
   orders: { select: { id: true, order_number: true, status: true, status_updated_at: true } },
   invoice_items: {
@@ -33,7 +36,8 @@ export const INVOICE_INCLUDE = {
 
 export async function generateInvoiceNumber(tx: PrismaTx): Promise<string> {
   const now = new Date();
-  const period = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const [year, month] = getTodayWibIsoDate().split('-');
+  const period = `${year}${month}`;
   const seq = await tx.document_sequences.upsert({
     where: { document_type_period: { document_type: 'INVOICE', period } },
     update: { last_number: { increment: 1 }, updated_at: now },
@@ -55,8 +59,8 @@ export async function generateUniqueTrackingCode(tx: PrismaTx): Promise<string> 
 }
 
 export function buildDueDateFromToday(days = DEFAULT_INVOICE_DUE_DAYS): { invoiceDate: Date; dueDate: Date } {
-  const now = new Date();
-  const invoiceDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const [year, month, day] = getTodayWibIsoDate().split('-').map(Number);
+  const invoiceDate = new Date(Date.UTC(year, month - 1, day));
   const dueDate = new Date(invoiceDate.getTime() + days * 86400000);
   return { invoiceDate, dueDate };
 }
@@ -239,12 +243,25 @@ export async function sendInvoiceViaWhatsApp(id: string, partnerId: string) {
     throw new InvoiceOrderForbiddenError('Anda tidak memiliki akses mengirim invoice milik Partner lain.');
   }
 
-  const partnerMeta = resolvePartnerMeta(invoice.partner_id, invoice.partner_profiles?.tipe_usaha);
+  const canonicalPhone = toCanonicalIndonesianPhone(invoice.customers.phone || '');
+  const phoneError = validateIndonesianPhone(canonicalPhone);
+  if (phoneError) {
+    throw new InvoiceOrderValidationError(
+      `Nomor WhatsApp pelanggan tidak valid: ${phoneError}`,
+      { customer_phone: phoneError }
+    );
+  }
+
+  const partnerMeta = resolvePartnerMeta(
+    invoice.partner_id,
+    invoice.partner_profiles?.tipe_usaha,
+    invoice.partner_profiles?.nama_usaha
+  );
   const trackBase = process.env.M5_TRACK_URL ?? process.env.NEXT_PUBLIC_M5_TRACK_URL ?? '';
   const payloadForWa = {
     invoice_number: invoice.invoice_number,
     customer_name: invoice.customers.name,
-    customer_phone: invoice.customers.phone,
+    customer_phone: canonicalPhone,
     partner_name: partnerMeta.partner_name,
     total_amount: Number(invoice.total_amount),
     tracking_code: invoice.tracking_code,

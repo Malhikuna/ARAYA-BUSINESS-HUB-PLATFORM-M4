@@ -70,10 +70,10 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
       });
 
       const res = await createQuotationHandler(req);
-      assert.equal(res.status, 400); // Zod array min(1) validation error
+      assert.equal(res.status, 422); // Zod array min(1) validation error
     });
 
-    it('POST /api/m4/v1/quotations harus menolak item dengan product_service_id yang tidak terdaftar (400)', async () => {
+    it('POST /api/m4/v1/quotations harus menolak item dengan product_service_id yang tidak terdaftar (422)', async () => {
       const customer = await prisma.customers.findFirst();
       assert.ok(customer, 'Customer seeder harus ada');
 
@@ -94,7 +94,7 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
       });
 
       const res = await createQuotationHandler(req);
-      assert.equal(res.status, 400);
+      assert.equal(res.status, 422);
       const json = await res.json();
       assert.equal(json.success, false);
       assert.equal(json.error.code, 'VALIDATION_ERROR');
@@ -190,7 +190,7 @@ describe('Quotation API & Status Workflow Test Suite (M4-US1 / PRO-49)', () => {
           }),
           { params: Promise.resolve({ id: json.data.id }) }
         );
-        assert.equal(rejectedRemovedRes.status, 400);
+        assert.equal(rejectedRemovedRes.status, 422);
 
         const patchApproveRes = await updateQuotationStatusHandler(
           new Request(`http://localhost:3000/api/m4/v1/quotations/${json.data.id}/status`, {

@@ -76,7 +76,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
       return createAuthErrorResponse(error.code, error.message, traceId, 422);
     }
     if (error instanceof QuotationValidationError) {
-      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 400, error.fields);
+      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 422, error.fields);
     }
 
     const message = error instanceof Error ? error.message : 'Gagal memperbarui penawaran.';

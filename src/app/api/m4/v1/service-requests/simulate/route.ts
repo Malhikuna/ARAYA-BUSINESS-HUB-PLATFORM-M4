@@ -1,9 +1,8 @@
+import { requireServicePartner } from '@/lib/auth/partner-guard';
 import { createAuthErrorResponse, createSuccessResponse, generateTraceId } from '@/lib/auth/response';
 import {
   createServiceRequest,
-  isPartnerRole,
   resolveRequestCaller,
-  resolveVerifiedServicePartner,
   SEEDED_PARTNER_JASA_ID,
   ServiceRequestForbiddenError,
   ServiceRequestUnprocessableError,
@@ -32,16 +31,20 @@ export async function POST(request: Request) {
     }
 
     let defaultPartnerId = SEEDED_PARTNER_JASA_ID;
-    if (caller.user && isPartnerRole(caller.user.role)) {
-      const partner = await resolveVerifiedServicePartner(caller.user);
-      defaultPartnerId = partner.partner_id;
-    } else if (!caller.isServiceCaller) {
-      return createAuthErrorResponse(
-        'FORBIDDEN',
-        'Simulasi permintaan jasa hanya dapat dijalankan oleh Partner Jasa terverifikasi atau layanan internal.',
-        traceId,
-        403
-      );
+    if (!caller.isServiceCaller) {
+      const auth = await requireServicePartner(request, { traceId, requireAuth: true });
+      if (!auth.ok) {
+        return auth.response;
+      }
+      if (!auth.partnerProfile) {
+        return createAuthErrorResponse(
+          'FORBIDDEN',
+          'Simulasi permintaan jasa hanya dapat dijalankan oleh Partner Jasa terverifikasi atau layanan internal.',
+          traceId,
+          403
+        );
+      }
+      defaultPartnerId = auth.partnerProfile.partner_id;
     }
 
     const overrides = (await request.json().catch(() => ({}))) as Record<string, unknown>;
@@ -60,7 +63,7 @@ export async function POST(request: Request) {
     return createSuccessResponse(created, 201, traceId);
   } catch (error) {
     if (error instanceof ServiceRequestValidationError) {
-      return createAuthErrorResponse(error.code, error.message, traceId, 400, error.fields);
+      return createAuthErrorResponse(error.code, error.message, traceId, 422, error.fields);
     }
     if (error instanceof ServiceRequestUnprocessableError) {
       return createAuthErrorResponse(error.code, error.message, traceId, 422);

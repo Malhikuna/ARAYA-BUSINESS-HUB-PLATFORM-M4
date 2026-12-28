@@ -50,6 +50,18 @@ const decimalPriceSchema = z.unknown().transform((raw, ctx) => {
   return res.value;
 });
 
+const productStockSchema = z.preprocess(
+  (raw) =>
+    typeof raw === 'boolean' || raw === null || (typeof raw === 'string' && raw.trim() === '')
+      ? NaN
+      : raw,
+  z.coerce
+    .number({ message: 'Stok harus berupa bilangan bulat yang valid.' })
+    .int('Stok harus bilangan bulat.')
+    .nonnegative('Stok tidak boleh negatif.')
+    .max(999999, 'Stok maksimal 999.999.')
+);
+
 export const createProductSchema = z.object({
   sku: z
     .string()
@@ -71,7 +83,11 @@ export const createProductSchema = z.object({
     .refine((val) => /[a-zA-Z]/.test(val), {
       message: 'Nama produk/jasa harus mengandung huruf.',
     }),
-  description: z.string().trim().max(1000, 'Deskripsi maksimal 1000 karakter.').nullable().optional(),
+  description: z
+    .string({ message: 'Deskripsi wajib diisi (minimal 10 karakter).' })
+    .trim()
+    .min(10, 'Deskripsi wajib diisi (minimal 10 karakter).')
+    .max(250, 'Deskripsi maksimal 250 karakter.'),
   type: z
     .string()
     .trim()
@@ -88,12 +104,7 @@ export const createProductSchema = z.object({
     .max(12, 'Satuan maksimal 12 huruf.')
     .regex(/^[A-Za-z]+$/, 'Satuan hanya boleh berisi huruf tanpa angka, spasi, atau simbol.')
     .default('pcs'),
-  stock: z
-    .coerce.number()
-    .int('Stok harus bilangan bulat.')
-    .nonnegative('Stok tidak boleh negatif.')
-    .max(999999, 'Stok maksimal 999.999.')
-    .default(0),
+  stock: productStockSchema.optional().default(0),
   tax_rate_id: z.string().uuid('ID tarif pajak harus berupa UUID valid.').nullable().optional(),
   // Validasi keberadaan/format UUID partner_id ditangani pada service agar Admin selalu mendapat HTTP 422 (BR-02/BR-03).
   partner_id: z.string().trim().optional(),
@@ -103,7 +114,10 @@ export const createProductSchema = z.object({
 // PRD v4.2 Bab 4.2 #1 & Bab 6.2: SKU bersifat read-only & partner_id diabaikan saat update (PUT/PATCH).
 export const updateProductSchema = createProductSchema
   .omit({ sku: true, partner_id: true })
-  .partial();
+  .partial()
+  .extend({
+    stock: productStockSchema.optional(),
+  });
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;

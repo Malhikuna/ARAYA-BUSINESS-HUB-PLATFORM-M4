@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
+import { requireServicePartner } from '@/lib/auth/partner-guard';
 import { createAuthErrorResponse, createSuccessResponse, generateTraceId } from '@/lib/auth/response';
 import {
   createServiceRequest,
   getServiceRequests,
-  isPartnerRole,
   resolveRequestCaller,
-  resolveVerifiedServicePartner,
   ServiceRequestForbiddenError,
   ServiceRequestUnprocessableError,
   ServiceRequestValidationError,
@@ -15,13 +14,11 @@ export async function GET(request: Request) {
   const traceId = request.headers.get('x-request-id') || generateTraceId();
 
   try {
-    const caller = await resolveRequestCaller(request);
-    if (caller.invalidToken || !caller.user) {
-      return createAuthErrorResponse('UNAUTHENTICATED', 'Autentikasi diperlukan.', traceId, 401);
+    const auth = await requireServicePartner(request, { traceId, requireAuth: true });
+    if (!auth.ok) {
+      return auth.response;
     }
-
-    const { searchParams } = new URL(request.url);
-    if (!isPartnerRole(caller.user.role)) {
+    if (!auth.partnerProfile) {
       return createAuthErrorResponse(
         'FORBIDDEN',
         'Akses ditolak. Daftar permintaan jasa hanya dapat diakses oleh Partner Jasa terverifikasi.',
@@ -29,8 +26,8 @@ export async function GET(request: Request) {
         403
       );
     }
-    const partner = await resolveVerifiedServicePartner(caller.user);
-    const scopedPartnerId = partner.partner_id;
+    const scopedPartnerId = auth.partnerProfile.partner_id;
+    const { searchParams } = new URL(request.url);
 
     const status = searchParams.get('status') || undefined;
     const search = searchParams.get('search') || undefined;
@@ -79,7 +76,7 @@ export async function POST(request: Request) {
     return createSuccessResponse(created, 201, traceId);
   } catch (error) {
     if (error instanceof ServiceRequestValidationError) {
-      return createAuthErrorResponse(error.code, error.message, traceId, 400, error.fields);
+      return createAuthErrorResponse(error.code, error.message, traceId, 422, error.fields);
     }
     if (error instanceof ServiceRequestUnprocessableError) {
       return createAuthErrorResponse(error.code, error.message, traceId, 422);

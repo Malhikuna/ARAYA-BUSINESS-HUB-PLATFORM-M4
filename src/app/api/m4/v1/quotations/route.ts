@@ -85,7 +85,7 @@ export async function POST(request: Request) {
     }
 
     if (error instanceof QuotationValidationError) {
-      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 400, error.fields);
+      return createAuthErrorResponse('VALIDATION_ERROR', error.message, traceId, 422, error.fields);
     }
 
     const message = error instanceof Error ? error.message : 'Gagal membuat penawaran baru.';

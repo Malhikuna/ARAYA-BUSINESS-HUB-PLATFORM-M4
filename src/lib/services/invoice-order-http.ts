@@ -10,7 +10,7 @@ import {
 
 export function handleInvoiceOrderError(error: unknown, traceId: string, fallbackMessage: string) {
   if (error instanceof InvoiceOrderValidationError) {
-    return createAuthErrorResponse(error.code, error.message, traceId, 400, error.fields);
+    return createAuthErrorResponse(error.code, error.message, traceId, 422, error.fields);
   }
   if (error instanceof InvoiceOrderUnauthorizedError) {
     return createAuthErrorResponse(error.code, error.message, traceId, 401);

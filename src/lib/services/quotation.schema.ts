@@ -54,18 +54,75 @@ export function formatDecimalValue(value: unknown): string {
   return `${scaled === BigInt(0) ? '' : sign}${outInt}.${outFrac}`;
 }
 
-export const quotationItemSchema = z.object({
-  product_service_id: z.string().uuid('ID produk/jasa wajib berupa UUID yang valid.'),
-  description: z.string().trim().max(1000).nullable().optional(),
-  quantity: z.coerce
-    .number()
-    .int('Kuantitas item harus berupa bilangan bulat (tidak boleh desimal).')
-    .min(1, 'Kuantitas item harus lebih besar dari 0.')
-    .max(9999, 'Kuantitas item maksimal 9.999.'),
-  unit_price: z.coerce.number().positive('Harga satuan wajib lebih dari Rp 0.'),
-  discount_amount: z.coerce.number().nonnegative('Diskon item tidak boleh negatif.').optional().default(0),
-  tax_rate: z.coerce.number().min(0, 'Tarif pajak minimal 0%').max(100, 'Tarif pajak maksimal 100%').optional().default(0),
-});
+const MAX_QUOTATION_UNIT_PRICE = 999_999_999_999;
+const MAX_QUOTATION_AMOUNT = 9_999_999_999_999;
+
+function validateQuotationTotalLimit(
+  items: Array<{ quantity: number; unit_price: number }> | undefined,
+  ctx: z.RefinementCtx
+): void {
+  if (!items || items.length === 0) return;
+  let totalCents = BigInt(0);
+  const maxCents = BigInt(MAX_QUOTATION_AMOUNT) * BigInt(100);
+  for (const item of items) {
+    if (
+      !Number.isFinite(item.unit_price) ||
+      !Number.isFinite(item.quantity) ||
+      item.unit_price <= 0 ||
+      item.unit_price > MAX_QUOTATION_UNIT_PRICE ||
+      item.quantity <= 0 ||
+      item.quantity > 9999
+    ) {
+      return;
+    }
+    const unitCents = BigInt(Math.round(item.unit_price * 100));
+    totalCents += unitCents * BigInt(item.quantity);
+    if (totalCents > maxCents) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['items'],
+        message: 'Total nilai penawaran maksimal Rp 9.999.999.999.999.',
+      });
+      return;
+    }
+  }
+}
+
+export const quotationItemSchema = z
+  .object({
+    product_service_id: z.string().uuid('ID produk/jasa wajib berupa UUID yang valid.'),
+    description: z.string().trim().max(1000).nullable().optional(),
+    quantity: z.coerce
+      .number()
+      .int('Kuantitas item harus berupa bilangan bulat (tidak boleh desimal).')
+      .min(1, 'Kuantitas item harus lebih besar dari 0.')
+      .max(9999, 'Kuantitas item maksimal 9.999.'),
+    unit_price: z.coerce
+      .number()
+      .positive('Harga satuan wajib lebih dari Rp 0.')
+      .max(MAX_QUOTATION_UNIT_PRICE, 'Harga satuan maksimal Rp 999.999.999.999.'),
+    discount_amount: z.coerce.number().nonnegative('Diskon item tidak boleh negatif.').optional().default(0),
+    tax_rate: z.coerce.number().min(0, 'Tarif pajak minimal 0%').max(100, 'Tarif pajak maksimal 100%').optional().default(0),
+  })
+  .refine(
+    (item) => {
+      if (
+        !Number.isFinite(item.unit_price) ||
+        !Number.isFinite(item.quantity) ||
+        item.unit_price <= 0 ||
+        item.unit_price > MAX_QUOTATION_UNIT_PRICE ||
+        item.quantity <= 0 ||
+        item.quantity > 9999
+      ) {
+        return true;
+      }
+      return BigInt(Math.round(item.unit_price * 100)) * BigInt(item.quantity) <= BigInt(MAX_QUOTATION_AMOUNT) * BigInt(100);
+    },
+    {
+      path: ['unit_price'],
+      message: 'Total harga per item maksimal Rp 9.999.999.999.999.',
+    }
+  );
 
 export const createQuotationSchema = z
   .object({
@@ -81,6 +138,7 @@ export const createQuotationSchema = z
     valid_until: z
       .string()
       .refine(isValidDateInput, 'Format valid_until tidak valid.')
+      .nullable()
       .optional(),
     status: z.enum(['draf', 'terkirim', 'disetujui'] as const).optional().default('draf'),
     notes: z.string().trim().max(2000).nullable().optional(),
@@ -100,6 +158,7 @@ export const createQuotationSchema = z
         });
       }
     }
+    validateQuotationTotalLimit(val.items, ctx);
   });
 
 export const updateQuotationSchema = z
@@ -131,6 +190,7 @@ export const updateQuotationSchema = z
         });
       }
     }
+    validateQuotationTotalLimit(val.items, ctx);
   });
 
 export const updateQuotationStatusSchema = z.object({

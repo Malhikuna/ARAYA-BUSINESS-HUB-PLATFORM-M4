@@ -57,6 +57,7 @@ describe('Product & Service CRUD API Test Suite (M4-US1 / PRO-12)', () => {
       const serviceParse = createProductSchema.safeParse({
         sku: 'SRV-TEST',
         name: 'Jasa Konsultasi',
+        description: 'Layanan konsultasi bisnis profesional lengkap.',
         type: 'jasa',
         price: 100000,
       });
@@ -68,6 +69,7 @@ describe('Product & Service CRUD API Test Suite (M4-US1 / PRO-12)', () => {
       const productParse = createProductSchema.safeParse({
         sku: 'PRD-TEST',
         name: 'Produk Fisik',
+        description: 'Produk fisik berkualitas tinggi siap kirim.',
         type: 'barang',
         price: 250000,
       });
@@ -140,6 +142,7 @@ describe('Product & Service CRUD API Test Suite (M4-US1 / PRO-12)', () => {
         body: JSON.stringify({
           sku: 'SRV-CONS-001',
           name: 'Paket Kloning Konsultasi',
+          description: 'Deskripsi paket kloning konsultasi minimal sepuluh huruf.',
           type: 'SERVICE',
           price: 2000000,
         }),
@@ -185,6 +188,7 @@ describe('Product & Service CRUD API Test Suite (M4-US1 / PRO-12)', () => {
         headers: { 'Content-Type': 'application/json', authorization: 'Bearer mock-partner-token' },
         body: JSON.stringify({
           name: 'Jasa Audit Infrastruktur Cloud',
+          description: 'Layanan audit infrastruktur cloud menyeluruh.',
           type: 'SERVICE',
           price: '4500000.00',
           unit: 'Sesi',
@@ -217,6 +221,7 @@ describe('Product & Service CRUD API Test Suite (M4-US1 / PRO-12)', () => {
         },
         body: JSON.stringify({
           name: 'Switch Jaringan Managed 16 Port',
+          description: 'Switch jaringan managed gigabit enam belas port.',
           type: 'PRODUCT',
           price: 2250000,
           unit: 'Unit',
