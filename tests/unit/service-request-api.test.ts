@@ -18,7 +18,7 @@ const PARTNER_PRODUK_ID = '00000000-0000-0000-0000-000000000002';
 const SERVICE_KEY = process.env.SERVICE_KEY || 'araya-m4-service-key-2026';
 
 describe('Service Requests API Test Suite (M4-US3 / PRO-304)', () => {
-  it('POST /api/m4/v1/service-requests menolak payload tidak valid (400) dan partner bertipe produk (422 sesuai PRD §6.2)', async () => {
+  it('POST /api/m4/v1/service-requests menolak payload tidak valid (422) dan partner bertipe produk (422 sesuai PRD §6.2)', async () => {
     const invalidRes = await createServiceRequestHandler(
       new Request('http://localhost:3000/api/m4/v1/service-requests', {
         method: 'POST',
@@ -26,7 +26,7 @@ describe('Service Requests API Test Suite (M4-US3 / PRO-304)', () => {
         body: JSON.stringify({ partner_id: SEEDED_PARTNER_JASA_ID, title: 'ab' }),
       })
     );
-    assert.equal(invalidRes.status, 400);
+    assert.equal(invalidRes.status, 422);
     const invalidJson = await invalidRes.json();
     assert.equal(invalidJson.error.code, 'VALIDATION_ERROR');
 

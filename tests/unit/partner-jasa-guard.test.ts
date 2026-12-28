@@ -254,6 +254,7 @@ describe('Partner Jasa Guard & Catalog Filter Test Suite (PRO-306)', () => {
           },
           body: JSON.stringify({
             name: 'Jasa Ilegal Partner Produk',
+            description: 'Deskripsi jasa uji valid minimal sepuluh karakter.',
             type: 'SERVICE',
             price: 100000,
           }),
@@ -276,6 +277,7 @@ describe('Partner Jasa Guard & Catalog Filter Test Suite (PRO-306)', () => {
             body: JSON.stringify({
               sku: `PRD-GRD-${Date.now()}`,
               name: 'Produk Terikat Partner Produk',
+              description: 'Deskripsi produk terikat partner produk minimal sepuluh karakter.',
               type: 'PRODUCT',
               price: 120000,
               partner_id: SEEDED_PARTNER_JASA_ID,

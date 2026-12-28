@@ -14,6 +14,7 @@ describe('Katalog 50-Char Limit & Batch 5 Checkout Produk M5 Suite (Local Docker
     const ok50 = createProductSchema.safeParse({
       sku: 'PRD-LEN-50',
       name: 'A'.repeat(50),
+      description: 'Deskripsi produk valid minimal sepuluh karakter.',
       type: 'PRODUCT',
       price: 999999999999,
       stock: 5,
@@ -83,7 +84,7 @@ describe('Katalog 50-Char Limit & Batch 5 Checkout Produk M5 Suite (Local Docker
           }),
         })
       );
-      assert.equal(noAddrRes.status, 400);
+      assert.equal(noAddrRes.status, 422);
 
       const overStockRes = await checkoutHandler(
         new Request('http://localhost:3000/api/m4/v1/checkouts', {

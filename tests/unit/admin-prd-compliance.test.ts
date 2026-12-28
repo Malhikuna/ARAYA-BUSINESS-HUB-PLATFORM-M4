@@ -33,6 +33,7 @@ describe('Administrator Penjualan PRD v4.2 Compliance Suite', () => {
           headers: ADMIN_HEADERS,
           body: JSON.stringify({
             name: 'Produk Tanpa Partner',
+            description: 'Deskripsi produk tanpa partner minimal sepuluh karakter.',
             type: 'PRODUCT',
             price: '150000.00',
           }),
@@ -48,6 +49,7 @@ describe('Administrator Penjualan PRD v4.2 Compliance Suite', () => {
           body: JSON.stringify({
             partner_id: 'bukan-uuid',
             name: 'Produk Partner Invalid',
+            description: 'Deskripsi produk partner invalid minimal sepuluh karakter.',
             price: '150000.00',
           }),
         })
@@ -62,6 +64,7 @@ describe('Administrator Penjualan PRD v4.2 Compliance Suite', () => {
           body: JSON.stringify({
             partner_id: SEEDED_PARTNER_UNVERIFIED_ID,
             name: 'Produk Partner Unverified',
+            description: 'Deskripsi produk unverified minimal sepuluh karakter.',
             type: 'PRODUCT',
             price: '150000.00',
           }),
@@ -77,6 +80,7 @@ describe('Administrator Penjualan PRD v4.2 Compliance Suite', () => {
           body: JSON.stringify({
             partner_id: SEEDED_PARTNER_PRODUK_ID,
             name: 'Jasa Salah Partner',
+            description: 'Deskripsi jasa salah partner minimal sepuluh karakter.',
             type: 'SERVICE',
             price: '350000.00',
           }),
@@ -92,6 +96,7 @@ describe('Administrator Penjualan PRD v4.2 Compliance Suite', () => {
           body: JSON.stringify({
             partner_id: SEEDED_PARTNER_PRODUK_ID,
             name: `Produk Valid Admin ${String(stamp).slice(-4)}`,
+            description: 'Deskripsi produk valid admin minimal sepuluh huruf.',
             price: '250000.00',
             stock: 12,
             unit: 'Unit',
@@ -136,6 +141,7 @@ describe('Administrator Penjualan PRD v4.2 Compliance Suite', () => {
       assert.equal(patchedJson.data.partner_id, SEEDED_PARTNER_PRODUK_ID);
       assert.equal(patchedJson.data.sku, validJson.data.sku);
       assert.equal(patchedJson.data.type, 'PRODUCT');
+      assert.equal(patchedJson.data.stock, 12);
     } finally {
       if (createdIds.length > 0) {
         await prisma.products_services.deleteMany({ where: { id: { in: createdIds } } });

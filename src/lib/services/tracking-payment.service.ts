@@ -28,7 +28,7 @@ const SNAP_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 // BR-10 & NFR-02: dilarang mengambil atau mengembalikan PII pelanggan (nama, nomor WA, email, alamat)
 const TRACKING_INVOICE_INCLUDE = {
-  partner_profiles: { select: { partner_id: true, tipe_usaha: true } },
+  partner_profiles: { select: { partner_id: true, tipe_usaha: true, nama_usaha: true } },
   orders: {
     select: {
       id: true,
@@ -68,7 +68,11 @@ export async function getTrackingByCode(rawCode: string) {
     { status: canonical === 'PAID' ? 'lunas' : 'belum_lunas', due_date: dueDateIso },
     getTodayWibIsoDate()
   );
-  const partnerMeta = resolvePartnerMeta(invoice.partner_id, invoice.partner_profiles?.tipe_usaha);
+  const partnerMeta = resolvePartnerMeta(
+    invoice.partner_id,
+    invoice.partner_profiles?.tipe_usaha,
+    invoice.partner_profiles?.nama_usaha
+  );
 
   return {
     tracking_code: invoice.tracking_code,

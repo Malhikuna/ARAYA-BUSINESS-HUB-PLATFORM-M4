@@ -43,7 +43,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     const parsed = updateQuotationStatusSchema.safeParse(body);
     if (!parsed.success) {
-      return createAuthErrorResponse('VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Status tidak valid.', traceId, 400);
+      return createAuthErrorResponse('VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Status tidak valid.', traceId, 422);
     }
 
     const updated = await updateQuotationStatus(id, parsed.data.status);
