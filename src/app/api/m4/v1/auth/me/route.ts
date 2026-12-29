@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getAuthUser } from '@/lib/auth/guard';
+import { buildAuthMePayload } from '@/lib/auth/auth-me';
+import { resolveRequestAuthUser } from '@/lib/auth/guard';
 
 export async function GET(request: Request) {
-  const user = getAuthUser(request);
-  if (!user) {
+  const { user, bearerToken, invalidToken } = await resolveRequestAuthUser(request);
+  if (invalidToken || !user) {
     return NextResponse.json(
       {
         success: false,
@@ -17,18 +18,10 @@ export async function GET(request: Request) {
     );
   }
 
+  const data = await buildAuthMePayload(user, { bearerToken });
+
   return NextResponse.json({
     success: true,
-    data: {
-      user_id: user.userId,
-      name: user.name ?? null,
-      role: user.role,
-      division: user.division ?? null,
-      partner_id: user.partnerId ?? null,
-      unit_usaha_id: user.unitUsahaId ?? null,
-      is_super_admin: Boolean(user.isSuperAdmin),
-      email: user.email ?? null,
-      permissions: user.permissions ?? [],
-    },
+    data,
   });
 }

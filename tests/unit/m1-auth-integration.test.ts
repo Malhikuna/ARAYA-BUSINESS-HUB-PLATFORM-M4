@@ -8,6 +8,11 @@ import { fetchMeFromM1, loginWithM1, logoutWithM1 } from '../../src/lib/auth/m1-
 import { POST as loginPost } from '../../src/app/api/m4/v1/auth/login/route';
 import { POST as logoutPost } from '../../src/app/api/m4/v1/auth/logout/route';
 import { GET as meGet } from '../../src/app/api/m4/v1/auth/me/route';
+import { buildAuthMePayload } from '../../src/lib/auth/auth-me';
+import {
+  PartnerForbiddenError,
+  resolveDbUuid,
+} from '../../src/lib/services/partner-profile.service';
 
 describe('M1 Auth Integration, Permissions m4.* & Proxy Endpoints Suite', () => {
   describe('1. Public vs Protected Auth Routes', () => {
@@ -215,7 +220,62 @@ describe('M1 Auth Integration, Permissions m4.* & Proxy Endpoints Suite', () => 
       assert.equal(okBody.success, true);
       assert.equal(okBody.data.user_id, '1');
       assert.equal(okBody.data.is_super_admin, true);
+      assert.equal(okBody.data.tipe_usaha, null);
+      assert.equal(okBody.data.is_verified, null);
       assert.deepEqual(okBody.data.permissions, ['m4.products.read', 'm4.products.manage']);
+    });
+
+    it('buildAuthMePayload menyertakan partner_id UUID DB, tipe_usaha, dan is_verified untuk role partner', async () => {
+      const resolvedUuid = resolveDbUuid('5', 'partner');
+      let capturedToken: string | undefined;
+
+      const verifiedPayload = await buildAuthMePayload(
+        { userId: '21', role: 'partner', partnerId: '5', name: 'Partner Jasa' },
+        {
+          bearerToken: 'jwt-m1',
+          resolvePartner: async (_user, opts) => {
+            capturedToken = opts?.bearerToken;
+            return {
+              partner_id: resolvedUuid,
+              user_id: resolveDbUuid('21', 'user'),
+              tipe_usaha: 'jasa',
+              is_verified: true,
+              source: 'm3',
+            };
+          },
+        }
+      );
+
+      assert.equal(capturedToken, 'jwt-m1');
+      assert.equal(verifiedPayload.partner_id, resolvedUuid);
+      assert.equal(verifiedPayload.tipe_usaha, 'jasa');
+      assert.equal(verifiedPayload.is_verified, true);
+
+      const forbiddenPayload = await buildAuthMePayload(
+        { userId: '21', role: 'partner', partnerId: '5' },
+        {
+          resolvePartner: async () => {
+            throw new PartnerForbiddenError('Belum terverifikasi');
+          },
+        }
+      );
+
+      assert.equal(forbiddenPayload.partner_id, resolvedUuid);
+      assert.equal(forbiddenPayload.tipe_usaha, null);
+      assert.equal(forbiddenPayload.is_verified, false);
+
+      const networkErrorPayload = await buildAuthMePayload(
+        { userId: '21', role: 'partner', partnerId: '5' },
+        {
+          resolvePartner: async () => {
+            throw new Error('DB connection failed');
+          },
+        }
+      );
+
+      assert.equal(networkErrorPayload.partner_id, resolvedUuid);
+      assert.equal(networkErrorPayload.tipe_usaha, null);
+      assert.equal(networkErrorPayload.is_verified, false);
     });
   });
 });
