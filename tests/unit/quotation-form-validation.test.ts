@@ -9,6 +9,9 @@ import { quotationItemSchema } from "@/lib/services/quotation.schema";
 import {
   derivePermintaanIdFromQuotationNumber,
   calculateValidUntil,
+  formatTanggalIndo,
+  getTodayDateStr,
+  hitungMasaBerlaku,
   normalizeQuotationStatus,
   getQuotationStatusLabel,
   parsePriceRupiah,
@@ -193,5 +196,22 @@ describe("quotation-helpers (regex PNW-, tanggal, status, harga, nomor aman)", (
     assert.equal(generateQuotationNumberForPermintaan("PMT-0007"), "PNW-0007");
     const fromUuid = generateQuotationNumberForPermintaan("550e8400-e29b-41d4-a716-446655440000");
     assert.match(fromUuid, /^PNW-\d{4}$/);
+  });
+
+  it("formatTanggalIndo, getTodayDateStr WIB, dan hitungMasaBerlaku saat valid_until kosong", () => {
+    assert.equal(formatTanggalIndo("2026-12-28"), "28 Des 2026");
+    assert.equal(formatTanggalIndo("2026-12-28T18:30:00.000Z"), "29 Des 2026");
+    assert.match(getTodayDateStr(), /^\d{4}-\d{2}-\d{2}$/);
+    assert.deepEqual(hitungMasaBerlaku("2026-12-28", undefined), {
+      durasiHari: 0,
+      labelMasaBerlaku: "-",
+      sisaHariLabel: "-",
+    });
+    assert.deepEqual(hitungMasaBerlaku("2026-12-28", ""), {
+      durasiHari: 0,
+      labelMasaBerlaku: "-",
+      sisaHariLabel: "-",
+    });
+    assert.equal(hitungMasaBerlaku("2026-12-01", "2026-12-15").labelMasaBerlaku, "14 hari (hingga 15 Des 2026)");
   });
 });

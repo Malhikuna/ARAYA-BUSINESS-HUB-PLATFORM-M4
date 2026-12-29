@@ -1,7 +1,17 @@
 import type { VerifiedPartnerRecord } from "@/lib/services/partner-directory";
+import {
+  MAX_CUSTOMER_EMAIL_LENGTH_API,
+  MAX_CUSTOMER_NAME_LENGTH_API,
+  validateCustomerName,
+} from "@/lib/customer-api-error";
+import {
+  toCanonicalIndonesianPhone,
+  validateIndonesianPhone,
+} from "@/lib/phone-format";
 
 export const MAX_M5_TITLE_LENGTH = 200;
-export const MAX_M5_CUSTOMER_NAME_LENGTH = 120;
+export const MAX_M5_CUSTOMER_NAME_LENGTH = MAX_CUSTOMER_NAME_LENGTH_API;
+export const MAX_M5_EMAIL_LENGTH = MAX_CUSTOMER_EMAIL_LENGTH_API;
 export const MAX_M5_PHONE_LENGTH = 20;
 export const MAX_M5_DESC_LENGTH = 2000;
 
@@ -32,6 +42,9 @@ export function buildM5PartnerOptions(partners: VerifiedPartnerRecord[]): M5Part
   }));
 }
 
+/**
+ * Validasi formulir Simulator M5 agar 100% selaras dengan `createServiceRequestSchema` BE PR #134.
+ */
 export function validateM5SimulatorForm(
   input: M5SimulatorValidationInput
 ): Record<string, string> {
@@ -46,22 +59,28 @@ export function validateM5SimulatorForm(
     fields.title = `Judul permintaan wajib 3–${MAX_M5_TITLE_LENGTH} karakter.`;
   }
 
-  const name = input.customerName.trim();
-  if (name.length < 2 || name.length > MAX_M5_CUSTOMER_NAME_LENGTH) {
-    fields.customer_name = `Nama customer wajib 2–${MAX_M5_CUSTOMER_NAME_LENGTH} karakter.`;
-  } else if (/^\d+$/.test(name.replace(/\s+/g, "")) || !/[A-Za-z]/.test(name)) {
-    fields.customer_name = "Nama customer harus mengandung huruf dan tidak boleh hanya angka.";
+  const nameError = validateCustomerName(input.customerName);
+  if (nameError) {
+    fields.customer_name = nameError;
   }
 
   const phone = input.customerPhone.trim();
-  const digits = phone.replace(/\D/g, "");
-  if (!phone || !M5_PHONE_CHARS_REGEX.test(phone) || digits.length < 10 || digits.length > 15) {
-    fields.phone = "Nomor WhatsApp Indonesia tidak valid (10–15 digit, hanya +, angka, spasi, atau -).";
+  if (!phone) {
+    fields.phone = "Nomor telepon / WhatsApp pelanggan wajib diisi.";
+  } else if (!M5_PHONE_CHARS_REGEX.test(phone)) {
+    fields.phone = "Nomor telepon hanya boleh berisi angka, spasi, tanda hubung (-), atau awalan +62.";
+  } else {
+    const phoneError = validateIndonesianPhone(toCanonicalIndonesianPhone(phone));
+    if (phoneError) fields.phone = phoneError;
   }
 
   const email = input.customerEmail.trim();
-  if (email && !M5_EMAIL_REGEX.test(email)) {
-    fields.customer_email = "Format email tidak valid.";
+  if (email) {
+    if (!M5_EMAIL_REGEX.test(email)) {
+      fields.customer_email = "Format email tidak valid.";
+    } else if (email.length > MAX_M5_EMAIL_LENGTH) {
+      fields.customer_email = `Email maksimal ${MAX_M5_EMAIL_LENGTH} karakter.`;
+    }
   }
 
   if (input.description.trim().length > MAX_M5_DESC_LENGTH) {
