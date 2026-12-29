@@ -162,43 +162,25 @@ describe("Audit Sinkronisasi FE ↔ BE v4.2 (8 Item FE)", () => {
     assert.equal(formatted, "Validasi gagal. (Maksimal 2000 karakter.)");
 
     const invalidCreate = await createQuotationViaApi({
-      permintaan: { ...samplePermintaan, id: "PMT-LOCAL-1" },
-      customerId: "CUST-LOCAL-1",
-      customerName: "PT Lokal",
-      quotationNumber: "PNW-1",
-      quotationDate: "2026-12-28",
-      validUntil: "",
-      notes: "",
-      items: [{ ...baseItem, product_service_id: "SVC-LOCAL-1" }],
-      subtotal: 5_000_000,
-      totalAmount: 5_000_000,
+      permintaan: { ...samplePermintaan, id: "PMT-LOCAL-1" }, customerId: "CUST-LOCAL-1",
+      customerName: "PT Lokal", quotationNumber: "PNW-1", quotationDate: "2026-12-28",
+      validUntil: "", notes: "", items: [{ ...baseItem, product_service_id: "SVC-LOCAL-1" }],
+      subtotal: 5_000_000, totalAmount: 5_000_000,
     });
     assert.equal(invalidCreate.ok, false);
     if (!invalidCreate.ok) assert.equal(invalidCreate.status, 422);
 
     const sentBodies: Array<Record<string, unknown>> = [];
     const quo: Quotation = {
-      id: UUID_1,
-      quotation_number: "PNW-202612-0001",
-      customer_id: UUID_2,
-      customer_name: "PT Maju",
-      quotation_date: "2026-12-28",
-      valid_until: undefined,
-      status: "draf",
-      subtotal: 5_000_000,
-      discount_amount: 0,
-      tax_amount: 0,
-      total_amount: 5_000_000,
-      notes: "Revisi catatan",
+      id: UUID_1, quotation_number: "PNW-202612-0001", customer_id: UUID_2, customer_name: "PT Maju",
+      quotation_date: "2026-12-28", valid_until: undefined, status: "draf", subtotal: 5_000_000,
+      discount_amount: 0, tax_amount: 0, total_amount: 5_000_000, notes: "Revisi catatan",
       items: [{ ...baseItem, id: "qi-1" }],
     };
     const mockFetch: typeof fetch = async (_input, init) => {
       sentBodies.push(JSON.parse(String(init?.body || "{}")));
       return new Response(
-        JSON.stringify({
-          success: true,
-          data: { ...quo, quotation_items: quo.items },
-        }),
+        JSON.stringify({ success: true, data: { ...quo, quotation_items: quo.items } }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     };
@@ -219,26 +201,21 @@ describe("Audit Sinkronisasi FE ↔ BE v4.2 (8 Item FE)", () => {
     assert.equal(parsePositivePriceToCents("15000.123"), null);
 
     const emptyStockErrors = validateProductForm({
-      name: "Kertas A4",
-      category: "Produk",
-      price: "45000.50",
-      description: "Kertas HVS 80gsm satu rim.",
-      unit: "Rim",
-      stock: "   ",
-      isAdmin: false,
-      isEdit: false,
+      name: "Kertas A4", category: "Produk", price: "45000.50",
+      description: "Kertas HVS 80gsm satu rim.", unit: "Rim", stock: "   ", isAdmin: false, isEdit: false,
     });
     assert.ok(emptyStockErrors.stock);
     assert.equal(emptyStockErrors.price, undefined);
 
+    const longDescErrors = validateProductForm({
+      name: "Kertas A4", category: "Produk", price: "45000",
+      description: "a".repeat(251), unit: "Rim", stock: "5", isAdmin: false, isEdit: true,
+    });
+    assert.ok(longDescErrors.description);
+
     const omittedStockErrors = validateProductForm({
-      name: "Kertas A4",
-      category: "Produk",
-      price: "45000",
-      description: "Kertas HVS 80gsm satu rim.",
-      unit: "Rim",
-      isAdmin: false,
-      isEdit: false,
+      name: "Kertas A4", category: "Produk", price: "45000",
+      description: "Kertas HVS 80gsm satu rim.", unit: "Rim", isAdmin: false, isEdit: false,
     });
     assert.equal(omittedStockErrors.stock, undefined);
   });
@@ -287,5 +264,16 @@ describe("Audit Sinkronisasi FE ↔ BE v4.2 (8 Item FE)", () => {
     assert.ok(simErrors.customer_name);
     assert.ok(simErrors.phone);
     assert.ok(simErrors.customer_email);
+    const simStrictErrors = validateM5SimulatorForm({
+      partnerId: UUID_1,
+      title: "Audit Sistem",
+      customerName: "Al",
+      customerPhone: "+628012345678",
+      customerEmail: `${"a".repeat(95)}@ex.co`,
+      description: "ok",
+    });
+    assert.ok(simStrictErrors.customer_name);
+    assert.ok(simStrictErrors.phone);
+    assert.ok(simStrictErrors.customer_email);
   });
 });

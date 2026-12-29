@@ -90,23 +90,54 @@ export function parsePriceRupiah(rawPrice?: string | number | null): number {
   return decPart.length > 0 && Number.parseInt(decPart[0], 10) >= 5 ? base + 1 : base;
 }
 
+const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+const WIB_ISO_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Jakarta",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function parseIsoDateToUtcMs(dateStr?: string): number | null {
+  if (!dateStr) return null;
+  const trimmed = dateStr.trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(trimmed);
+  if (match) {
+    const y = Number(match[1]);
+    const m = Number(match[2]);
+    const d = Number(match[3]);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) return Date.UTC(y, m - 1, d);
+  }
+  const parsed = new Date(trimmed);
+  return Number.isFinite(parsed.getTime()) ? parsed.getTime() : null;
+}
+
 export function formatTanggalIndo(dateStr: string): string {
+  if (!dateStr) return "-";
   try {
-    const d = new Date(dateStr);
+    const trimmed = dateStr.trim();
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (dateOnly) {
+      const year = dateOnly[1];
+      const monthIdx = Number(dateOnly[2]) - 1;
+      const day = Number(dateOnly[3]);
+      if (monthIdx >= 0 && monthIdx < 12 && day >= 1 && day <= 31) {
+        return `${day} ${MONTHS_ID[monthIdx]} ${year}`;
+      }
+    }
+    const d = new Date(trimmed);
     if (!Number.isFinite(d.getTime())) return dateStr;
-    const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    const { day, monthIdx, year } = extractWibParts(d);
+    return `${day} ${MONTHS_ID[monthIdx] || ""} ${year}`.trim();
   } catch {
     return dateStr;
   }
 }
 
+/** Mengembalikan tanggal hari ini berformat YYYY-MM-DD dalam zona waktu WIB (Asia/Jakarta). */
 export function getTodayDateStr(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return WIB_ISO_DATE_FORMATTER.format(new Date());
 }
 
 export function calculateValidUntil(dateStr: string, days = 14): string {
@@ -115,9 +146,9 @@ export function calculateValidUntil(dateStr: string, days = 14): string {
   if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return "";
   const [y, m, d] = parts;
   if (m < 1 || m > 12 || d < 1 || d > 31) return "";
-  const target = new Date(y, m - 1, d + days);
+  const target = new Date(Date.UTC(y, m - 1, d + days));
   if (!Number.isFinite(target.getTime())) return "";
-  return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, "0")}-${String(target.getDate()).padStart(2, "0")}`;
+  return `${target.getUTCFullYear()}-${String(target.getUTCMonth() + 1).padStart(2, "0")}-${String(target.getUTCDate()).padStart(2, "0")}`;
 }
 
 const WIB_TIME_FORMATTER = new Intl.DateTimeFormat("en-GB", {
@@ -157,9 +188,8 @@ export function formatWaktuPembaruan(dateInput?: string | Date): string {
   try {
     const d = new Date(dateInput);
     if (!Number.isFinite(d.getTime())) return String(dateInput);
-    const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
     const { day, monthIdx, year, hours, minutes } = extractWibParts(d);
-    return `${day} ${months[monthIdx] || ""} ${year}, ${hours}.${minutes} WIB`.trim();
+    return `${day} ${MONTHS_ID[monthIdx] || ""} ${year}, ${hours}.${minutes} WIB`.trim();
   } catch {
     return "-";
   }
@@ -178,40 +208,38 @@ export function formatJamSingkat(dateInput?: string | Date): string {
 
 /**
  * Menghitung masa berlaku dan sisa hari aktif dari tanggal penawaran dan valid_until.
+ * Bila valid_until kosong (opsional di v4.2), mengembalikan "-" tanpa mengarang +14 hari.
  */
 export function hitungMasaBerlaku(quotationDateStr: string, validUntilStr?: string): {
   durasiHari: number;
   labelMasaBerlaku: string;
   sisaHariLabel: string;
 } {
-  const qDate = new Date(quotationDateStr);
-  if (!Number.isFinite(qDate.getTime())) {
-    return { durasiHari: 14, labelMasaBerlaku: "-", sisaHariLabel: "-" };
+  if (!validUntilStr || !validUntilStr.trim()) {
+    return { durasiHari: 0, labelMasaBerlaku: "-", sisaHariLabel: "-" };
   }
-  const vDate = validUntilStr
-    ? new Date(validUntilStr)
-    : new Date(qDate.getTime() + 14 * 24 * 60 * 60 * 1000);
-  if (!Number.isFinite(vDate.getTime())) {
-    return { durasiHari: 14, labelMasaBerlaku: "-", sisaHariLabel: "-" };
+  const qMs = parseIsoDateToUtcMs(quotationDateStr);
+  const vMs = parseIsoDateToUtcMs(validUntilStr);
+  if (qMs === null || vMs === null) {
+    return { durasiHari: 0, labelMasaBerlaku: "-", sisaHariLabel: "-" };
   }
 
-  const diffMs = vDate.getTime() - qDate.getTime();
-  const durasiHari = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
-  const validUntilFormatted = formatTanggalIndo(vDate.toISOString().split("T")[0]);
+  const dayMs = 24 * 60 * 60 * 1000;
+  const durasiHari = Math.max(1, Math.round((vMs - qMs) / dayMs));
+  const validUntilIso = new Date(vMs).toISOString().split("T")[0];
+  const validUntilFormatted = formatTanggalIndo(validUntilIso);
   const labelMasaBerlaku = `${durasiHari} hari (hingga ${validUntilFormatted})`;
 
-  const todayMs = typeof window === "undefined" ? vDate.getTime() : Date.now();
-  const sisaMs = vDate.getTime() - todayMs;
-  const sisaHari = Math.ceil(sisaMs / (1000 * 60 * 60 * 24));
+  const todayMs =
+    typeof window === "undefined" ? vMs : (parseIsoDateToUtcMs(getTodayDateStr()) ?? vMs);
+  const sisaHari = Math.round((vMs - todayMs) / dayMs);
 
-  let sisaHariLabel = `${durasiHari} hari`;
-  if (sisaHari > 0) {
-    sisaHariLabel = `${sisaHari} hari`;
-  } else if (sisaHari === 0) {
-    sisaHariLabel = "Hari terakhir";
-  } else {
-    sisaHariLabel = "Lewat batas berlaku";
-  }
+  const sisaHariLabel =
+    sisaHari > 0
+      ? `${sisaHari} hari`
+      : sisaHari === 0
+      ? "Hari terakhir"
+      : "Lewat batas berlaku";
 
   return { durasiHari, labelMasaBerlaku, sisaHariLabel };
 }

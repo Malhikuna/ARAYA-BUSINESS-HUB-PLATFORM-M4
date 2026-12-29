@@ -16,6 +16,7 @@ import {
   buildM5PartnerOptions,
   MAX_M5_CUSTOMER_NAME_LENGTH,
   MAX_M5_DESC_LENGTH,
+  MAX_M5_EMAIL_LENGTH,
   MAX_M5_PHONE_LENGTH,
   MAX_M5_TITLE_LENGTH,
   validateM5SimulatorForm,
@@ -228,7 +229,7 @@ export function M5ServiceRequestSimulatorModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="m5-email" className="block text-xs font-semibold text-slate-700 mb-1">Email Customer (Opsional)</label>
-              <input id="m5-email" type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} placeholder="Opsional (customer tanpa akun)" className={inputClass} suppressHydrationWarning />
+              <input id="m5-email" type="email" maxLength={MAX_M5_EMAIL_LENGTH} value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} placeholder="Opsional (customer tanpa akun)" className={inputClass} suppressHydrationWarning />
             </div>
             <div>
               <label htmlFor="m5-service-key" className="block text-xs font-semibold text-slate-700 mb-1">Header X-Service-Key (Opsional)</label>

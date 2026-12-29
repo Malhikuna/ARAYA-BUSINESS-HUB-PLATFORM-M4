@@ -4,6 +4,7 @@ export const MAX_PRODUCT_NAME_LENGTH = 50;
 export const MIN_PRODUCT_NAME_LENGTH = 3;
 export const MAX_PRODUCT_PRICE_DIGITS = 12;
 export const MIN_PRODUCT_DESCRIPTION_LENGTH = 10;
+export const MAX_PRODUCT_DESCRIPTION_LENGTH = 250;
 export const MAX_PRODUCT_UNIT_LENGTH = 12;
 export const PRODUCT_UNIT_LETTERS_REGEX = /^[A-Za-z]+$/;
 export const MAX_PRODUCT_STOCK_DIGITS = 6;
@@ -96,8 +97,11 @@ export function validateProductForm(input: ValidateProductFormInput): ProductFor
     }
   }
 
-  if (input.description.trim().length < MIN_PRODUCT_DESCRIPTION_LENGTH) {
+  const cleanDescription = input.description.trim();
+  if (cleanDescription.length < MIN_PRODUCT_DESCRIPTION_LENGTH) {
     errors.description = `Deskripsi wajib diisi (minimal ${MIN_PRODUCT_DESCRIPTION_LENGTH} karakter).`;
+  } else if (cleanDescription.length > MAX_PRODUCT_DESCRIPTION_LENGTH) {
+    errors.description = `Deskripsi maksimal ${MAX_PRODUCT_DESCRIPTION_LENGTH} karakter.`;
   }
 
   return errors;
